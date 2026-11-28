@@ -1,10 +1,12 @@
 #include "puerta.h"
 #include "nucleo.h"
 #include "traer.h"
+#include "version.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
@@ -57,8 +59,11 @@ QString Puerta::nombre()
 Puerta::Puerta(Nucleo *nucleo, Traer *traer, const QString &version, bool escuchar,
                QObject *padre)
     : QObject(padre), m_nucleo(nucleo), m_traer(traer), m_version(version),
-      m_servidor(new QLocalServer(this))
+      m_servidor(new QLocalServer(this)), m_escucha(escuchar)
 {
+    m_vista = m_disco.value(QStringLiteral("navegador/vista")).toDateTime();
+    m_versionExtension = m_disco.value(QStringLiteral("navegador/version")).toString();
+    m_sugerida = m_disco.value(QStringLiteral("navegador/sugerida"), false).toBool();
     connect(m_nucleo, &Nucleo::importado, this, &Puerta::acabado);
     connect(m_traer, &Traer::falloTraer, this, &Puerta::fallido);
     if (!escuchar) return;
@@ -106,7 +111,8 @@ QString Puerta::carpetaExtension() const
     const QString junto = QCoreApplication::applicationDirPath() + QStringLiteral("/navegador");
     if (QFileInfo::exists(junto + QStringLiteral("/manifest.json"))) return junto;
 #ifdef GRIMORIO_NAVEGADOR
-    return QStringLiteral(GRIMORIO_NAVEGADOR);
+    // Limpia: es la ruta que se enseña y se copia en Ajustes → navegador.
+    return QDir::cleanPath(QStringLiteral(GRIMORIO_NAVEGADOR));
 #else
     return junto;
 #endif
@@ -137,6 +143,51 @@ QString Puerta::conectarNavegadores()
 void Puerta::abrirCarpetaExtension()
 {
     QDesktopServices::openUrl(QUrl::fromLocalFile(carpetaExtension()));
+}
+
+QString Puerta::versionIncluida() const
+{
+    QFile f(carpetaExtension() + QStringLiteral("/manifest.json"));
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    return QJsonDocument::fromJson(f.read(64 * 1024)).object().value(QStringLiteral("version")).toString();
+}
+
+bool Puerta::extensionVieja() const
+{
+    // Contra la que va junto al programa y no contra el número de Grimorio:
+    // es la que se cargaría al recargar. Sin versión no se sabe y no se dice
+    // nada: las de antes de la 0.1.23 no la mandan.
+    if (m_versionExtension.isEmpty()) return false;
+    const QString incluida = versionIncluida();
+    return !incluida.isEmpty() && version::comparar(m_versionExtension, incluida) < 0;
+}
+
+bool Puerta::sugerible() const
+{
+    return m_escucha && !m_vista.isValid() && !m_sugerida;
+}
+
+void Puerta::sugerenciaContestada()
+{
+    if (m_sugerida) return;
+    m_sugerida = true;
+    m_disco.setValue(QStringLiteral("navegador/sugerida"), true);
+    emit extensionCambio();
+}
+
+void Puerta::apuntarVisita(const QString &version)
+{
+    const QDateTime ahora = QDateTime::currentDateTime();
+    const bool otraVersion = !version.isEmpty() && version != m_versionExtension;
+    // Cada «traer» pasa por aquí: al disco solo de vez en cuando, o si
+    // cambió algo que se enseña.
+    const bool primera = !m_vista.isValid();
+    if (!primera && !otraVersion && m_vista.secsTo(ahora) < 60) return;
+    m_vista = ahora;
+    if (otraVersion) m_versionExtension = version;
+    m_disco.setValue(QStringLiteral("navegador/vista"), m_vista);
+    m_disco.setValue(QStringLiteral("navegador/version"), m_versionExtension);
+    emit extensionCambio();
 }
 
 void Puerta::atender(QLocalSocket *s)
@@ -197,6 +248,9 @@ QByteArray Puerta::responder(const QByteArray &linea, QLocalSocket *s)
     const QJsonObject p = QJsonDocument::fromJson(linea, &e).object();
     if (e.error != QJsonParseError::NoError) return error(tr("no es JSON: %1").arg(e.errorString()));
     const QString accion = p.value(QStringLiteral("accion")).toString();
+    // Lo único que habla por aquí es `grim`, y a `grim` solo lo lanza la
+    // extensión: si llega algo, la extensión está puesta.
+    apuntarVisita(p.value(QStringLiteral("extension")).toString());
 
     if (accion == QLatin1String("hola")) {
         return QJsonDocument(QJsonObject { { QStringLiteral("ok"), true },

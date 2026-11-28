@@ -359,6 +359,19 @@ QList<QUrl> Modelo::urlsElegidas() const
     return urls;
 }
 
+QList<QUrl> Modelo::originalesElegidos() const
+{
+    QList<int> orden(m_elegidos.cbegin(), m_elegidos.cend());
+    std::sort(orden.begin(), orden.end());
+    QList<QUrl> urls;
+    urls.reserve(orden.size());
+    for (int i : orden) {
+        const QUrl u = urlDe(i);
+        if (u.isValid()) urls.append(u);
+    }
+    return urls;
+}
+
 QString Modelo::previaDe(int i) const
 {
     if (!m_vista || i < 0 || i >= m_n) return {};

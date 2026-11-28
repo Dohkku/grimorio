@@ -26,6 +26,11 @@ public:
     /// web. Devuelve cuántos copió.
     Q_INVOKABLE int copiarArchivos(const QList<QUrl> &urls);
 
+    /// Copia como texto dónde están unos archivos en el disco, uno por línea
+    /// y con las barras del sistema (`C:\…` en Windows), para pegarlos en
+    /// una terminal, un explorador o un documento. Devuelve cuántas copió.
+    Q_INVOKABLE int copiarRutas(const QList<QUrl> &urls);
+
     /// Convierte un arrastre de dentro en uno del sistema, con los archivos,
     /// para soltarlos en otra aplicación. `agarre` es el `MouseArea` que lo
     /// llevaba: se le quita el ratón, porque el arrastre del sistema se queda

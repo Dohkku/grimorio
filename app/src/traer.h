@@ -63,6 +63,10 @@ public:
 signals:
     /// Lo que pidió saber cómo acababa (`etiqueta`) no llegó a importarse.
     void falloTraer(const QString &etiqueta, const QString &mensaje);
+    /// Quien usa Grimorio trajo algo de la web a mano (pegó o soltó una
+    /// dirección, o una imagen copiada en el navegador): es el momento de
+    /// contarle que la extensión lo hace con un clic.
+    void desdeLaWeb();
     /// Para la barra de estado.
     void aviso(const QString &mensaje, bool error);
 

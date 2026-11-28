@@ -180,8 +180,12 @@ void Traer::pegar(const QString &carpeta)
         // —el JPEG o el WebP, no un PNG rehecho del mapa de bits— y la
         // imagen del portapapeles queda de reserva por si la descarga falla.
         const QUrl de = m->hasHtml() ? srcDeHtml(m->html()) : QUrl();
-        if (esWeb(de)) bajar(de, carpeta, de.toString(), 1, img);
-        else guardarImagen(img, carpeta, QString());
+        if (esWeb(de)) {
+            emit desdeLaWeb();
+            bajar(de, carpeta, de.toString(), 1, img);
+        } else {
+            guardarImagen(img, carpeta, QString());
+        }
         return;
     }
     if (m->hasText()) {
@@ -242,6 +246,7 @@ void Traer::descargar(const QUrl &url, const QString &carpeta)
         emit aviso(tr("no es una dirección web: %1").arg(url.toString()), true);
         return;
     }
+    emit desdeLaWeb();
     bajar(url, carpeta, QString(), 0, QImage(), QString(), true);
 }
 

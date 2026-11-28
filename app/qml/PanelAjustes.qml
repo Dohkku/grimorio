@@ -27,7 +27,7 @@ Item {
     visible: abierto
 
     property bool abierto: false
-    /// "general", "galeria", "edicion", "versiones" o "acerca".
+    /// "general", "galeria", "edicion", "navegador", "versiones" o "acerca".
     property string pagina: "general"
 
     /// El espacio de respirar de todo el panel.
@@ -44,6 +44,8 @@ Item {
           lema: qsTr("las celdas, los vídeos y lo que se difumina") },
         { clave: "edicion", texto: qsTr("pilas y editor"), icono: "pila",
           lema: qsTr("qué pasa al tirar versiones y cómo se recorta un vídeo") },
+        { clave: "navegador", texto: qsTr("navegador"), icono: "externo",
+          lema: qsTr("guardar desde Brave, Chrome y compañía con un clic") },
         { clave: "versiones", texto: qsTr("versiones"), icono: "importar",
           lema: qsTr("cuándo te avisa Grimorio de que hay una nueva") },
         { clave: "acerca", texto: qsTr("acerca de"), icono: "info", lema: "" }
@@ -437,7 +439,8 @@ Item {
         required property var modelData
         readonly property bool activa: panel.pagina === modelData.clave
         /// El punto de «hay algo nuevo aquí».
-        readonly property bool aviso: modelData.clave === "versiones" && panel.hayVersion
+        readonly property bool aviso: (modelData.clave === "versiones" && panel.hayVersion)
+                                      || (modelData.clave === "navegador" && puerta.extensionVieja)
         width: parent ? parent.width : 0
         height: Math.round(tema.fuente * 2.5)
 
@@ -861,6 +864,99 @@ Item {
                             valor: ajustes.pasoIman
                             onElegido: function (v) { ajustes.pasoIman = v }
                         }
+                    }
+                }
+
+                // -------------------------------------------- navegador
+                // La extensión no se instala desde aquí: va desempaquetada y
+                // el navegador solo la carga a mano. Lo que sí se puede es
+                // dejar cada paso a un clic y decir si ya funciona: la
+                // extensión saluda al cargarla y en cada uso (Puerta).
+                Grupo {
+                    visible: panel.pagina === "navegador"
+
+                    Fila {
+                        id: estadoExtension
+                        readonly property bool vista: !isNaN(puerta.extensionVista.getTime())
+                        titulo: !vista ? qsTr("la extensión todavía no ha hablado con Grimorio")
+                                : puerta.extensionVieja
+                                  ? qsTr("hay una versión nueva de la extensión")
+                                  : qsTr("la extensión está conectada")
+                        detalle: !vista
+                                 ? qsTr("con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X y 4chan, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.")
+                                 : puerta.extensionVieja
+                                   ? qsTr("tienes cargada la %1 y Grimorio trae la %2. En chrome://extensions, pulsa ↻ en la tarjeta de Grimorio para que coja lo nuevo.")
+                                         .arg(puerta.versionExtension).arg(puerta.versionIncluida)
+                                   : qsTr("habló con Grimorio por última vez: %1")
+                                         .arg(puerta.extensionVista.toLocaleString(Qt.locale(), Locale.ShortFormat))
+                        Icono {
+                            nombre: "externo"
+                            color: estadoExtension.vista && !puerta.extensionVieja ? tema.seleccion : tema.textoTenue
+                            width: Math.round(tema.fuente * 1.3)
+                            height: width
+                        }
+                    }
+                }
+
+                Grupo {
+                    visible: panel.pagina === "navegador"
+                    titulo: qsTr("instalarla, una sola vez")
+
+                    Fila {
+                        id: pasoConectar
+                        property string dicho: ""
+                        titulo: qsTr("1. conecta Grimorio con tus navegadores")
+                        detalle: dicho.length > 0 ? dicho
+                                 : qsTr("deja que Brave, Chrome, Chromium, Edge y Vivaldi hablen con Grimorio. Si instalas otro navegador después, vuelve a pulsarlo.")
+                        Boton {
+                            centrado: false
+                            texto: qsTr("conectar")
+                            onPulsado: pasoConectar.dicho = puerta.conectarNavegadores()
+                        }
+                    }
+                    Fila {
+                        id: pasoPagina
+                        property bool copiada: false
+                        titulo: qsTr("2. abre la página de extensiones")
+                        detalle: qsTr("pega chrome://extensions en la barra de direcciones (vale en Brave, Edge y Vivaldi) y activa el «modo de desarrollador», arriba a la derecha.")
+                        Boton {
+                            centrado: false
+                            icono: "copiar"
+                            texto: pasoPagina.copiada ? qsTr("copiada") : qsTr("copiar la dirección")
+                            onPulsado: {
+                                portapapeles.copiarTexto("chrome://extensions")
+                                pasoPagina.copiada = true
+                            }
+                        }
+                    }
+                    Fila {
+                        id: pasoCargar
+                        property bool copiada: false
+                        debajo: true
+                        titulo: qsTr("3. carga la extensión")
+                        detalle: qsTr("pulsa «cargar descomprimida» y elige esta carpeta. En la ventana de elegir puedes pegar la ruta: %1").arg(puerta.carpetaExtension)
+                        Row {
+                            spacing: Math.round(panel.aire * 0.5)
+                            Boton {
+                                centrado: false
+                                icono: "copiar"
+                                texto: pasoCargar.copiada ? qsTr("copiada") : qsTr("copiar la ruta")
+                                onPulsado: {
+                                    portapapeles.copiarTexto(puerta.carpetaExtension)
+                                    pasoCargar.copiada = true
+                                }
+                            }
+                            Boton {
+                                centrado: false
+                                icono: "carpeta"
+                                texto: qsTr("abrir la carpeta")
+                                onPulsado: puerta.abrirCarpetaExtension()
+                            }
+                        }
+                    }
+                    Fila {
+                        titulo: qsTr("4. listo")
+                        detalle: qsTr("esta página dirá «conectada» en cuanto la extensión salude. Cuando actualices Grimorio, pulsa ↻ en su tarjeta de chrome://extensions para que coja lo nuevo.")
                     }
                 }
 

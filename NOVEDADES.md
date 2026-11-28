@@ -8,6 +8,27 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.23
+
+- **La extensión del navegador, a la vista.** Ajustes tiene una página nueva,
+  «navegador», con los pasos para instalar la extensión, cada uno a un clic
+  (conectar, copiar la dirección de extensiones, copiar la carpeta), y te
+  dice si ya está conectada. Si se queda atrás después de actualizar
+  Grimorio, te avisa de que la recargues.
+- **Una pista en el momento justo.** La primera vez que pegas o sueltas algo
+  de una web, Grimorio te cuenta que la extensión lo hace con un clic. Sale
+  una vez; «no, gracias» y no vuelve.
+- **Copiar dónde vive un archivo.** Clic derecho en cualquier cosa y «copiar
+  la ruta» (Ctrl+Mayús+C) copia como texto dónde está en el disco, lista para
+  pegarla en una terminal, en el «abrir» de otro programa o en un documento.
+  Con varios elegidos, una ruta por línea. En Windows sale con sus barras
+  (`C:\…`). Lo que vino de una web también ofrece «copiar la dirección web»,
+  la página de donde vino.
+- **Arreglado: etiquetas cambiadas buscando.** Con una búsqueda puesta,
+  quitar o poner una etiqueta en el panel de detalle se guardaba, pero el
+  panel seguía enseñando las de antes hasta volver a elegir el elemento.
+  Ahora se ve al momento.
+
 ## 0.1.22
 
 - **Guardar páginas web enteras para leerlas sin conexión.** Pega en

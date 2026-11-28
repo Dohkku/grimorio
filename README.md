@@ -32,6 +32,10 @@ English · [Español](README.es.md)
   and `.blend`/`.fbx` when Blender is installed) and **whole web pages**,
   saved from the browser or by pasting their address, to read offline even
   if the site changes or goes away.
+- **From your browser.** An extension for Brave, Chrome, Edge and Vivaldi:
+  right-click on any website → «Save to Grimorio», and on Instagram, TikTok,
+  X and 4chan a button that keeps the original. Install it from Settings →
+  browser.
 - **Effortless organizing.** Tags with groups and colors, ratings, notes,
   nested folders with colors and **smart folders** that fill themselves from
   a filter.

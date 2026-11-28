@@ -21,6 +21,10 @@ const TOPE_BYTES = 40 * 1024 * 1024;
 // TikTok, lo que hay bajo el ratón, que el navegador no ve porque está tapado
 // por capas.
 chrome.runtime.onInstalled.addListener(() => {
+  // Un saludo al instalarla o recargarla: Grimorio apunta que está puesta y
+  // qué versión es, y sus ajustes lo dicen en el acto. Si está cerrado, no
+  // pasa nada (saludar no lo abre).
+  hablar({ accion: "hola" });
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "guardar",
@@ -32,7 +36,9 @@ chrome.runtime.onInstalled.addListener(() => {
 
 async function hablar(mensaje) {
   try {
-    return await chrome.runtime.sendNativeMessage(PROGRAMA, mensaje);
+    // Con la versión, para que Grimorio sepa si hay que recargarla.
+    const conVersion = { ...mensaje, extension: chrome.runtime.getManifest().version };
+    return await chrome.runtime.sendNativeMessage(PROGRAMA, conVersion);
   } catch (e) {
     const texto = String((e && e.message) || e);
     if (/not found|no se encontr/i.test(texto)) {

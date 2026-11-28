@@ -1112,6 +1112,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>Grimorio %1 is available</translation>
     </message>
     <message>
+        <source>navegador</source>
+        <translation>browser</translation>
+    </message>
+    <message>
+        <source>guardar desde Brave, Chrome y compañía con un clic</source>
+        <translation>save from Brave, Chrome and friends with one click</translation>
+    </message>
+    <message>
         <source>bajando… %1 %</source>
         <translation>downloading… %1 %</translation>
     </message>
@@ -1428,6 +1436,86 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>privacy</translation>
     </message>
     <message>
+        <source>la extensión todavía no ha hablado con Grimorio</source>
+        <translation>the extension hasn&apos;t talked to Grimorio yet</translation>
+    </message>
+    <message>
+        <source>hay una versión nueva de la extensión</source>
+        <translation>there is a new version of the extension</translation>
+    </message>
+    <message>
+        <source>la extensión está conectada</source>
+        <translation>the extension is connected</translation>
+    </message>
+    <message>
+        <source>con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X y 4chan, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.</source>
+        <translation>with it, right-click on any website → «Save to Grimorio»: images, videos and whole pages. On Instagram, TikTok, X and 4chan, a button over every photo or video that keeps the original. It goes from your browser to your library without going through the internet.</translation>
+    </message>
+    <message>
+        <source>tienes cargada la %1 y Grimorio trae la %2. En chrome://extensions, pulsa ↻ en la tarjeta de Grimorio para que coja lo nuevo.</source>
+        <translation>you have %1 loaded and Grimorio comes with %2. In chrome://extensions, press ↻ on the Grimorio card to pick up the new one.</translation>
+    </message>
+    <message>
+        <source>habló con Grimorio por última vez: %1</source>
+        <translation>last talked to Grimorio: %1</translation>
+    </message>
+    <message>
+        <source>instalarla, una sola vez</source>
+        <translation>install it, just once</translation>
+    </message>
+    <message>
+        <source>1. conecta Grimorio con tus navegadores</source>
+        <translation>1. connect Grimorio to your browsers</translation>
+    </message>
+    <message>
+        <source>deja que Brave, Chrome, Chromium, Edge y Vivaldi hablen con Grimorio. Si instalas otro navegador después, vuelve a pulsarlo.</source>
+        <translation>lets Brave, Chrome, Chromium, Edge and Vivaldi talk to Grimorio. If you install another browser later, press it again.</translation>
+    </message>
+    <message>
+        <source>conectar</source>
+        <translation>connect</translation>
+    </message>
+    <message>
+        <source>2. abre la página de extensiones</source>
+        <translation>2. open the extensions page</translation>
+    </message>
+    <message>
+        <source>pega chrome://extensions en la barra de direcciones (vale en Brave, Edge y Vivaldi) y activa el «modo de desarrollador», arriba a la derecha.</source>
+        <translation>paste chrome://extensions in the address bar (it works in Brave, Edge and Vivaldi too) and turn on «Developer mode», at the top right.</translation>
+    </message>
+    <message>
+        <source>copiada</source>
+        <translation>copied</translation>
+    </message>
+    <message>
+        <source>copiar la dirección</source>
+        <translation>copy the address</translation>
+    </message>
+    <message>
+        <source>3. carga la extensión</source>
+        <translation>3. load the extension</translation>
+    </message>
+    <message>
+        <source>pulsa «cargar descomprimida» y elige esta carpeta. En la ventana de elegir puedes pegar la ruta: %1</source>
+        <translation>press «Load unpacked» and choose this folder. You can paste the path in the folder picker: %1</translation>
+    </message>
+    <message>
+        <source>copiar la ruta</source>
+        <translation>copy the path</translation>
+    </message>
+    <message>
+        <source>abrir la carpeta</source>
+        <translation>open the folder</translation>
+    </message>
+    <message>
+        <source>4. listo</source>
+        <translation>4. done</translation>
+    </message>
+    <message>
+        <source>esta página dirá «conectada» en cuanto la extensión salude. Cuando actualices Grimorio, pulsa ↻ en su tarjeta de chrome://extensions para que coja lo nuevo.</source>
+        <translation>this page will say «connected» as soon as the extension says hello. When you update Grimorio, press ↻ on its card in chrome://extensions to pick up the new version.</translation>
+    </message>
+    <message>
         <source>la tuya es la %1</source>
         <translation>yours is %1</translation>
     </message>
@@ -1714,6 +1802,25 @@ Ctrl+click to select several; Shift+click, a range.</translation>
 preparando una copia para verlo (solo la primera vez)…</source>
         <translation>this video uses a format the player cannot open:
 preparing a copy to watch it (only the first time)…</translation>
+    </message>
+</context>
+<context>
+    <name>SugerenciaExtension</name>
+    <message>
+        <source>Guarda desde el navegador con un clic</source>
+        <translation>Save from your browser with one click</translation>
+    </message>
+    <message>
+        <source>Con la extensión de Grimorio no hace falta copiar direcciones: clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram, TikTok, X y 4chan un botón encima de cada foto o vídeo que se lleva el original. Funciona en Brave, Chrome, Edge y Vivaldi.</source>
+        <translation>With the Grimorio extension there&apos;s no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X and 4chan a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
+    </message>
+    <message>
+        <source>no, gracias</source>
+        <translation>no, thanks</translation>
+    </message>
+    <message>
+        <source>cómo instalarla</source>
+        <translation>how to install it</translation>
     </message>
 </context>
 <context>
@@ -2004,6 +2111,22 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>copy</translation>
     </message>
     <message>
+        <source>copiar las rutas</source>
+        <translation>copy the paths</translation>
+    </message>
+    <message>
+        <source>copiar la ruta</source>
+        <translation>copy the path</translation>
+    </message>
+    <message>
+        <source>copiar ruta</source>
+        <translation>copy path</translation>
+    </message>
+    <message>
+        <source>Ctrl+Mayús+C</source>
+        <translation>Ctrl+Shift+C</translation>
+    </message>
+    <message>
         <source>exportar…</source>
         <translation>export…</translation>
     </message>
@@ -2026,6 +2149,14 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>web original</source>
         <translation>original website</translation>
+    </message>
+    <message>
+        <source>copiar la dirección web</source>
+        <translation>copy the web address</translation>
+    </message>
+    <message>
+        <source>copiar web</source>
+        <translation>copy web address</translation>
     </message>
     <message>
         <source>sacar de la carpeta</source>
@@ -2080,6 +2211,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>to the trash</translation>
     </message>
     <message>
+        <source>dirección web copiada</source>
+        <translation>web address copied</translation>
+    </message>
+    <message>
         <source>Falta el modelo para quitar fondos</source>
         <translation>The background removal model is missing</translation>
     </message>
@@ -2116,6 +2251,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>copy this version</translation>
     </message>
     <message>
+        <source>copiar la ruta de esta versión</source>
+        <translation>copy the path of this version</translation>
+    </message>
+    <message>
         <source>esta versión a la papelera</source>
         <translation>this version to the trash</translation>
     </message>
@@ -2130,6 +2269,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>copiada esta versión</source>
         <translation>this version copied</translation>
+    </message>
+    <message>
+        <source>ruta de esta versión copiada</source>
+        <translation>path of this version copied</translation>
     </message>
     <message>
         <source>importar archivos…</source>
@@ -2148,6 +2291,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>capture an area</translation>
     </message>
     <message>
+        <source>Ctrl+Mayús+X</source>
+        <translation>Ctrl+Shift+X</translation>
+    </message>
+    <message>
         <source>vincular una carpeta del disco…</source>
         <translation>link a folder from disk…</translation>
     </message>
@@ -2158,6 +2305,14 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>%1 copiados al portapapeles</source>
         <translation>%1 copied to the clipboard</translation>
+    </message>
+    <message>
+        <source>ruta copiada</source>
+        <translation>path copied</translation>
+    </message>
+    <message>
+        <source>%1 rutas copiadas</source>
+        <translation>%1 paths copied</translation>
     </message>
     <message>
         <source>filtrar por esta etiqueta</source>

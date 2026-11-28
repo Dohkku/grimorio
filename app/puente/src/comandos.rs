@@ -1712,7 +1712,14 @@ fn avisar(
 ) -> Result<()> {
     let menudo = ids.len() <= LOTE_MENUDO;
     let q = consulta_actual(vista);
-    if menudo && !cambia_la_vista(&q, toca) {
+    if !menudo || cambia_la_vista(&q, toca) {
+        republicar(lib, q, id_cmd, aviso, vista)?;
+    }
+    // El aviso de cada uno va también cuando se rehízo la vista: es lo que
+    // hace que el panel de detalle vuelva a pedir su ficha. Sin él, buscando
+    // algo y quitando una etiqueta, la malla se rehacía pero el panel seguía
+    // enseñando la etiqueta quitada hasta volver a elegir el elemento.
+    if menudo {
         // Releer sesenta y cuatro `item.json` cuesta menos de un milisegundo y
         // evita tener que sacar los elementos del motor solo para esto.
         for id in ids {
@@ -1720,8 +1727,6 @@ fn avisar(
                 eventos::item(aviso, id_cmd, &item);
             }
         }
-    } else {
-        republicar(lib, q, id_cmd, aviso, vista)?;
     }
     eventos::busquedas(aviso, lib);
     eventos::registro(aviso, lib);

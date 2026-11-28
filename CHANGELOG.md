@@ -7,6 +7,23 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.23
+
+- **The browser extension, where you can find it.** Settings has a new
+  «browser» page with the steps to install the extension, each one a click
+  away (connect, copy the extensions address, copy the folder), and it tells
+  you whether it's connected. If it falls behind after you update Grimorio,
+  it reminds you to reload it.
+- **A tip at the right moment.** The first time you paste or drop something
+  from a website, Grimorio tells you the extension does it in one click. It
+  shows once; «no, thanks» and it's gone.
+- **Copy where a file lives.** Right-click anything and choose «copy the
+  path» (Ctrl+Shift+C) to copy its full location on disk as text, ready to
+  paste into a terminal, another program's «open» box or a document. With
+  several selected you get one path per line. On Windows it comes with
+  backslashes (`C:\…`). Anything that came from a website also offers
+  «copy the web address», the page it came from.
+
 ## 0.1.22
 
 - **Save whole web pages to read offline.** Paste a page address into

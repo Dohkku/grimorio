@@ -1931,6 +1931,45 @@ mod tests {
     }
 
     #[test]
+    fn quitar_una_etiqueta_buscando_avisa_del_elemento_ademas_de_rehacer() {
+        // Buscando, tocar etiquetas rehace la vista. Pero el panel de detalle
+        // solo vuelve a pedir la ficha con el aviso del elemento: sin él
+        // seguía enseñando la etiqueta quitada.
+        let (_d, raiz, ids) = biblioteca_con(4);
+        let r = Recolector::nuevo();
+        let n = arranca(&raiz, &r);
+
+        manda(
+            n,
+            &format!(
+                r#"{{"cmd":"etiquetar","ids":{},"anadir":["rótulo","cartel"]}}"#,
+                json(&ids[..2])
+            ),
+        );
+        r.espera("registro");
+        r.olvida();
+        manda(n, r#"{"cmd":"consulta","q":{"limit":0},"filtro":"cartel"}"#);
+        assert_eq!(r.espera("vista")["n"], 2);
+
+        r.olvida();
+        manda(
+            n,
+            &format!(
+                r#"{{"cmd":"etiquetar","ids":{},"quitar":["rótulo"]}}"#,
+                json(&ids[..1])
+            ),
+        );
+        let item = r.espera("item");
+        assert_eq!(item["id"], ids[0].as_str());
+        assert_eq!(item["etiquetas"], serde_json::json!(["cartel"]));
+        assert!(
+            r.eventos.lock().unwrap().iter().any(|v| v["tipo"] == "vista"),
+            "buscando por texto, la vista se rehace igual"
+        );
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
     fn un_cambio_que_saca_al_elemento_del_filtro_rehace_la_vista() {
         let (_d, raiz, ids) = biblioteca_con(6);
         let r = Recolector::nuevo();

@@ -3,6 +3,7 @@
 #include "original.h"
 
 #include <QClipboard>
+#include <QDir>
 #include <QDrag>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -50,6 +51,16 @@ bool merecePonerImagen(const QString &ruta)
 void Portapapeles::copiarTexto(const QString &texto)
 {
     QGuiApplication::clipboard()->setText(texto);
+}
+
+int Portapapeles::copiarRutas(const QList<QUrl> &urls)
+{
+    QStringList rutas;
+    for (const QUrl &u : urls)
+        if (u.isLocalFile()) rutas.append(QDir::toNativeSeparators(u.toLocalFile()));
+    if (rutas.isEmpty()) return 0;
+    QGuiApplication::clipboard()->setText(rutas.join(QLatin1Char('\n')));
+    return int(rutas.size());
 }
 
 int Portapapeles::copiarArchivos(const QList<QUrl> &urls)

@@ -372,15 +372,25 @@ Window {
             esWeb ? { texto: qsTr("abrir la copia guardada"), corto: qsTr("abrir copia"), valor: "fuera", icono: "externo" }
                   : { texto: qsTr("abrir fuera"), valor: "fuera", icono: "externo" },
             { texto: qsTr("copiar"), valor: "copiar", icono: "copiar", atajo: "Ctrl+C" },
+            // Dónde está en el disco, como texto: para pegarlo en una
+            // terminal, en «abrir» de otro programa o en un documento.
+            { texto: varios ? qsTr("copiar las rutas") : qsTr("copiar la ruta"),
+              corto: qsTr("copiar ruta"), valor: "ruta", icono: "copiar", atajo: qsTr("Ctrl+Mayús+C") },
             { texto: qsTr("exportar…"), valor: "exportar", icono: "exportar", atajo: "Ctrl+E" },
             { separador: true },
             { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta" },
             { texto: varios ? qsTr("renombrar…") : qsTr("renombrar"),
               valor: "renombrar", icono: "lapiz", atajo: "F2" }
         ]
-        if (!varios && web.length > 0)
+        if (!varios && web.length > 0) {
             a.splice(2, 0, { texto: qsTr("abrir la web original"), corto: qsTr("web original"),
                              valor: "web", icono: "externo" })
+            // Detrás de «copiar la ruta», que es su pareja: dónde está aquí
+            // y de dónde vino.
+            const i = a.findIndex(function (o) { return o.valor === "ruta" })
+            a.splice(i + 1, 0, { texto: qsTr("copiar la dirección web"), corto: qsTr("copiar web"),
+                                 valor: "copiarWeb", icono: "copiar" })
+        }
         if (carpetaActual.length > 0)
             a.push({ texto: qsTr("sacar de la carpeta"), valor: "sacar", icono: "salir" })
         // Las pilas. Apilar pide más de uno —el del foco es la principal—.
@@ -430,6 +440,11 @@ Window {
         case "fuera": nucleo.abrirFuera(modelo.seleccion[0]); break
         case "web": Qt.openUrlExternally(webOriginal()); break
         case "copiar": copiarElegidos(); break
+        case "ruta": copiarRutas(); break
+        case "copiarWeb":
+            portapapeles.copiarTexto(webOriginal())
+            estado.avisar(qsTr("dirección web copiada"))
+            break
         case "exportar": exportar.exportar(modelo.urlsElegidas()); break
         case "mover": inspector.moverA(null, px, py); break
         case "renombrar": renombrar(); break
@@ -600,6 +615,7 @@ Window {
             })
             opciones = opciones.map(function (o) {
                 if (o.valor === "copiar") return Object.assign({}, o, { texto: qsTr("copiar esta versión") })
+                if (o.valor === "ruta") return Object.assign({}, o, { texto: qsTr("copiar la ruta de esta versión") })
                 if (o.valor === "papelera") return Object.assign({}, o, { texto: qsTr("esta versión a la papelera") })
                 return o
             })
@@ -625,6 +641,14 @@ Window {
                     estado.avisar(qsTr("copiada esta versión"))
             } else {
                 copiarElegidos()
+            }
+            break
+        case "ruta":
+            if (v) {
+                if (portapapeles.copiarRutas([nucleo.urlDeRuta(v.ruta)]) > 0)
+                    estado.avisar(qsTr("ruta de esta versión copiada"))
+            } else {
+                copiarRutas()
             }
             break
         case "fuera": nucleo.abrirFuera(v ? v.id : modelo.idDe(modelo.actual)); break
@@ -729,7 +753,7 @@ Window {
                 { texto: qsTr("importar archivos…"), valor: "archivos", icono: "importar" },
                 { texto: qsTr("pegar"), valor: "pegar", icono: "pegar", atajo: "Ctrl+V" },
                 { texto: qsTr("desde una dirección web…"), valor: "url", icono: "exportar" },
-                { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: "Ctrl+Mayús+X" },
+                { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: qsTr("Ctrl+Mayús+X") },
                 { texto: qsTr("vincular una carpeta del disco…"), valor: "vigilar", icono: "vincular" }
             ],
             alElegir: function (v) {
@@ -765,6 +789,13 @@ Window {
         const n = portapapeles.copiarArchivos(modelo.urlsElegidas())
         if (n > 0) estado.avisar(n === 1 ? qsTr("copiado al portapapeles")
                                          : qsTr("%1 copiados al portapapeles").arg(n))
+    }
+
+    /// Copia como texto dónde está lo elegido en el disco, una ruta por línea.
+    function copiarRutas() {
+        const n = portapapeles.copiarRutas(modelo.originalesElegidos())
+        if (n > 0) estado.avisar(n === 1 ? qsTr("ruta copiada")
+                                         : qsTr("%1 rutas copiadas").arg(n))
     }
 
     /// Empieza a escribir una carpeta nueva en el panel, en su sitio. `padre`
@@ -975,6 +1006,17 @@ Window {
         SugerenciaPila {
             id: sugerencia
             anchors { bottom: estado.top; right: inspector.left; margins: tema.margen }
+        }
+
+        // Encima de la de las pilas si salen las dos a la vez.
+        SugerenciaExtension {
+            id: sugerenciaExtension
+            anchors {
+                bottom: sugerencia.abierta ? sugerencia.top : estado.top
+                right: inspector.left
+                margins: tema.margen
+            }
+            onInstrucciones: ventana.abrirAjustes("navegador")
         }
     }
 
@@ -1195,6 +1237,13 @@ Window {
         target: puerta
         function onMostrar(id) { ventana.mostrarElemento(id) }
     }
+
+    // Traer algo de la web a mano: la ocasión de contar que la extensión lo
+    // hace con un clic (SugerenciaExtension.qml).
+    Connections {
+        target: traer
+        function onDesdeLaWeb() { sugerenciaExtension.ofrecer() }
+    }
     property string porEnsenar: ""
     function mostrarElemento(id) {
         visorAbierto = false
@@ -1233,6 +1282,11 @@ Window {
         sequences: [StandardKey.Copy]
         enabled: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: ventana.copiarElegidos()
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+C"
+        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+        onActivated: visorAbierto ? ventana.hacerEnVisor("ruta") : ventana.copiarRutas()
     }
     Shortcut {
         sequences: [StandardKey.Paste]

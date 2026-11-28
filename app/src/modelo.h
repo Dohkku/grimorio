@@ -144,6 +144,10 @@ public slots:
     /// Los originales de lo elegido, en el orden de la vista y con el nombre
     /// de cada elemento. Para copiar y para arrastrar fuera del programa.
     Q_INVOKABLE QList<QUrl> urlsElegidas() const;
+    /// Los originales de lo elegido donde viven de verdad, sin el enlace con
+    /// nombre de `urlsElegidas`: ese está en la caché y se va al renombrar,
+    /// y una ruta copiada para pegarla en otro sitio tiene que seguir valiendo.
+    Q_INVOKABLE QList<QUrl> originalesElegidos() const;
     /// Los ids y las posiciones de lo elegido, en el orden de la vista: el
     /// renombrado en lote numera en este orden, que es el que se ve.
     Q_INVOKABLE QStringList idsElegidos() const;
