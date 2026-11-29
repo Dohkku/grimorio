@@ -177,6 +177,26 @@ Item {
         elegida = -1
     }
 
+    // Pinchar fuera lo cierra, y el clic sigue su camino: cerrar el ayudante no
+    // debería costar un clic que iba a otra cosa. Se le quita el foco al
+    // buscador y no solo se cierra: así, volver a pinchar en él lo abre otra
+    // vez. Va antes que el cuadro para quedar por debajo de él, y pinchar en
+    // el propio buscador no cuenta como fuera.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: function (evento) {
+            evento.accepted = false
+            const c = ayudante.caja
+            if (c) {
+                const p = mapToItem(c, evento.x, evento.y)
+                if (p.x >= 0 && p.y >= 0 && p.x < c.width && p.y < c.height) return
+            }
+            ayudante.editando = ""
+            if (ayudante.campo) ayudante.campo.focus = false
+        }
+    }
+
     // ------------------------------------------------------------- el cuadro
     Rectangle {
         id: cuadro

@@ -349,6 +349,12 @@ Window {
         menuCarpeta.abrir(px, py, id, nombre)
     }
 
+    /// El mismo menú para una carpeta dinámica, con lo que tiene sentido en
+    /// ella: renombrar y borrar.
+    function abrirMenuDinamica(px, py, id, nombre) {
+        menuCarpeta.abrir(px, py, id, nombre, true)
+    }
+
     /// Lo que se puede hacer con lo elegido. Una sola lista para el clic
     /// derecho y para los botones del panel, así no dicen cosas distintas.
     /// La dirección http(s) de la que vino el elemento en foco, o "". Sale de

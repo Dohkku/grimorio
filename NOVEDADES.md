@@ -8,6 +8,21 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.24
+
+- **Clic derecho en las carpetas dinámicas.** Clic derecho en una carpeta
+  dinámica de la barra lateral para renombrarla o borrarla, igual que con las
+  carpetas. El doble clic en su nombre sigue renombrándola, y borrarla nunca
+  toca lo que hay dentro.
+- **Renombrar una carpeta desde su menú vuelve a funcionar.** Elegir
+  «renombrar» tras el clic derecho en una carpeta sacaba la caja vacía y no
+  guardaba el nombre nuevo. Ahora la caja sale con el nombre actual, lista
+  para cambiarlo.
+- **La lista de etiquetas se cierra al pinchar fuera.** Las sugerencias de
+  debajo del buscador seguían abiertas hasta pulsar Esc. Ahora se cierran en
+  cuanto pinchas en otro sitio, y ese clic hace lo que querías, como elegir
+  un elemento. Pincha en el buscador para que vuelvan.
+
 ## 0.1.23
 
 - **La extensión del navegador, a la vista.** Ajustes tiene una página nueva,

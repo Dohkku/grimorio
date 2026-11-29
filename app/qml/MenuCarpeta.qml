@@ -1,4 +1,6 @@
-// El menú de una carpeta: crear dentro, renombrar, borrar.
+// El menú de una carpeta: crear dentro, renombrar, borrar. También el de una
+// carpeta dinámica, que solo se renombra o se borra: sus filtros se cambian
+// desde dentro.
 //
 // Vive en la ventana y no dentro de la fila que lo abre. Dentro de la fila
 // tendría la altura de una fila y el ancho del panel —que se puede estrechar
@@ -23,10 +25,14 @@ Item {
     /// "acciones" mientras se elige qué hacer, "nueva" o "renombrar" cuando ya
     /// se está escribiendo el nombre, "color" mientras se elige su color.
     property string modo: "acciones"
+    /// Si `idCarpeta` es una carpeta dinámica (una búsqueda guardada) y no una
+    /// carpeta de verdad.
+    property bool dinamica: false
 
-    function abrir(px, py, id, nombre) {
+    function abrir(px, py, id, nombre, esDinamica) {
         idCarpeta = id
         nombreCarpeta = nombre
+        dinamica = esDinamica === true
         modo = id.length > 0 ? "acciones" : "nueva"
         // Que no se salga por abajo ni por la derecha. Un menú al que hay que
         // mover la ventana para leerlo no es un menú.
@@ -52,8 +58,10 @@ Item {
         const nombre = campo.text.trim()
         if (nombre.length > 0) {
             if (menu.modo === "nueva") nucleo.crearCarpeta(nombre, menu.idCarpeta)
-            else if (nombre !== menu.nombreCarpeta)
-                nucleo.renombrarCarpeta(menu.idCarpeta, nombre)
+            else if (nombre !== menu.nombreCarpeta) {
+                if (menu.dinamica) nucleo.renombrarBusqueda(menu.idCarpeta, nombre)
+                else nucleo.renombrarCarpeta(menu.idCarpeta, nombre)
+            }
         }
         menu.cerrar()
     }
@@ -171,15 +179,17 @@ Item {
             }
 
             Repeater {
-                model: menu.modo === "acciones"
-                       ? [{ "clave": "nueva", "texto": qsTr("+ carpeta dentro") },
+                model: menu.modo !== "acciones" ? []
+                       : menu.dinamica
+                       ? [{ "clave": "renombrar", "texto": qsTr("renombrar") },
+                          { "clave": "borrar", "texto": qsTr("borrar") }]
+                       : [{ "clave": "nueva", "texto": qsTr("+ carpeta dentro") },
                           { "clave": "renombrar", "texto": qsTr("renombrar") },
                           { "clave": "color", "texto": qsTr("color…") },
                           nucleo.vigiladaDe(menu.idCarpeta).length > 0
                           ? { "clave": "novigilar", "texto": qsTr("desvincular %1").arg(nucleo.vigiladaDe(menu.idCarpeta)) }
                           : { "clave": "vigilar", "texto": qsTr("vincular una carpeta del disco…") },
                           { "clave": "borrar", "texto": qsTr("borrar") }]
-                       : []
 
                 delegate: Rectangle {
                     id: opcion
@@ -207,6 +217,13 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             const clave = opcion.modelData.clave
+                            if (clave === "borrar" && menu.dinamica) {
+                                // Como la «×» de la fila: se va el filtro
+                                // guardado, no lo que encaja en él.
+                                nucleo.borrarBusqueda(menu.idCarpeta)
+                                menu.cerrar()
+                                return
+                            }
                             if (clave === "borrar") {
                                 nucleo.borrarCarpeta(menu.idCarpeta)
                                 // La vista puede estar enseñando justo esa
@@ -242,9 +259,13 @@ Item {
                                 menu.modo = "color"
                                 return
                             }
-                            menu.modo = clave
-                            menu.empezarAEscribir(clave === "renombrar"
-                                                  ? menu.nombreCarpeta : "")
+                            // Cambiar el modo vacía esta lista y se lleva por
+                            // delante esta opción: después ya no ve `menu`.
+                            // Por eso se guarda antes.
+                            const m = menu
+                            m.modo = clave
+                            m.empezarAEscribir(clave === "renombrar"
+                                               ? m.nombreCarpeta : "")
                         }
                     }
                 }

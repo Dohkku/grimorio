@@ -108,6 +108,9 @@ Rectangle {
         readonly property bool encima: sobreFila.containsMouse
         signal pulsada()
         signal dobleClic()
+        /// Clic derecho, con el punto en coordenadas de la ventana. Solo lo
+        /// atienden las carpetas dinámicas: las vistas fijas no tienen menú.
+        signal menu(real px, real py)
 
         x: lateral.sangria
         width: lateral.width - lateral.sangria * 2 - 1
@@ -152,14 +155,22 @@ Rectangle {
             id: sobreFila
             anchors.fill: parent
             hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
+            onClicked: function (evento) {
                 // Tocar el panel se lleva el foco de la malla: si no, las
                 // teclas siguen hablándole a las fotos.
                 lateral.forceActiveFocus()
+                if (evento.button === Qt.RightButton) {
+                    const p = mapToItem(ventana.contentItem, evento.x, evento.y)
+                    fila.menu(p.x, p.y)
+                    return
+                }
                 fila.pulsada()
             }
-            onDoubleClicked: fila.dobleClic()
+            onDoubleClicked: function (evento) {
+                if (evento.button === Qt.LeftButton) fila.dobleClic()
+            }
         }
     }
 
@@ -433,6 +444,9 @@ Rectangle {
                 // Pinchar la elegida vuelve a «Todo», como una carpeta.
                 onPulsada: elegida ? ventana.aplicarBusqueda("") : ventana.abrirDinamica(modelData.id)
                 onDobleClic: lateral.renombrarDinamica(modelData.id)
+                onMenu: function (px, py) {
+                    ventana.abrirMenuDinamica(px, py, filaB.modelData.id, filaB.modelData.nombre)
+                }
 
                 BotonIcono {
                     id: quitarB

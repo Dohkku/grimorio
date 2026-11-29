@@ -7,6 +7,19 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.24
+
+- **Right-click a smart folder.** Right-click a smart folder in the sidebar
+  to rename or delete it, the same as with folders. Double-clicking its name
+  still renames it, and deleting it never touches what's inside.
+- **Renaming a folder from its menu works again.** Choosing «rename» after
+  right-clicking a folder showed an empty box and didn't save the new name.
+  Now the box comes with the current name, ready to edit.
+- **The tag list closes when you click elsewhere.** The suggestions under the
+  search box stayed open until you pressed Esc. Now they close as soon as you
+  click anywhere else, and that click still does what you meant, like
+  selecting an item. Click the search box to bring them back.
+
 ## 0.1.23
 
 - **The browser extension, where you can find it.** Settings has a new
