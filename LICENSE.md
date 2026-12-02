@@ -1,19 +1,3 @@
-# Licencia
-
-Copyright © 2026 Frederick Andrade Pérez.
-
-Grimorio es software libre: puedes redistribuirlo y modificarlo bajo los
-términos de la GNU Affero General Public License, versión 3, publicada por
-la Free Software Foundation. Se distribuye con la esperanza de que sea útil,
-pero SIN NINGUNA GARANTÍA. El texto completo, en inglés, que es el que vale,
-está a continuación.
-
-Los componentes de terceros (Qt, SQLite y las bibliotecas de Rust) conservan
-sus licencias; ver `installer/AVISOS-TERCEROS.txt` y `docs/DEPENDENCIAS.md`.
-
----
-
-```
                     GNU AFFERO GENERAL PUBLIC LICENSE
                        Version 3, 19 November 2007
 
@@ -649,8 +633,8 @@ the "copyright" line and a pointer to where the full notice is found.
     Copyright (C) <year>  <name of author>
 
     This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU Affero General Public License as published
-    by the Free Software Foundation, either version 3 of the License, or
+    it under the terms of the GNU Affero General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
     (at your option) any later version.
 
     This program is distributed in the hope that it will be useful,
@@ -675,4 +659,3 @@ specific requirements.
 if any, to sign a "copyright disclaimer" for the program, if necessary.
 For more information on this, and how to apply and follow the GNU AGPL, see
 <https://www.gnu.org/licenses/>.
-```

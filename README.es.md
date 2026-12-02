@@ -147,4 +147,13 @@ en una pantalla virtual, comprobando en disco cada gesto
 
 ## Licencia
 
-[AGPL-3.0](LICENSE.md), software libre. Hecho por [Frederick Andrade](https://frederickandrade.com).
+Copyright © 2026 Frederick Andrade Pérez.
+
+Grimorio es software libre: puedes redistribuirlo y modificarlo bajo los
+términos de la [GNU Affero General Public License, versión 3](LICENSE.md). Se
+distribuye SIN NINGUNA GARANTÍA. Los componentes de terceros (Qt, SQLite y las
+bibliotecas de Rust) conservan sus licencias, que están en
+[installer/AVISOS-TERCEROS.txt](installer/AVISOS-TERCEROS.txt) y
+[docs/DEPENDENCIAS.es.md](docs/DEPENDENCIAS.es.md).
+
+Hecho por [Frederick Andrade](https://frederickandrade.com).

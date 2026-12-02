@@ -152,4 +152,13 @@ issues and pull requests in English are welcome.
 
 ## License
 
-[AGPL-3.0](LICENSE.md), free software. Made by [Frederick Andrade](https://frederickandrade.com).
+Copyright © 2026 Frederick Andrade Pérez.
+
+Grimorio is free software: you can redistribute it and modify it under the
+terms of the [GNU Affero General Public License, version 3](LICENSE.md). It
+comes with NO WARRANTY. Third-party components (Qt, SQLite and the Rust
+libraries) keep their own licenses, listed in
+[installer/AVISOS-TERCEROS.txt](installer/AVISOS-TERCEROS.txt) and
+[docs/DEPENDENCIAS.md](docs/DEPENDENCIAS.md).
+
+Made by [Frederick Andrade](https://frederickandrade.com).
