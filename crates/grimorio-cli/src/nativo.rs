@@ -184,6 +184,7 @@ fn abrir_aplicacion() -> io::Result<()> {
 /// Dónde guarda cada navegador los programas nativos, en este sistema. Solo
 /// los que están instalados: crear la carpeta de un navegador que no está
 /// sería ensuciar.
+#[cfg(not(windows))]
 fn sitios() -> Vec<(&'static str, PathBuf, bool)> {
     let mut v = Vec::new();
     #[cfg(target_os = "linux")]
@@ -229,7 +230,116 @@ fn manifiesto(firefox: bool) -> io::Result<Value> {
     Ok(m)
 }
 
+// En Windows el navegador no mira una carpeta: mira una clave del registro de
+// la persona, cuyo valor por defecto es la ruta del manifiesto. Con HKCU basta
+// y no hace falta ser administrador.
+#[cfg(windows)]
+mod registro {
+    use super::*;
+
+    /// Cada navegador: dónde guarda su perfil (dentro de %LOCALAPPDATA%), para
+    /// saber si está, y su rama del registro.
+    const NAVEGADORES: [(&str, &str, &str); 5] = [
+        ("Brave", r"BraveSoftware\Brave-Browser", r"Software\BraveSoftware\Brave-Browser"),
+        ("Chrome", r"Google\Chrome", r"Software\Google\Chrome"),
+        ("Chromium", r"Chromium", r"Software\Chromium"),
+        ("Edge", r"Microsoft\Edge", r"Software\Microsoft\Edge"),
+        ("Vivaldi", r"Vivaldi", r"Software\Vivaldi"),
+    ];
+    /// Los derivados de Chromium miran también una de estas dos, y no todos
+    /// tienen la suya: se escriben siempre que haya algún navegador.
+    const COMUNES: [&str; 2] = [r"Software\Google\Chrome", r"Software\Chromium"];
+
+    fn locales() -> io::Result<PathBuf> {
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no hay LOCALAPPDATA"))
+    }
+
+    fn clave(rama: &str) -> String {
+        format!(r"HKCU\{rama}\NativeMessagingHosts\{NOMBRE}")
+    }
+
+    fn reg(args: &[&str]) -> io::Result<bool> {
+        // Sin ventana de consola: la aplicación llama a `grim` desde Ajustes.
+        let salida = grimorio_core::externo::orden(Path::new("reg.exe")).args(args).output()?;
+        Ok(salida.status.success())
+    }
+
+    pub fn poner(rama: &str, manifiesto: &Path) -> io::Result<()> {
+        let ruta = manifiesto.to_string_lossy();
+        if reg(&["add", &clave(rama), "/ve", "/t", "REG_SZ", "/d", &ruta, "/f"])? {
+            Ok(())
+        } else {
+            Err(io::Error::other(format!("no pude escribir {}", clave(rama))))
+        }
+    }
+
+    /// Si estaba, la quita. Que no estuviera no es un error.
+    pub fn quitar(rama: &str) -> io::Result<bool> {
+        reg(&["delete", &clave(rama), "/f"])
+    }
+
+    fn presentes() -> io::Result<Vec<(&'static str, &'static str)>> {
+        let base = locales()?;
+        Ok(NAVEGADORES
+            .iter()
+            .filter(|(_, dir, _)| base.join(dir).is_dir())
+            .map(|(nombre, _, rama)| (*nombre, *rama))
+            .collect())
+    }
+
+    fn ruta_manifiesto() -> io::Result<PathBuf> {
+        Ok(locales()?.join("Grimorio").join(format!("{NOMBRE}.json")))
+    }
+
+    pub fn instalar() -> io::Result<Vec<String>> {
+        let hay = presentes()?;
+        if hay.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ruta = ruta_manifiesto()?;
+        if let Some(dir) = ruta.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(&ruta, serde_json::to_string_pretty(&manifiesto(false)?)?)?;
+        for rama in COMUNES {
+            poner(rama, &ruta)?;
+        }
+        for (_, rama) in &hay {
+            poner(rama, &ruta)?;
+        }
+        Ok(hay.iter().map(|(nombre, _)| nombre.to_string()).collect())
+    }
+
+    pub fn desinstalar() -> io::Result<Vec<String>> {
+        let mut hechos = Vec::new();
+        for (nombre, _, rama) in NAVEGADORES {
+            if quitar(rama)? {
+                hechos.push(nombre.to_string());
+            }
+        }
+        let ruta = ruta_manifiesto()?;
+        if ruta.exists() {
+            std::fs::remove_file(ruta)?;
+        }
+        Ok(hechos)
+    }
+}
+
 /// Registra `grim` en los navegadores que haya. Devuelve en cuáles.
+#[cfg(windows)]
+pub fn instalar() -> io::Result<Vec<String>> {
+    registro::instalar()
+}
+
+#[cfg(windows)]
+pub fn desinstalar() -> io::Result<Vec<String>> {
+    registro::desinstalar()
+}
+
+/// Registra `grim` en los navegadores que haya. Devuelve en cuáles.
+#[cfg(not(windows))]
 pub fn instalar() -> io::Result<Vec<String>> {
     let mut hechos = Vec::new();
     for (nombre, dir, firefox) in sitios() {
@@ -241,6 +351,7 @@ pub fn instalar() -> io::Result<Vec<String>> {
     Ok(hechos)
 }
 
+#[cfg(not(windows))]
 pub fn desinstalar() -> io::Result<Vec<String>> {
     let mut hechos = Vec::new();
     for (nombre, dir, _) in sitios() {
@@ -283,6 +394,26 @@ mod tests {
         assert_eq!(leer(&mut c).unwrap().unwrap(), br#"{"accion":"hola"}"#);
         assert_eq!(leer(&mut c).unwrap().unwrap(), b"{}");
         assert!(leer(&mut c).unwrap().is_none(), "al acabar, el navegador cerró");
+    }
+
+    /// Con una rama de mentira, para no tocar la de ningún navegador.
+    #[cfg(windows)]
+    #[test]
+    fn el_registro_guarda_la_ruta_del_manifiesto() {
+        let rama = r"Software\GrimorioPrueba";
+        let ruta = Path::new(r"C:\Con espacios\y eñe\puerta.json");
+        registro::poner(rama, ruta).unwrap();
+        let dicho = std::process::Command::new("reg.exe")
+            .args(["query", &format!(r"HKCU\{rama}\NativeMessagingHosts\{NOMBRE}"), "/ve"])
+            .output()
+            .unwrap();
+        let texto = String::from_utf8_lossy(&dicho.stdout).to_string();
+        assert!(registro::quitar(rama).unwrap());
+        assert!(!registro::quitar(rama).unwrap(), "la segunda vez ya no estaba");
+        let _ = std::process::Command::new("reg.exe")
+            .args(["delete", &format!(r"HKCU\{rama}"), "/f"])
+            .output();
+        assert!(texto.contains(r"C:\Con espacios\y") && texto.contains("puerta.json"), "{texto}");
     }
 
     #[test]

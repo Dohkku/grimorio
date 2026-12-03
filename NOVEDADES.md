@@ -8,6 +8,25 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.25
+
+- **La extensión del navegador, en Windows.** «conectar», en Ajustes →
+  navegador, ya funciona en Windows con Chrome, Edge, Brave, Vivaldi y
+  Chromium. Hasta ahora solo lo hacía en Linux. Si te da problemas, cuéntalo
+  en GitHub.
+- **Elegir imágenes de una página.** Pulsa el botón de la extensión → «Elegir
+  imágenes» (`Alt+Mayús+I`) y salen todas las imágenes grandes de la página en
+  una cuadrícula. Marca las que quieras, con Mayús para un tramo, y guárdalas
+  de una vez.
+- **Más cosas en el botón de la extensión.** Guarda la página entera
+  (`Alt+Mayús+S`) o una captura de lo que ves, en claro u oscuro según tu
+  navegador. Si Grimorio no está conectado, enseña los pasos.
+- **El botón encima de las fotos, opcional.** Puedes apagar el que sale en
+  Instagram, TikTok, X y 4chan. El clic derecho sigue funcionando.
+
+Si ya usas la extensión, pulsa ↻ en su tarjeta de `chrome://extensions` para
+que coja la versión nueva.
+
 ## 0.1.24
 
 - **Clic derecho en las carpetas dinámicas.** Clic derecho en una carpeta

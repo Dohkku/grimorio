@@ -8,7 +8,7 @@
     "description": "Nombre de la extensión"
   },
   "extDescription": {
-    "message": "Save images to your Grimorio library: with right click on any website and with a button on Instagram, TikTok, X and 4chan.",
+    "message": "Save images, videos and whole pages to your Grimorio library, on your own computer.",
     "description": "Descripción de la extensión"
   },
   "menuGuardar": {
@@ -16,7 +16,7 @@
     "description": "Entrada del clic derecho"
   },
   "errorSinConectar": {
-    "message": "Grimorio is not connected to the browser yet: run «grim navegador instalar»",
+    "message": "Grimorio is not connected to the browser yet: in Grimorio, Settings → browser → «connect»",
     "description": "Error sin el programa nativo"
   },
   "errorSinDireccion": {
@@ -266,11 +266,10 @@
     "message": "Recently saved"
   },
   "ventanaPista": {
-    "message": "Right click on an image → «Save to Grimorio». On Instagram, the button shows up when you hover over a photo."
+    "message": "Right click works too: on an image, a video or a link, «Save to Grimorio»."
   },
   "ventanaSinConectar": {
-    "message": "Grimorio is not connected to the browser yet. In a terminal:",
-    "description": "Le sigue el comando"
+    "message": "One more step to connect to Grimorio"
   },
   "ventanaCerrada": {
     "message": "Grimorio is not open. Saving something opens it."
@@ -366,5 +365,80 @@
         "content": "$1"
       }
     }
+  },
+  "accionElegir": {
+    "message": "Pick images"
+  },
+  "accionPagina": {
+    "message": "Save whole page"
+  },
+  "accionCaptura": {
+    "message": "Save screenshot"
+  },
+  "galeriaTitulo": {
+    "message": "$n1$ images on this page",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      }
+    }
+  },
+  "galeriaImagen": {
+    "message": "image"
+  },
+  "galeriaTodas": {
+    "message": "Select all"
+  },
+  "galeriaQuitar": {
+    "message": "Clear selection"
+  },
+  "galeriaCerrar": {
+    "message": "Close"
+  },
+  "galeriaNinguna": {
+    "message": "Select the ones you want"
+  },
+  "galeriaGuardar": {
+    "message": "Save $n1$ to Grimorio",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      }
+    }
+  },
+  "galeriaVaPor": {
+    "message": "Saving $n1$ of $n2$…",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      },
+      "n2": {
+        "content": "$2"
+      }
+    }
+  },
+  "galeriaVacia": {
+    "message": "No large images on this page"
+  },
+  "galeriaVaciaPista": {
+    "message": "If the page loads them as you scroll, scroll down a little and try again."
+  },
+  "ventanaBoton": {
+    "message": "Button over photos and videos on Instagram, TikTok, X and 4chan"
+  },
+  "ventanaPasoAbrir": {
+    "message": "Open Grimorio on this computer."
+  },
+  "ventanaPasoConectar": {
+    "message": "Go to Settings → browser and click «connect»."
+  },
+  "ventanaPasoVolver": {
+    "message": "Come back here and try again."
+  },
+  "ventanaReintentar": {
+    "message": "Try again"
+  },
+  "ventanaDescargar": {
+    "message": "Don't have Grimorio? It's free"
   }
 }

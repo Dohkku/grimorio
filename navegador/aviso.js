@@ -13,6 +13,18 @@
 var textoGrimorio = textoGrimorio || ((clave, ...huecos) =>
   chrome.i18n.getMessage(clave, huecos.map(String)) || clave);
 
+/// Si el botón encima de fotos y vídeos está puesto (se apaga en la
+/// ventanita). Al cambiarlo, las pestañas abiertas se enteran sin recargar.
+var botonPuesto = botonPuesto || (() => {
+  let puesto = true;
+  // Sin `storage` —en las pruebas— se queda puesto.
+  if (typeof chrome !== "undefined" && chrome.storage) {
+    chrome.storage.local.get("sinBoton").then((r) => { puesto = !r.sinBoton; }, () => {});
+    chrome.storage.onChanged.addListener((c) => { if (c.sinBoton) puesto = !c.sinBoton.newValue; });
+  }
+  return () => puesto;
+})();
+
 var avisoGrimorio = avisoGrimorio || (() => {
   let raiz = null;
   let caja = null;

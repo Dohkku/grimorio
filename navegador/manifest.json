@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "0.1.23",
+  "version": "0.1.25",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvIpFJ2WN4AKZl4jANUFWcr1/nLpoULf6cqnlU/nT/pBfsrUJG7A//lBUBum7MY87mIx8QkQv1OxZ+UWPf30dElmWFiv6TD3eu+CO/BCXrvYUtpF6FvTIlPk+xtjZXuGnRPHa3zuBpC0YY7LrB6OhwcmytktHbdV64kFXHdGTF75tUw+qBxhD/u/HznaC+zYzPSNDZchF6PVQZRix/mZ3yXguzuAfgBMqVUpxFg3xhzfHUjoC3iIoyMzABef3k5YS3hUwFbUUn6pxqP42Czh0rzAjVze53TRdWcC67idLB9QqckJv7z0iUTpr+wU5b8WI9+0AN58CanS32ZvHH/A8CwIDAQAB",
   "icons": {
     "16": "iconos/16.png",
@@ -30,6 +30,12 @@
       "16": "iconos/16.png",
       "32": "iconos/32.png"
     }
+  },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+G" } },
+    "elegir": { "suggested_key": { "default": "Alt+Shift+I" }, "description": "__MSG_accionElegir__" },
+    "pagina": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "__MSG_accionPagina__" },
+    "captura": { "description": "__MSG_accionCaptura__" }
   },
   "content_scripts": [
     {

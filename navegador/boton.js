@@ -56,6 +56,7 @@ function botonGrimorio({ medioBajo, guardar }) {
       pendiente = false;
       // Encima del propio botón no se cambia de medio.
       if (e.composedPath().includes(anfitrion)) return;
+      if (!botonPuesto()) return esconder();
       const medio = medioBajo(e);
       if (medio && medio !== actual) {
         actual = medio;

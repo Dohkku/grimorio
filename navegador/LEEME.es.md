@@ -38,6 +38,14 @@ Guarda imágenes en tu biblioteca sin descargarlas antes:
   miniatura «…s.jpg» que se ve, con su nombre original (también si va con
   spoiler) y el enlace al post («/po/thread/123#p456»). En el catálogo solo
   hay miniatura, y se guarda esa con el asunto del hilo.
+- **Elegir imágenes** (`Alt+Mayús+I`): todas las imágenes grandes de la página
+  en una cuadrícula. Marca las que quieras, con Mayús para un tramo, y
+  guárdalas de una vez.
+- **Guardar la página** (`Alt+Mayús+S`) y **Guardar captura**, desde el botón
+  de la extensión. `Alt+Mayús+G` lo abre, y los atajos se cambian en
+  `chrome://extensions/shortcuts`.
+- **El botón encima de fotos y vídeos** se puede apagar ahí mismo. El clic
+  derecho sigue funcionando.
 - **Dónde:** el botón de la extensión enseña si Grimorio está abierto y deja
   elegir la carpeta en la que entra todo.
 

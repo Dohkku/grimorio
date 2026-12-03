@@ -8,7 +8,7 @@
     "description": "Nombre de la extensión"
   },
   "extDescription": {
-    "message": "Guarda imágenes en tu biblioteca de Grimorio: con el clic derecho en cualquier web y con un botón en Instagram, TikTok, X y 4chan.",
+    "message": "Guarda imágenes, vídeos y páginas enteras en tu biblioteca de Grimorio, en tu ordenador.",
     "description": "Descripción de la extensión"
   },
   "menuGuardar": {
@@ -16,7 +16,7 @@
     "description": "Entrada del clic derecho"
   },
   "errorSinConectar": {
-    "message": "falta conectar Grimorio con el navegador: ejecuta «grim navegador instalar»",
+    "message": "falta conectar Grimorio con el navegador: en Grimorio, Ajustes → navegador → «conectar»",
     "description": "Error sin el programa nativo"
   },
   "errorSinDireccion": {
@@ -266,11 +266,10 @@
     "message": "Últimas guardadas"
   },
   "ventanaPista": {
-    "message": "Clic derecho en una imagen → «Guardar en Grimorio». En Instagram, el botón sale al pasar por encima de una foto."
+    "message": "También con el clic derecho: en una imagen, un vídeo o un enlace, «Guardar en Grimorio»."
   },
   "ventanaSinConectar": {
-    "message": "Falta conectar Grimorio con el navegador. En una terminal:",
-    "description": "Le sigue el comando"
+    "message": "Falta un paso para conectar con Grimorio"
   },
   "ventanaCerrada": {
     "message": "Grimorio no está abierto. Al guardar algo se abre solo."
@@ -366,5 +365,80 @@
         "content": "$1"
       }
     }
+  },
+  "accionElegir": {
+    "message": "Elegir imágenes"
+  },
+  "accionPagina": {
+    "message": "Guardar la página"
+  },
+  "accionCaptura": {
+    "message": "Guardar captura"
+  },
+  "galeriaTitulo": {
+    "message": "$n1$ imágenes en esta página",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      }
+    }
+  },
+  "galeriaImagen": {
+    "message": "imagen"
+  },
+  "galeriaTodas": {
+    "message": "Marcar todas"
+  },
+  "galeriaQuitar": {
+    "message": "Quitar todas"
+  },
+  "galeriaCerrar": {
+    "message": "Cerrar"
+  },
+  "galeriaNinguna": {
+    "message": "Marca las que quieras"
+  },
+  "galeriaGuardar": {
+    "message": "Guardar $n1$ en Grimorio",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      }
+    }
+  },
+  "galeriaVaPor": {
+    "message": "Guardando $n1$ de $n2$…",
+    "placeholders": {
+      "n1": {
+        "content": "$1"
+      },
+      "n2": {
+        "content": "$2"
+      }
+    }
+  },
+  "galeriaVacia": {
+    "message": "No hay imágenes grandes en esta página"
+  },
+  "galeriaVaciaPista": {
+    "message": "Si la página las carga al bajar, baja un poco y prueba otra vez."
+  },
+  "ventanaBoton": {
+    "message": "Botón encima de fotos y vídeos en Instagram, TikTok, X y 4chan"
+  },
+  "ventanaPasoAbrir": {
+    "message": "Abre Grimorio en este ordenador."
+  },
+  "ventanaPasoConectar": {
+    "message": "Ve a Ajustes → navegador y pulsa «conectar»."
+  },
+  "ventanaPasoVolver": {
+    "message": "Vuelve aquí y prueba otra vez."
+  },
+  "ventanaReintentar": {
+    "message": "Probar otra vez"
+  },
+  "ventanaDescargar": {
+    "message": "¿No tienes Grimorio? Es gratis"
   }
 }

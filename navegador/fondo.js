@@ -34,6 +34,45 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+/// Las tres cosas que se hacen con la pestaña entera, desde la ventanita o con
+/// su atajo: elegir imágenes, guardar la página y guardar lo que se ve.
+async function accionDePestana(que) {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab) return;
+  if (que === "elegir") {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["aviso.js", "elegir.js", "galeria.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => galeriaGrimorio() });
+    } catch (_) {
+      // Las páginas del propio navegador no dejan entrar.
+      await marcar(tab.id, false);
+    }
+    return;
+  }
+  // La captura antes que el aviso: si no, el aviso sale en la foto.
+  const captura = await capturar(tab, que === "captura" ? "png" : "jpeg");
+  await avisarEn(tab, { estado: "en curso", titulo: textoGrimorio("avisoGuardando") });
+  let r;
+  if (que === "pagina") {
+    r = await guardarPagina(tab, captura);
+  } else if (captura) {
+    const nombre = (tab.title || "").trim();
+    const uno = await hablar({ accion: "traer", datos: captura.slice(captura.indexOf(",") + 1), tipo: "image/png",
+                               nombre, origen: tab.url, carpeta: await carpetaElegida() });
+    const resultados = [{ ...uno, nombre: uno.nombre || nombre }];
+    await apuntar(resultados);
+    r = { ok: uno.ok, resultados };
+  } else {
+    r = { ok: false, resultados: [{ ok: false, error: textoGrimorio("errorPagina") }] };
+  }
+  await avisarEn(tab, avisoDeResultado(r, 1));
+  await marcar(tab.id, r.ok);
+}
+
+chrome.commands.onCommand.addListener((orden) => {
+  if (orden === "elegir" || orden === "pagina" || orden === "captura") accionDePestana(orden);
+});
+
 async function hablar(mensaje) {
   try {
     // Con la versión, para que Grimorio sepa si hay que recargarla.
@@ -146,9 +185,9 @@ async function marcar(tabId, bien) {
 
 /// Lo que se ve de la pestaña, para la miniatura de una página guardada. En
 /// JPEG, que una captura en PNG pesa diez veces más y es solo para reconocerla.
-async function capturar(tab) {
+async function capturar(tab, formato = "jpeg") {
   try {
-    return await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 80 });
+    return await chrome.tabs.captureVisibleTab(tab.windowId, formato === "png" ? { format: "png" } : { format: "jpeg", quality: 80 });
   } catch (_) {
     // Las páginas del propio navegador no se dejan.
     return "";
@@ -248,6 +287,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((m, de, responder) => {
   if (m.tipo === "recurso") {
     bajarRecurso(m.url, m).then(responder, () => responder(null));
+    return true;
+  }
+  if (m.tipo === "pestana") {
+    // Se contesta al acabar: mientras, el navegador no duerme el fondo.
+    accionDePestana(m.que).then(() => responder({ ok: true }), () => responder({ ok: false }));
     return true;
   }
   if (m.tipo === "mostrar") {

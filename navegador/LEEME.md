@@ -41,6 +41,13 @@ Saves images to your library without downloading them first:
   the «…s.jpg» thumbnail you see, with its original name (also when it is a
   spoiler) and the link to the post («/po/thread/123#p456»). The catalog only
   has thumbnails, so that is what gets saved, with the thread subject.
+- **Pick images** (`Alt+Shift+I`): every large image on the page in a grid.
+  Select the ones you want, with Shift for a range, and save them in one go.
+- **Save whole page** (`Alt+Shift+S`) and **Save screenshot**, from the
+  extension button. `Alt+Shift+G` opens it, and the shortcuts can be changed
+  in `chrome://extensions/shortcuts`.
+- **The button over photos and videos** can be turned off there too. Right
+  click keeps working.
 - **Where:** the extension button shows whether Grimorio is open and lets you
   choose the folder everything goes into.
 

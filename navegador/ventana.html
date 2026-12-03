@@ -3,40 +3,80 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body {
-      font: 13px/1.4 system-ui, sans-serif; color: #e9e6df; background: #17171a;
-      margin: 0; padding: 14px 16px; width: 260px;
+    :root {
+      color-scheme: dark light;
+      --fondo: #17171a; --caja: #222227; --encima: #2d2d34; --linea: #3a3a42;
+      --texto: #e9e6df; --tenue: #a9a59c; --acento: #67b7bd;
     }
-    h1 { font-size: 14px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
-    h1 img { width: 18px; height: 18px; }
-    .estado { color: #a9a59c; margin-bottom: 12px; }
-    .estado.mal { color: #e08a7f; }
-    label { display: block; color: #a9a59c; font-size: 12px; margin-bottom: 4px; }
-    select {
-      width: 100%; background: #222227; color: #e9e6df; border: 1px solid #3a3a42;
-      border-radius: 6px; padding: 6px;
+    @media (prefers-color-scheme: light) {
+      :root { --fondo: #faf8f4; --caja: #efebe3; --encima: #e4dfd4; --linea: #d3cdc0;
+              --texto: #25231f; --tenue: #68645b; --acento: #1c7379; }
     }
-    code { background: #222227; padding: 1px 4px; border-radius: 4px; }
-    .pista { color: #8d8a83; font-size: 12px; margin-top: 12px; }
-    h2 { font-size: 12px; color: #a9a59c; font-weight: 600; margin: 14px 0 6px; }
-    .ultima { display: flex; gap: 8px; align-items: baseline; padding: 5px 6px; border-radius: 6px; }
-    .ultima[data-id]:hover { background: #222227; cursor: pointer; }
+    * { box-sizing: border-box; }
+    body { font: 13px/1.4 system-ui, sans-serif; color: var(--texto); background: var(--fondo);
+           margin: 0; padding: 14px; width: 300px; }
+    header { display: flex; gap: 9px; align-items: center; margin-bottom: 12px; }
+    header img { width: 24px; height: 24px; }
+    h1 { font-size: 14px; line-height: 1.2; margin: 0; }
+    .estado { color: var(--tenue); font-size: 12px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+    .acciones { display: grid; gap: 6px; margin-bottom: 14px; }
+    .acciones button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-weight: 600;
+                       background: var(--caja); border: 1px solid var(--linea); border-radius: 8px; padding: 9px 11px; }
+    .acciones button:hover { background: var(--encima); }
+    .acciones button[disabled] { opacity: .5; cursor: default; }
+    .acciones svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--acento); stroke-width: 1.8;
+                    stroke-linecap: round; stroke-linejoin: round; }
+    .acciones span { flex: 1; }
+    kbd { font: 11px system-ui, sans-serif; color: var(--tenue); white-space: nowrap; }
+    label { display: block; color: var(--tenue); font-size: 12px; margin-bottom: 4px; }
+    select { width: 100%; font: inherit; background: var(--caja); color: var(--texto);
+             border: 1px solid var(--linea); border-radius: 8px; padding: 7px; }
+    .interruptor { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; cursor: pointer; }
+    .interruptor input { margin: 1px 0 0; accent-color: var(--acento); }
+    h2 { font-size: 12px; color: var(--tenue); font-weight: 600; margin: 14px 0 4px; }
+    .ultima { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left;
+              background: none; border: 0; padding: 5px 6px; border-radius: 6px; }
+    .ultima[disabled] { color: inherit; cursor: default; }
+    .ultima[data-id]:hover { background: var(--caja); }
     .ultima .marca { width: 12px; text-align: center; }
     .ultima .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ultima .cuando { color: #8d8a83; font-size: 11px; }
+    .ultima .cuando { color: var(--tenue); font-size: 11px; }
     .guardada .marca { color: #4caf7d; } .repetida .marca { color: #5b9bd5; }
-    .error .marca { color: #e0675a; } .camino .marca { color: #8d8a83; }
+    .error .marca { color: #e0675a; } .camino .marca { color: var(--tenue); }
+    .pista { color: var(--tenue); font-size: 12px; margin: 12px 0 0; }
+    ol { margin: 0 0 12px; padding-left: 20px; } li { margin: 5px 0; }
+    #reintentar { width: 100%; font-weight: 600; background: var(--acento); color: var(--fondo);
+                  border: 0; border-radius: 8px; padding: 10px; }
+    a { display: block; color: var(--acento); margin-top: 12px; text-align: center; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <h1><img src="iconos/32.png" alt="">Grimorio</h1>
-  <div class="estado" id="estado" data-texto="ventanaMirando"></div>
-  <div id="destino" hidden>
-    <label for="carpeta" data-texto="ventanaGuardarEn"></label>
-    <select id="carpeta"></select>
-  </div>
+  <header><img src="iconos/48.png" alt=""><div><h1>Grimorio</h1><div class="estado" id="estado" data-texto="ventanaMirando"></div></div></header>
+
+  <section id="conectar" hidden>
+    <ol><li data-texto="ventanaPasoAbrir"></li><li data-texto="ventanaPasoConectar"></li><li data-texto="ventanaPasoVolver"></li></ol>
+    <button id="reintentar" data-texto="ventanaReintentar"></button>
+    <a href="https://grimorio.frederickandrade.com/" target="_blank" rel="noopener" data-texto="ventanaDescargar"></a>
+  </section>
+
+  <section id="listo" hidden>
+    <div class="acciones">
+      <button data-que="elegir"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17.5 2.5 2.5 4.5-5"/></svg><span data-texto="accionElegir"></span><kbd></kbd></button>
+      <button data-que="pagina"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span data-texto="accionPagina"></span><kbd></kbd></button>
+      <button data-que="captura"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg><span data-texto="accionCaptura"></span><kbd></kbd></button>
+    </div>
+    <div id="destino" hidden>
+      <label for="carpeta" data-texto="ventanaGuardarEn"></label>
+      <select id="carpeta"></select>
+    </div>
+    <label class="interruptor"><input type="checkbox" id="boton"><span data-texto="ventanaBoton"></span></label>
+    <p class="pista" data-texto="ventanaPista"></p>
+  </section>
+
   <div id="ultimas" hidden><h2 data-texto="ventanaUltimas"></h2><div id="lista"></div></div>
-  <p class="pista" data-texto="ventanaPista"></p>
   <script src="ventana.js"></script>
 </body>
 </html>

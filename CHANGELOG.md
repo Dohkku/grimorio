@@ -7,6 +7,23 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.25
+
+- **The browser extension on Windows.** «connect», in Settings → browser, now
+  works on Windows with Chrome, Edge, Brave, Vivaldi and Chromium. Until now
+  it only did on Linux. If it gives you trouble, tell us on GitHub.
+- **Pick images from a page.** Click the extension button → «Pick images»
+  (`Alt+Shift+I`) and every large image on the page shows up in a grid.
+  Select the ones you want, with Shift for a range, and save them in one go.
+- **More from the extension button.** Save the whole page (`Alt+Shift+S`) or a
+  screenshot of what you see, with a light or dark look to match your
+  browser. If Grimorio isn't connected, it shows the steps.
+- **The button over photos, optional.** You can turn off the one that shows up
+  on Instagram, TikTok, X and 4chan. Right click keeps working.
+
+If you already use the extension, press ↻ on its card in
+`chrome://extensions` to get the new version.
+
 ## 0.1.24
 
 - **Right-click a smart folder.** Right-click a smart folder in the sidebar

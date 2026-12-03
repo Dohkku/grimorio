@@ -75,6 +75,7 @@
       pendiente = false;
       // Encima del propio botón no se cambia de foto.
       if (e.composedPath().includes(anfitrion)) return;
+      if (!botonPuesto()) return esconder();
       const medio = medioEnPunto(document, e.clientX, e.clientY);
       if (medio && medio !== actual) mostrarPara(medio);
       else if (!medio && actual) {
