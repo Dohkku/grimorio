@@ -760,6 +760,7 @@ Window {
                 { texto: qsTr("pegar"), valor: "pegar", icono: "pegar", atajo: "Ctrl+V" },
                 { texto: qsTr("desde una dirección web…"), valor: "url", icono: "exportar" },
                 { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: qsTr("Ctrl+Mayús+X") },
+                { texto: qsTr("enlazar una carpeta del disco (sin copiar)…"), valor: "enlazar", icono: "vincular" },
                 { texto: qsTr("vincular una carpeta del disco…"), valor: "vigilar", icono: "vincular" }
             ],
             alElegir: function (v) {
@@ -769,6 +770,7 @@ Window {
                 case "pegar": traer.pegar(ventana.carpetaActual); break
                 case "captura": ventana.capturarPantalla(); break
                 case "vigilar": vigilancia.vigilar(ventana.carpetaActual); break
+                case "enlazar": vigilancia.enlazar(ventana.carpetaActual); break
                 case "url":
                     desplegable.abrir(anclaje, {
                         modo: "texto",

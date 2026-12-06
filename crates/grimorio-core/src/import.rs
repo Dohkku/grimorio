@@ -629,7 +629,67 @@ pub fn rehacer_miniaturas(
     Ok((hechos, fallos))
 }
 
-fn inode_of(path: &Path) -> Option<u64> {
+/// Vuelve a leer el original de elementos enlazados que cambiaron en su sitio
+/// —un PNG que se volvió a exportar encima, un PSD guardado otra vez— y les
+/// pone al día el tamaño, el hash y la cara. Lo que puso una persona se queda.
+///
+/// Devuelve cuántos se pusieron al día; los que no se pudieron leer se saltan
+/// callados: la siguiente pasada lo volverá a intentar.
+pub fn refrescar(lib: &mut Library, ids: &[String]) -> Result<usize> {
+    if ids.is_empty() {
+        return Ok(0);
+    }
+    let mut pack = lib.pack_writer()?;
+    let mut hechos = 0;
+    for id in ids {
+        let Ok(mut item) = lib.load_item(id) else { continue };
+        let ruta = lib.original_path(&item);
+        let Ok((hash, bytes, size)) = leer_y_hashear(&ruta, &item.ext) else {
+            continue;
+        };
+        item.hash = hash;
+        item.size = size;
+        item.origin.inode = inode_of(&ruta).or(item.origin.inode);
+        let mut referencia = None;
+        if let Ok(lienzo) = medio::abrir(&ruta, &item.ext, &bytes) {
+            item.width = lienzo.ancho;
+            item.height = lienzo.alto;
+            item.duration_ms = lienzo.duracion_ms.or(item.duration_ms);
+            item.pages = lienzo.paginas.or(item.pages);
+            item.triangles = lienzo.triangulos.or(item.triangles);
+            item.size_mm = lienzo.medidas_mm.or(item.size_mm);
+            if let Some(img) = &lienzo.imagen {
+                item.phash = format!("{:016x}", image_ops::dhash(img));
+                item.palette = image_ops::palette(img, 5);
+                let grid = image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_GRID), 82)?;
+                referencia = Some(pack.append(&item.id, &grid)?);
+                let preview =
+                    image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_PREVIEW), 86)?;
+                let p = lib.preview_path(&item.id);
+                if let Some(padre) = p.parent() {
+                    std::fs::create_dir_all(padre).map_err(|e| Error::io(padre, e))?;
+                }
+                std::fs::write(&p, &preview).map_err(|e| Error::io(&p, e))?;
+            }
+        }
+        item.write(&lib.item_json(&item.id))?;
+        pack.flush()?;
+        lib.index_mut().upsert(&item, referencia)?;
+        hechos += 1;
+    }
+    Ok(hechos)
+}
+
+/// El blake3 de un archivo, leído a trozos: el mismo que guarda la
+/// importación en `hash`. `None` si no se puede leer.
+pub(crate) fn hash_de(path: &Path) -> Option<String> {
+    let f = std::fs::File::open(path).ok()?;
+    let mut h = blake3::Hasher::new();
+    h.update_reader(&f).ok()?;
+    Some(h.finalize().to_hex().to_string())
+}
+
+pub(crate) fn inode_of(path: &Path) -> Option<u64> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

@@ -163,7 +163,7 @@ public:
     /// usadas.
     Q_INVOKABLE void pedirEtiquetas(const QString &prefijo = QString());
     Q_INVOKABLE void pedirTodasEtiquetas();
-    void vigilar(const QString &ruta, const QString &carpeta);
+    void vigilar(const QString &ruta, const QString &carpeta, bool enlazar = false);
     Q_INVOKABLE void dejarDeVigilar(const QString &id);
     /// La ruta del disco que se vigila hacia esa carpeta, o "".
     Q_INVOKABLE QString vigiladaDe(const QString &carpeta) const;

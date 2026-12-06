@@ -167,6 +167,16 @@ fn vigilar(raiz: PathBuf, tx: Sender<Peticion>, parar: Arc<std::sync::atomic::At
     // ocupado, un disco lleno—: se vuelve a intentar. Sin esto la carpeta se
     // quedaba esperándola para siempre y no entraba nada más hasta reiniciar.
     const RENDIRSE: Duration = Duration::from_secs(60);
+    // Las enlazadas no van por fechas sino por lo que hay: la huella de la
+    // lista entera (rutas, tamaños, fechas) en la pasada anterior y la última
+    // que se mandó. Se manda cuando la lista cambió y luego se ha quedado
+    // quieta una pasada, que es lo que tarda en terminar de copiarse algo.
+    let mut huellas: HashMap<String, u64> = HashMap::new();
+    let mut mandadas: HashMap<String, (u64, Instant)> = HashMap::new();
+    // Aunque nada cambie, de vez en cuando se vuelve a mandar: si una pasada
+    // falló (el pack ocupado), la siguiente lo arregla sin esperar a que se
+    // toque la carpeta.
+    const REPASAR: Duration = Duration::from_secs(60);
     'fuera: loop {
         let espera = Instant::now();
         while espera.elapsed() < CADA {
@@ -179,6 +189,39 @@ fn vigilar(raiz: PathBuf, tx: Sender<Peticion>, parar: Arc<std::sync::atomic::At
             continue;
         };
         for v in todas {
+            if v.enlazada {
+                // Sin la carpeta (un disco sin montar) no se manda nada: no es
+                // que esté vacía.
+                let Some(lista) = grimorio_core::vigiladas::listar(&v) else {
+                    continue;
+                };
+                let huella = {
+                    use std::hash::{Hash, Hasher};
+                    let mut h = std::collections::hash_map::DefaultHasher::new();
+                    lista.hash(&mut h);
+                    h.finish()
+                };
+                if huellas.insert(v.id.clone(), huella) != Some(huella) {
+                    continue; // cambiando, o la primera vez: a la siguiente
+                }
+                if let Some((h, cuando)) = mandadas.get(&v.id) {
+                    if *h == huella && cuando.elapsed() < REPASAR {
+                        continue;
+                    }
+                }
+                let cmd = Comando::SincronizarEnlazada {
+                    id: v.id.clone(),
+                    rutas: lista
+                        .into_iter()
+                        .map(|(p, _, _)| p.to_string_lossy().into_owned())
+                        .collect(),
+                };
+                if tx.send(Peticion::Cmd { id: 0, cmd }).is_err() {
+                    break 'fuera;
+                }
+                mandadas.insert(v.id.clone(), (huella, Instant::now()));
+                continue;
+            }
             if let Some((hasta, cuando)) = en_camino.get(&v.id) {
                 if v.desde_ms < *hasta && cuando.elapsed() < RENDIRSE {
                     continue; // la importación anterior aún no ha terminado
@@ -1646,6 +1689,55 @@ mod tests {
         espera_a(2);
         std::thread::sleep(Duration::from_secs(4));
         assert_eq!(cuantos(), 2, "lo ya importado no vuelve a entrar");
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
+    fn una_carpeta_enlazada_entra_sin_copiar_y_con_sus_subcarpetas() {
+        let (dir, raiz, _) = biblioteca_con(0);
+        let disco = dir.path().join("Fotos");
+        let foto = |rel: &str, tono: u8| {
+            let p = disco.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            image::RgbImage::from_pixel(30, 20, image::Rgb([tono, 40, 90])).save(&p).unwrap();
+        };
+        foto("a.png", 10);
+        foto("viaje/b.png", 200);
+
+        let r = Recolector::nuevo();
+        let n = arranca(&raiz, &r);
+        r.espera("vista");
+        manda(
+            n,
+            &format!(
+                r#"{{"cmd":"vigilar_carpeta","ruta":{},"enlazar":true}}"#,
+                texto_json(&disco)
+            ),
+        );
+        let enlazados = || {
+            Library::open(&raiz)
+                .ok()
+                .and_then(|l| l.index().enlazados_bajo("").ok())
+                .unwrap_or_default()
+        };
+        let espera_a = |n: usize| {
+            let hasta = Instant::now() + Duration::from_secs(20);
+            while enlazados().iter().filter(|e| !e.tirado).count() != n {
+                assert!(Instant::now() < hasta, "no llegó a {n}");
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        };
+        espera_a(2);
+        let lib = Library::open(&raiz).unwrap();
+        let b = enlazados().into_iter().find(|e| e.ruta.ends_with("b.png")).unwrap();
+        let b = lib.load_item(&b.id).unwrap();
+        assert_eq!(lib.folders().ruta(&b.folders[0]), "Fotos / viaje");
+        assert!(!lib.item_dir(&b.id).join("original.png").exists(), "nada copiado");
+        drop(lib);
+
+        std::fs::remove_file(disco.join("a.png")).unwrap();
+        espera_a(1);
+        assert!(disco.join("viaje/b.png").exists());
         unsafe { grim_parar(n) };
     }
 

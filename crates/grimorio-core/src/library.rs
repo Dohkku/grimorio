@@ -787,6 +787,29 @@ impl Library {
         Ok(id)
     }
 
+    /// Una carpeta que pone la biblioteca sola, sin pasar por el deshacer: la
+    /// que refleja una carpeta enlazada del disco o una de sus subcarpetas.
+    /// Deshacerla no tendría sentido, porque la siguiente pasada la volvería a
+    /// crear mientras la del disco siga ahí.
+    ///
+    /// Con `reutilizar`, si `padre` ya tiene una hija con ese nombre se usa
+    /// esa: es como las subcarpetas del disco encuentran la suya.
+    pub fn carpeta_automatica(
+        &mut self,
+        name: &str,
+        parent: Option<&str>,
+        reutilizar: bool,
+    ) -> Result<String> {
+        if reutilizar {
+            if let Some(f) = self.folders.hijas(parent).into_iter().find(|f| f.name == name.trim()) {
+                return Ok(f.id.clone());
+            }
+        }
+        let id = self.folders.crear(name, parent)?;
+        self.commit_folders()?;
+        Ok(id)
+    }
+
     pub fn rename_folder(&mut self, id: &str, name: &str) -> Result<()> {
         let antes = self.folders.clone();
         self.folders.renombrar(id, name)?;

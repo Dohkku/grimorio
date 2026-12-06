@@ -693,12 +693,13 @@ QString Nucleo::colorDeEtiqueta(const QString &etiqueta) const
     return m_colorEtiqueta.value(etiqueta);
 }
 
-void Nucleo::vigilar(const QString &ruta, const QString &carpeta)
+void Nucleo::vigilar(const QString &ruta, const QString &carpeta, bool enlazar)
 {
     if (ruta.isEmpty()) return;
     QJsonObject o { { QStringLiteral("cmd"), QStringLiteral("vigilar_carpeta") },
                     { QStringLiteral("ruta"), ruta } };
     if (!carpeta.isEmpty()) o[QStringLiteral("carpeta")] = carpeta;
+    if (enlazar) o[QStringLiteral("enlazar")] = true;
     mandar(o);
 }
 

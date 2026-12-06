@@ -8,6 +8,21 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.26
+
+- **Enlazar una carpeta sin copiarla.** En el menú de la biblioteca →
+  «carpetas vinculadas», pulsa «enlazar una carpeta del disco…». Grimorio la
+  lee donde está, con sus subcarpetas, y no ocupa espacio de más. La carpeta
+  del disco no se toca nunca, ni al borrar en Grimorio.
+- **Tus notas siguen al archivo.** Puedes poner notas, etiquetas y estrellas a
+  lo enlazado como a cualquier otra cosa. Si mueves o renombras un archivo en
+  el disco, conserva todo eso.
+- **Al día con el disco.** Lo que añades aparece solo, lo que editas se
+  actualiza y lo que borras pasa a la papelera de Grimorio. Si vuelve, sale
+  de ella solo. Con un disco desconectado no se pierde nada.
+- Vincular, como hasta ahora, sigue copiando dentro de la biblioteca lo nuevo
+  que aparece en una carpeta.
+
 ## 0.1.25
 
 - **La extensión del navegador, en Windows.** «conectar», en Ajustes →

@@ -294,6 +294,10 @@ pub enum Comando {
         ruta: String,
         #[serde(default)]
         carpeta: Option<String>,
+        /// Enlazar en vez de copiar: los archivos se quedan donde están y la
+        /// biblioteca refleja la carpeta con sus subcarpetas.
+        #[serde(default)]
+        enlazar: bool,
     },
     DejarDeVigilar {
         id: String,
@@ -304,6 +308,12 @@ pub enum Comando {
         id: String,
         rutas: Vec<String>,
         hasta: u64,
+    },
+    /// Lo que hay ahora, ya quieto, en una carpeta enlazada. La biblioteca
+    /// se pone de acuerdo con ello (ver `vigiladas::sincronizar`).
+    SincronizarEnlazada {
+        id: String,
+        rutas: Vec<String>,
     },
     /// Pide la ficha completa de un elemento, para el panel de detalle.
     Ficha {
@@ -727,13 +737,21 @@ pub fn ejecutar(
             eventos::hecho(aviso, id_cmd, String::new());
         }
 
-        Comando::VigilarCarpeta { ruta, carpeta } => {
+        Comando::VigilarCarpeta { ruta, carpeta, enlazar } => {
             if let Some(c) = carpeta {
                 if !lib.folders().existe(c) {
                     return Err(Error::Invalid(no_existe_carpeta(c)));
                 }
             }
-            let id = grimorio_core::vigiladas::anadir(lib.root(), ruta, carpeta.as_deref())?;
+            let id = if *enlazar {
+                let id = grimorio_core::vigiladas::anadir_enlazada(lib, ruta, carpeta.as_deref())?;
+                // La carpeta que la refleja ya está en la barra lateral antes
+                // de que entre nada.
+                eventos::carpetas(aviso, lib);
+                id
+            } else {
+                grimorio_core::vigiladas::anadir(lib.root(), ruta, carpeta.as_deref())?
+            };
             eventos::vigiladas(aviso, lib);
             let msg = if idioma::ingles() {
                 format!("linked {ruta}")
@@ -778,6 +796,25 @@ pub fn ejecutar(
             ejecutar(lib, &importar, id_cmd, aviso, vista)?;
             grimorio_core::vigiladas::marcar(lib.root(), id, *hasta)?;
             eventos::vigiladas(aviso, lib);
+        }
+
+        Comando::SincronizarEnlazada { id, rutas } => {
+            let archivos: Vec<PathBuf> = rutas.iter().map(PathBuf::from).collect();
+            let a = Mutex::new(*aviso);
+            let s = grimorio_core::vigiladas::sincronizar(lib, id, &archivos, &move |hechos, total| {
+                if let Ok(av) = a.lock() {
+                    eventos::progreso(&av, id_cmd, t("leer la carpeta enlazada", "read the linked folder"), hechos, total);
+                }
+            })?;
+            // Lo que no hizo nada no repinta nada: esto llega cada vez que algo
+            // cambia en el disco, y casi siempre es poco.
+            if s.algo() {
+                let q = consulta_actual(vista);
+                republicar(lib, q, id_cmd, aviso, vista)?;
+                eventos::carpetas(aviso, lib);
+                eventos::vigiladas(aviso, lib);
+                eventos::hecho(aviso, id_cmd, resumen_sincronia(&s));
+            }
         }
 
         Comando::TraerDeOtra {
@@ -1290,6 +1327,8 @@ pub fn ejecutar(
         }
 
         Comando::VaciarPapelera => {
+            // Lo enlazado que sigue en el disco no tiene que volver a entrar.
+            grimorio_core::vigiladas::apartar(lib, &lib.index().ids_en_papelera()?)?;
             let a = Mutex::new(*aviso);
             let n = lib.vaciar_papelera(&|hechos, total| {
                 if let Ok(av) = a.lock() {
@@ -1304,6 +1343,10 @@ pub fn ejecutar(
         }
 
         Comando::BorrarParaSiempre { ids } => {
+            let tirados: std::collections::HashSet<String> =
+                lib.index().ids_en_papelera()?.into_iter().collect();
+            let elegidos: Vec<String> = ids.iter().filter(|i| tirados.contains(*i)).cloned().collect();
+            grimorio_core::vigiladas::apartar(lib, &elegidos)?;
             let v = lib.borrar_para_siempre(ids, &|_, _| {})?;
             let q = consulta_actual(vista);
             republicar(lib, q, id_cmd, aviso, vista)?;
@@ -1845,6 +1888,23 @@ fn borrados_para_siempre(n: usize) -> String {
     } else {
         format!("{n} elemento{} borrado{} para siempre", plural(n), plural(n))
     }
+}
+
+fn resumen_sincronia(s: &grimorio_core::vigiladas::Sincronia) -> String {
+    let en = idioma::ingles();
+    let mut partes = Vec::new();
+    let mut parte = |n: usize, uno: &str, varios: &str, ing: &str| {
+        if n > 0 {
+            partes.push(format!("{n} {}", if en { ing } else if n == 1 { uno } else { varios }));
+        }
+    };
+    parte(s.ids.len(), "nuevo", "nuevos", "new");
+    parte(s.movidos, "movido", "movidos", "moved");
+    parte(s.cambiados, "cambiado", "cambiados", "changed");
+    parte(s.ausentes, "a la papelera", "a la papelera", "to the trash");
+    parte(s.vueltos, "de vuelta", "de vuelta", "back");
+    parte(s.fallidos.len(), "con error", "con error", "with errors");
+    format!("{}: {}", t("carpeta enlazada", "linked folder"), partes.join(", "))
 }
 
 fn resumen_import(r: &import::ImportReport) -> String {

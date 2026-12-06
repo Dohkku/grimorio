@@ -7,6 +7,20 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.26
+
+- **Reference a folder without copying it.** In the library menu → «linked
+  folders», click «reference a folder from disk…». Grimorio reads it where it
+  is, subfolders included, and takes no extra space. The folder on disk is
+  never touched, not even when you delete things in Grimorio.
+- **Your notes follow the file.** Referenced files take notes, tags and stars
+  like anything else. Move or rename a file on disk and it keeps all of that.
+- **In step with the disk.** What you add shows up on its own, what you edit
+  gets updated and what you delete goes to Grimorio's trash. If it comes back,
+  it leaves the trash by itself. A disconnected drive loses nothing.
+- Linking a folder still copies whatever new shows up in it into the
+  library, as before.
+
 ## 0.1.25
 
 - **The browser extension on Windows.** «connect», in Settings → browser, now

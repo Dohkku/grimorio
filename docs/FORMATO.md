@@ -198,7 +198,13 @@ folders, groups, smart folders or watched folders.
 - **`vigiladas.json`**: disk folders that are imported automatically:
   `{"schema", "vigiladas": [{"id", "ruta", "carpeta", "desde_ms"}]}`.
   `carpeta` is the library folder where things land (or `null`) and
-  `desde_ms` the time of the last pass.
+  `desde_ms` the time of the last pass. A folder with `"enlazada": true` is
+  linked in place instead: nothing is copied, each file becomes a `ref` item
+  pointing at it, and its subfolders are mirrored as library folders under
+  `carpeta`. Its optional `ausentes` lists the items sent to the trash because
+  their file disappeared (they come back if it reappears), and `fuera` the
+  disk paths deleted for good from the library that must not be imported
+  again while they are still there.
 - **`abierta.lock`**: the app creates it while it has the library open
   (`QLockFile` format: the pid on the first line, the host on the third).
   `grim` checks it before writing. One left by a process that no longer exists

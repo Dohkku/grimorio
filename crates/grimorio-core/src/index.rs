@@ -60,6 +60,15 @@ const INDICES_SECUNDARIOS: &[(&str, &str)] = &[
     ("idx_it_tag", "CREATE INDEX IF NOT EXISTS idx_it_tag ON item_tags(tag_id, item_id)"),
 ];
 
+/// Un elemento enlazado: su original vive fuera de la biblioteca.
+#[derive(Debug, Clone)]
+pub struct Enlazado {
+    pub id: String,
+    pub ruta: String,
+    pub tirado: bool,
+    pub size: u64,
+}
+
 /// Lo que dejó una reconstrucción del índice.
 #[derive(Debug, Default)]
 pub struct Reindexado {
@@ -473,6 +482,32 @@ impl Index {
             |r| r.get(0),
         )?;
         Ok(n as u64)
+    }
+
+    /// Lo enlazado (modo `ref`) cuyo original está bajo `prefijo`, papelera
+    /// incluida: id, ruta del original, si está tirado y su tamaño. Es lo que
+    /// una carpeta enlazada compara con lo que hay en el disco.
+    ///
+    /// `substr` y no `LIKE`: una ruta puede llevar `%` o `_`, y escaparlos
+    /// bien en SQLite es más fácil de equivocar que comparar el principio.
+    pub fn enlazados_bajo(&self, prefijo: &str) -> Result<Vec<Enlazado>> {
+        let mut st = self.conn.prepare(
+            "SELECT id, origin_path, trashed, size FROM items \
+             WHERE origin_mode = 'ref' AND origin_path IS NOT NULL \
+             AND substr(origin_path, 1, ?1) = ?2",
+        )?;
+        let filas = st.query_map(
+            params![prefijo.chars().count() as i64, prefijo],
+            |r| {
+                Ok(Enlazado {
+                    id: r.get(0)?,
+                    ruta: r.get(1)?,
+                    tirado: r.get::<_, i64>(2)? != 0,
+                    size: r.get::<_, i64>(3)? as u64,
+                })
+            },
+        )?;
+        Ok(filas.collect::<std::result::Result<_, _>>()?)
     }
 
     pub fn known_hashes(&self) -> Result<HashSet<String>> {

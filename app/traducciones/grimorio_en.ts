@@ -980,6 +980,10 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>new library…</translation>
     </message>
     <message>
+        <source>enlazar una carpeta del disco (sin copiar)…</source>
+        <translation>reference a folder from disk (no copying)…</translation>
+    </message>
+    <message>
         <source>vincular una carpeta del disco…</source>
         <translation>link a folder from disk…</translation>
     </message>
@@ -1566,10 +1570,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>Linked folders</translation>
     </message>
     <message>
-        <source>Lo que aparece en una carpeta vinculada entra solo en la biblioteca. Desconectarla no borra nada: lo que ya entró se queda.</source>
-        <translation>Whatever shows up in a linked folder goes into the library by itself. Disconnecting it deletes nothing: what already came in stays.</translation>
-    </message>
-    <message>
         <source>cerrar (Esc)</source>
         <translation>close (Esc)</translation>
     </message>
@@ -1582,10 +1582,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>lives in</translation>
     </message>
     <message>
-        <source>entra en «%1»</source>
-        <translation>goes into «%1»</translation>
-    </message>
-    <message>
         <source>Todo</source>
         <translation>All</translation>
     </message>
@@ -1594,12 +1590,36 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>not found: a disk that is not connected?</translation>
     </message>
     <message>
+        <source>Una carpeta enlazada se lee donde está, con sus subcarpetas, y la carpeta del disco no se toca. Una vinculada copia en la biblioteca lo nuevo que aparece. Desconectar no borra nada: lo que ya entró se queda.</source>
+        <translation>A referenced folder is read where it is, with its subfolders, and the folder on disk is never touched. A linked one copies whatever new shows up into the library. Disconnecting deletes nothing: what already came in stays.</translation>
+    </message>
+    <message>
+        <source>enlazada en «%1», sin copiar</source>
+        <translation>referenced in «%1», not copied</translation>
+    </message>
+    <message>
+        <source>se copia en «%1»</source>
+        <translation>copied into «%1»</translation>
+    </message>
+    <message>
         <source>desconectar (lo que ya entró se queda)</source>
         <translation>disconnect (what already came in stays)</translation>
     </message>
     <message>
-        <source>conectar una carpeta del disco…</source>
-        <translation>connect a folder from disk…</translation>
+        <source>enlazar una carpeta del disco…</source>
+        <translation>reference a folder from disk…</translation>
+    </message>
+    <message>
+        <source>se lee donde está, con sus subcarpetas; no copia nada</source>
+        <translation>read where it is, with its subfolders; nothing is copied</translation>
+    </message>
+    <message>
+        <source>vincular una carpeta del disco…</source>
+        <translation>link a folder from disk…</translation>
+    </message>
+    <message>
+        <source>copia en la biblioteca lo nuevo que aparezca</source>
+        <translation>copies whatever new shows up into the library</translation>
     </message>
 </context>
 <context>
@@ -2295,6 +2315,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>Ctrl+Shift+X</translation>
     </message>
     <message>
+        <source>enlazar una carpeta del disco (sin copiar)…</source>
+        <translation>reference a folder from disk (no copying)…</translation>
+    </message>
+    <message>
         <source>vincular una carpeta del disco…</source>
         <translation>link a folder from disk…</translation>
     </message>
@@ -2380,6 +2404,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>no hay diálogo de carpetas: ni el portal del escritorio ni zenity</source>
         <translation>no folder dialog available: neither the desktop portal nor zenity</translation>
+    </message>
+    <message>
+        <source>Carpeta del disco que enlazar</source>
+        <translation>Folder from disk to reference</translation>
     </message>
 </context>
 <context>

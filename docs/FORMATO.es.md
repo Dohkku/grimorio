@@ -199,7 +199,13 @@ carpetas, grupos, carpetas dinámicas ni carpetas vigiladas.
 - **`vigiladas.json`**: carpetas del disco que se importan solas:
   `{"schema", "vigiladas": [{"id", "ruta", "carpeta", "desde_ms"}]}`.
   `carpeta` es la carpeta de la biblioteca donde caen (o `null`) y `desde_ms`
-  el momento de la última pasada.
+  el momento de la última pasada. Una con `"enlazada": true` se enlaza en su
+  sitio: no se copia nada, cada archivo es un elemento `ref` que apunta a él
+  y sus subcarpetas se reflejan como carpetas de la biblioteca dentro de
+  `carpeta`. Su `ausentes`, si está, son los elementos que fueron a la
+  papelera porque su archivo desapareció (vuelven si reaparece), y `fuera`
+  las rutas del disco borradas para siempre de la biblioteca que no tienen
+  que volver a entrar mientras sigan ahí.
 - **`abierta.lock`**: lo pone la aplicación mientras tiene la biblioteca
   abierta (formato de `QLockFile`: el pid en la primera línea, la máquina en
   la tercera). `grim` lo mira antes de escribir. Uno de un proceso que ya no

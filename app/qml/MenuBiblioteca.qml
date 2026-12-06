@@ -185,6 +185,7 @@ Item {
                         { "nueva": false, "texto": qsTr("abrir otra…") },
                         { "nueva": false, "aparte": true, "texto": qsTr("abrir otra en una ventana nueva…") },
                         { "nueva": true, "texto": qsTr("nueva biblioteca…") },
+                        { "enlazar": true, "texto": qsTr("enlazar una carpeta del disco (sin copiar)…") },
                         { "vigilar": true, "texto": qsTr("vincular una carpeta del disco…") }]
                 delegate: Rectangle {
                     id: accion
@@ -208,6 +209,7 @@ Item {
                         onClicked: {
                             menu.cerrar()
                             if (accion.modelData.renombrar) ventana.renombrarBiblioteca()
+                            else if (accion.modelData.enlazar) vigilancia.enlazar("")
                             else if (accion.modelData.vigilar) vigilancia.vigilar("")
                             else bibliotecas.elegir(accion.modelData.nueva, accion.modelData.aparte === true)
                         }

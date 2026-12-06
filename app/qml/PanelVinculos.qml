@@ -8,9 +8,13 @@
 // queda punteada y quieta, y el nodo lo dice: el vínculo no se pierde, vuelve
 // a funcionar cuando la carpeta vuelve.
 //
-// Desde aquí se conecta una carpeta nueva (el último nodo, «+») y se
+// Desde aquí se conecta una carpeta nueva (los dos últimos nodos, «+») y se
 // desconecta una que ya está (la × de su nodo). Desconectar no borra nada: lo
 // que ya entró se queda en la biblioteca.
+//
+// Hay dos maneras de conectar. Enlazar no copia nada: los archivos se leen
+// donde están y sus subcarpetas aparecen como carpetas de la biblioteca.
+// Vincular copia dentro de la biblioteca cada cosa nueva que aparece.
 //
 // En la interfaz es «vincular»; por dentro sigue siendo `vigiladas` (ver
 // vigilancia.h).
@@ -194,7 +198,7 @@ Item {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: qsTr("Lo que aparece en una carpeta vinculada entra solo en la biblioteca. Desconectarla no borra nada: lo que ya entró se queda.")
+                text: qsTr("Una carpeta enlazada se lee donde está, con sus subcarpetas, y la carpeta del disco no se toca. Una vinculada copia en la biblioteca lo nuevo que aparece. Desconectar no borra nada: lo que ya entró se queda.")
                 color: tema.textoTenue
                 font.pixelSize: panel.f * 0.9
             }
@@ -222,8 +226,8 @@ Item {
             contentHeight: Math.max(height, alto)
 
             readonly property var lista: nucleo.vigiladas
-            // Una de más: el nodo de conectar.
-            readonly property int cuantos: lista.length + 1
+            // Dos de más: los nodos de conectar.
+            readonly property int cuantos: lista.length + 2
             readonly property real anchoNodo: Math.min(panel.f * 26, width * 0.48)
             readonly property real altoNodo: Math.round(panel.f * 5.6)
             readonly property real hueco: Math.round(panel.f * 1.1)
@@ -248,14 +252,18 @@ Item {
                     desde: modelData.desde_ms
                 }
             }
-            Conexion {
-                width: lienzo.contentWidth
-                height: lienzo.contentHeight
-                fantasma: true
-                x1: nodoBiblio.x + nodoBiblio.width
-                y1: nodoBiblio.y + nodoBiblio.height / 2
-                x2: lienzo.xCarpetas
-                y2: lienzo.yDe(lienzo.lista.length) + lienzo.altoNodo / 2
+            Repeater {
+                model: 2
+                delegate: Conexion {
+                    required property int index
+                    width: lienzo.contentWidth
+                    height: lienzo.contentHeight
+                    fantasma: true
+                    x1: nodoBiblio.x + nodoBiblio.width
+                    y1: nodoBiblio.y + nodoBiblio.height / 2
+                    x2: lienzo.xCarpetas
+                    y2: lienzo.yDe(lienzo.lista.length + index) + lienzo.altoNodo / 2
+                }
             }
 
             // ---------------------------------------------- la biblioteca
@@ -384,11 +392,13 @@ Item {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: nodo.viva
-                                  ? qsTr("entra en «%1»").arg(nodo.modelData.carpeta
-                                                              ? ventana.nombreDeCarpeta(nodo.modelData.carpeta)
-                                                              : qsTr("Todo"))
-                                  : qsTr("no se encuentra: ¿un disco sin conectar?")
+                            text: !nodo.viva
+                                  ? qsTr("no se encuentra: ¿un disco sin conectar?")
+                                  : nodo.modelData.enlazada
+                                    ? qsTr("enlazada en «%1», sin copiar").arg(ventana.nombreDeCarpeta(nodo.modelData.carpeta))
+                                    : qsTr("se copia en «%1»").arg(nodo.modelData.carpeta
+                                                                  ? ventana.nombreDeCarpeta(nodo.modelData.carpeta)
+                                                                  : qsTr("Todo"))
                             color: nodo.viva ? tema.textoTenue : tema.seleccion
                             font.pixelSize: panel.f * 0.8
                         }
@@ -403,49 +413,75 @@ Item {
                 }
             }
 
-            // ----------------------------------------- conectar una nueva
-            Rectangle {
-                x: lienzo.xCarpetas
-                y: lienzo.yDe(lienzo.lista.length)
-                width: lienzo.anchoNodo
-                height: lienzo.altoNodo
-                radius: tema.radio * 1.5
-                color: sobreConectar.containsMouse ? tema.borde : "transparent"
-                border.color: sobreConectar.containsMouse ? tema.seleccion : tema.borde
-                border.width: 1
-
-                Rectangle {
-                    anchors { horizontalCenter: parent.left; verticalCenter: parent.verticalCenter }
-                    width: Math.round(panel.f * 0.7)
-                    height: width
-                    radius: width / 2
-                    color: tema.panel
-                    border.color: tema.textoTenue
+            // ---------------------------------------- conectar una nueva
+            Repeater {
+                model: [
+                    { "titulo": qsTr("enlazar una carpeta del disco…"),
+                      "detalle": qsTr("se lee donde está, con sus subcarpetas; no copia nada"),
+                      "enlazar": true },
+                    { "titulo": qsTr("vincular una carpeta del disco…"),
+                      "detalle": qsTr("copia en la biblioteca lo nuevo que aparezca"),
+                      "enlazar": false }
+                ]
+                delegate: Rectangle {
+                    id: conectar
+                    required property var modelData
+                    required property int index
+                    x: lienzo.xCarpetas
+                    y: lienzo.yDe(lienzo.lista.length + index)
+                    width: lienzo.anchoNodo
+                    height: lienzo.altoNodo
+                    radius: tema.radio * 1.5
+                    color: sobreConectar.containsMouse ? tema.borde : "transparent"
+                    border.color: sobreConectar.containsMouse ? tema.seleccion : tema.borde
                     border.width: 1
-                }
-                Row {
-                    anchors.centerIn: parent
-                    spacing: tema.hueco * 0.6
+
+                    Rectangle {
+                        anchors { horizontalCenter: parent.left; verticalCenter: parent.verticalCenter }
+                        width: Math.round(panel.f * 0.7)
+                        height: width
+                        radius: width / 2
+                        color: tema.panel
+                        border.color: tema.textoTenue
+                        border.width: 1
+                    }
                     Icono {
-                        anchors.verticalCenter: parent.verticalCenter
+                        id: iconoMas
+                        anchors { left: parent.left; leftMargin: tema.hueco * 1.3; verticalCenter: parent.verticalCenter }
                         nombre: "mas"
                         color: sobreConectar.containsMouse ? tema.seleccion : tema.texto
                         width: Math.round(panel.f * 1.2)
                         height: width
                     }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("conectar una carpeta del disco…")
-                        color: sobreConectar.containsMouse ? tema.seleccion : tema.texto
-                        font.pixelSize: panel.f
+                    Column {
+                        anchors {
+                            left: iconoMas.right; leftMargin: tema.hueco * 0.8
+                            right: parent.right; rightMargin: tema.hueco
+                            verticalCenter: parent.verticalCenter
+                        }
+                        spacing: tema.hueco * 0.15
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: conectar.modelData.titulo
+                            color: sobreConectar.containsMouse ? tema.seleccion : tema.texto
+                            font.pixelSize: panel.f
+                        }
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: conectar.modelData.detalle
+                            color: tema.textoTenue
+                            font.pixelSize: panel.f * 0.8
+                        }
                     }
-                }
-                MouseArea {
-                    id: sobreConectar
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: vigilancia.vigilar("")
+                    MouseArea {
+                        id: sobreConectar
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: conectar.modelData.enlazar ? vigilancia.enlazar("") : vigilancia.vigilar("")
+                    }
                 }
             }
         }
