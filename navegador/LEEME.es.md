@@ -38,6 +38,11 @@ Guarda imágenes en tu biblioteca sin descargarlas antes:
   miniatura «…s.jpg» que se ve, con su nombre original (también si va con
   spoiler) y el enlace al post («/po/thread/123#p456»). En el catálogo solo
   hay miniatura, y se guarda esa con el asunto del hilo.
+- **En Pinterest:** «a Grimorio» encima de cada pin, y el clic derecho guarda
+  lo mismo. De una foto, la original que subió quien la pineó («originals»),
+  no la reducida que se ve. De un vídeo, el mp4 entero (720p), que se deduce
+  del cartel; si no se encuentra, el cartel. Como origen queda el enlace del
+  pin («pinterest.com/pin/123/»), para saber siempre de dónde salió.
 - **Elegir imágenes** (`Alt+Mayús+I`): todas las imágenes grandes de la página
   en una cuadrícula. Marca las que quieras, con Mayús para un tramo, y
   guárdalas de una vez.

@@ -41,6 +41,12 @@ Saves images to your library without downloading them first:
   the «…s.jpg» thumbnail you see, with its original name (also when it is a
   spoiler) and the link to the post («/po/thread/123#p456»). The catalog only
   has thumbnails, so that is what gets saved, with the thread subject.
+- **On Pinterest:** «to Grimorio» over each pin, and right click saves the
+  same thing. From a photo, the original uploaded by whoever pinned it
+  («originals») instead of the reduced one you see. From a video, the full
+  mp4 (720p), worked out from its poster; if it cannot be found, the poster.
+  The pin link («pinterest.com/pin/123/») is kept as the source, so you always
+  know where it came from.
 - **Pick images** (`Alt+Shift+I`): every large image on the page in a grid.
   Select the ones you want, with Shift for a range, and save them in one go.
 - **Save whole page** (`Alt+Shift+S`) and **Save screenshot**, from the

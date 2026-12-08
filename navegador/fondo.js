@@ -244,8 +244,8 @@ async function guardarPagina(tab, captura) {
 
 /// Las webs con script propio: el clic derecho lo atiende él, que sabe qué
 /// había bajo el ratón —Instagram, TikTok y X lo tapan con capas— o dónde está
-/// el original —4chan y X enseñan una versión reducida—.
-const RE_CON_BOTON = /^https:\/\/(www\.(instagram|tiktok)\.com|boards\.4chan(nel)?\.org|((www|mobile)\.)?(x|twitter)\.com)\//;
+/// el original —4chan, X y Pinterest enseñan una versión reducida—.
+const RE_CON_BOTON = /^https:\/\/(www\.(instagram|tiktok)\.com|boards\.4chan(nel)?\.org|((www|mobile)\.)?(x|twitter)\.com|([a-z]+\.)?pinterest\.(com|es|co\.uk|de|fr|it|com\.mx|ca|cl|pt|at|ch|ie|nz|com\.au))\//;
 
 /// Lo que hace la entrada del clic derecho. Aparte del oyente para poder
 /// llamarla en las pruebas sin abrir un menú de verdad.
@@ -323,9 +323,12 @@ chrome.runtime.onMessage.addListener((m, de, responder) => {
     chrome.scripting.executeScript({
       target: { tabId: de.tab.id, frameIds: [de.frameId || 0] },
       world: "MAIN",
-      func: () => performance.getEntriesByType("resource")
-        .filter((e) => e.initiatorType === "img")
+      // Con `que: "m3u8"`, las listas de trozos de vídeo (Pinterest), que se
+      // piden por XHR y no como imagen.
+      func: (que) => performance.getEntriesByType("resource")
+        .filter((e) => (que === "m3u8" ? /\.m3u8(\?|$)/.test(e.name) : e.initiatorType === "img"))
         .map((e) => ({ name: e.name, decodedBodySize: e.decodedBodySize, encodedBodySize: e.encodedBodySize })),
+      args: [m.que || ""],
     }).then((r) => responder({ entradas: (r && r[0] && r[0].result) || [] }),
             () => responder({ entradas: [] }));
     return true;

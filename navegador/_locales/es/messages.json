@@ -424,7 +424,7 @@
     "message": "Si la página las carga al bajar, baja un poco y prueba otra vez."
   },
   "ventanaBoton": {
-    "message": "Botón encima de fotos y vídeos en Instagram, TikTok, X y 4chan"
+    "message": "Botón encima de fotos y vídeos en Instagram, TikTok, X, 4chan y Pinterest"
   },
   "ventanaPasoAbrir": {
     "message": "Abre Grimorio en este ordenador."
@@ -440,5 +440,9 @@
   },
   "ventanaDescargar": {
     "message": "¿No tienes Grimorio? Es gratis"
+  },
+  "comoCartel": {
+    "message": "el cartel del vídeo",
+    "description": "Pinterest: sin el vídeo, se guarda su imagen fija"
   }
 }

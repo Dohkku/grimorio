@@ -34,8 +34,8 @@
   desaparezca.
 - **Desde el navegador.** Una extensión para Brave, Chrome, Edge y Vivaldi:
   clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram,
-  TikTok, X y 4chan un botón que se lleva el original. Se instala desde
-  Ajustes → navegador.
+  TikTok, X, 4chan y Pinterest un botón que se lleva el original. Se instala
+  desde Ajustes → navegador.
 - **Ordenar sin esfuerzo.** Etiquetas con grupos y colores, estrellas, notas,
   carpetas anidadas con color y **carpetas dinámicas** que se rellenan solas
   con un filtro.

@@ -1452,8 +1452,8 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>the extension is connected</translation>
     </message>
     <message>
-        <source>con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X y 4chan, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.</source>
-        <translation>with it, right-click on any website → «Save to Grimorio»: images, videos and whole pages. On Instagram, TikTok, X and 4chan, a button over every photo or video that keeps the original. It goes from your browser to your library without going through the internet.</translation>
+        <source>con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X, 4chan y Pinterest, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.</source>
+        <translation>with it, right-click on any website → «Save to Grimorio»: images, videos and whole pages. On Instagram, TikTok, X, 4chan and Pinterest, a button over every photo or video that keeps the original. It goes from your browser to your library without going through the internet.</translation>
     </message>
     <message>
         <source>tienes cargada la %1 y Grimorio trae la %2. En chrome://extensions, pulsa ↻ en la tarjeta de Grimorio para que coja lo nuevo.</source>
@@ -1831,8 +1831,8 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>Save from your browser with one click</translation>
     </message>
     <message>
-        <source>Con la extensión de Grimorio no hace falta copiar direcciones: clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram, TikTok, X y 4chan un botón encima de cada foto o vídeo que se lleva el original. Funciona en Brave, Chrome, Edge y Vivaldi.</source>
-        <translation>With the Grimorio extension there&apos;s no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X and 4chan a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
+        <source>Con la extensión de Grimorio no hace falta copiar direcciones: clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram, TikTok, X, 4chan y Pinterest un botón encima de cada foto o vídeo que se lleva el original. Funciona en Brave, Chrome, Edge y Vivaldi.</source>
+        <translation>With the Grimorio extension there&apos;s no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X, 4chan and Pinterest a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
     </message>
     <message>
         <source>no, gracias</source>

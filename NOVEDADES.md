@@ -8,6 +8,17 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.27
+
+- **Pinterest en la extensión.** Al pasar el ratón por un pin sale «a
+  Grimorio», y el clic derecho guarda lo mismo. De una foto se guarda la
+  original que se subió, más grande que la que enseña Pinterest; de un vídeo,
+  el mp4 entero.
+- **Siempre sabes de dónde salió.** Lo guardado de Pinterest lleva como
+  origen el enlace del pin, para poder citar la fuente si lo usas.
+- Para tenerlo, pulsa ↻ en la tarjeta de Grimorio en las extensiones del
+  navegador (Ajustes → navegador te lo recuerda).
+
 ## 0.1.26
 
 - **Enlazar una carpeta sin copiarla.** En el menú de la biblioteca →

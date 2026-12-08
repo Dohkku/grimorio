@@ -7,6 +7,17 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.27
+
+- **Pinterest in the extension.** Hover over a pin and «to Grimorio» shows
+  up, and right click saves the same thing. From a photo you get the
+  original upload, larger than what Pinterest shows; from a video, the full
+  mp4.
+- **Always know where it came from.** Anything saved from Pinterest keeps the
+  pin link as its source, so you can credit it if you use it.
+- To get it, press ↻ on the Grimorio card in your browser's extensions page
+  (Settings → browser reminds you).
+
 ## 0.1.26
 
 - **Reference a folder without copying it.** In the library menu → «linked

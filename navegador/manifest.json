@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "0.1.25",
+  "version": "0.1.27",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvIpFJ2WN4AKZl4jANUFWcr1/nLpoULf6cqnlU/nT/pBfsrUJG7A//lBUBum7MY87mIx8QkQv1OxZ+UWPf30dElmWFiv6TD3eu+CO/BCXrvYUtpF6FvTIlPk+xtjZXuGnRPHa3zuBpC0YY7LrB6OhwcmytktHbdV64kFXHdGTF75tUw+qBxhD/u/HznaC+zYzPSNDZchF6PVQZRix/mZ3yXguzuAfgBMqVUpxFg3xhzfHUjoC3iIoyMzABef3k5YS3hUwFbUUn6pxqP42Czh0rzAjVze53TRdWcC67idLB9QqckJv7z0iUTpr+wU5b8WI9+0AN58CanS32ZvHH/A8CwIDAQAB",
   "icons": {
     "16": "iconos/16.png",
@@ -87,6 +87,32 @@
         "boton.js",
         "x-datos.js",
         "x.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.pinterest.com/*",
+        "https://*.pinterest.es/*",
+        "https://*.pinterest.co.uk/*",
+        "https://*.pinterest.de/*",
+        "https://*.pinterest.fr/*",
+        "https://*.pinterest.it/*",
+        "https://*.pinterest.com.mx/*",
+        "https://*.pinterest.ca/*",
+        "https://*.pinterest.cl/*",
+        "https://*.pinterest.pt/*",
+        "https://*.pinterest.at/*",
+        "https://*.pinterest.ch/*",
+        "https://*.pinterest.ie/*",
+        "https://*.pinterest.nz/*",
+        "https://*.pinterest.com.au/*"
+      ],
+      "js": [
+        "aviso.js",
+        "boton.js",
+        "pinterest-datos.js",
+        "pinterest.js"
       ],
       "run_at": "document_idle"
     }

@@ -883,7 +883,7 @@ Item {
                                   ? qsTr("hay una versión nueva de la extensión")
                                   : qsTr("la extensión está conectada")
                         detalle: !vista
-                                 ? qsTr("con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X y 4chan, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.")
+                                 ? qsTr("con ella, clic derecho en cualquier web → «Guardar en Grimorio»: imágenes, vídeos y páginas enteras. En Instagram, TikTok, X, 4chan y Pinterest, un botón encima de cada foto o vídeo que se lleva el original. Va de tu navegador a tu biblioteca sin pasar por internet.")
                                  : puerta.extensionVieja
                                    ? qsTr("tienes cargada la %1 y Grimorio trae la %2. En chrome://extensions, pulsa ↻ en la tarjeta de Grimorio para que coja lo nuevo.")
                                          .arg(puerta.versionExtension).arg(puerta.versionIncluida)

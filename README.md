@@ -34,8 +34,8 @@ English · [Español](README.es.md)
   if the site changes or goes away.
 - **From your browser.** An extension for Brave, Chrome, Edge and Vivaldi:
   right-click on any website → «Save to Grimorio», and on Instagram, TikTok,
-  X and 4chan a button that keeps the original. Install it from Settings →
-  browser.
+  X, 4chan and Pinterest a button that keeps the original. Install it from
+  Settings → browser.
 - **Effortless organizing.** Tags with groups and colors, ratings, notes,
   nested folders with colors and **smart folders** that fill themselves from
   a filter.

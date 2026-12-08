@@ -424,7 +424,7 @@
     "message": "If the page loads them as you scroll, scroll down a little and try again."
   },
   "ventanaBoton": {
-    "message": "Button over photos and videos on Instagram, TikTok, X and 4chan"
+    "message": "Button over photos and videos on Instagram, TikTok, X, 4chan and Pinterest"
   },
   "ventanaPasoAbrir": {
     "message": "Open Grimorio on this computer."
@@ -440,5 +440,9 @@
   },
   "ventanaDescargar": {
     "message": "Don't have Grimorio? It's free"
+  },
+  "comoCartel": {
+    "message": "the video's poster",
+    "description": "Pinterest: sin el vídeo, se guarda su imagen fija"
   }
 }
