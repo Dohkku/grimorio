@@ -33,10 +33,26 @@ Item {
     /// alto se sabe un instante después de poner las opciones.
     property real pedidoX: 0
     property real pedidoY: 0
+    /// Lo que se pulsó para abrirlo, en coordenadas del menú. Con vidrio
+    /// líquido el menú brota de ahí: sale de su botón estirándose por un
+    /// cuello de gel y se queda unido a él mientras está abierto.
+    property rect ancla: Qt.rect(0, 0, 0, 0)
+    readonly property bool conGota: tema.liquido && ancla.width > 0 && cuadro.y > ancla.y
+    /// 0 recién pulsado, 1 abierto del todo (con un pequeño rebote).
+    property real brote: 1
+
+    NumberAnimation {
+        id: brotar
+        target: menu; property: "brote"
+        from: 0; to: 1; duration: 460
+        easing.type: Easing.OutBack; easing.overshoot: 1.1
+    }
 
     function abrir(anclaje, def) {
-        const p = anclaje.mapToItem(menu, 0, anclaje.height)
-        abrirEn(p.x, p.y + tema.hueco * 0.4, def)
+        const p = anclaje.mapToItem(menu, 0, 0)
+        abrirEn(p.x, p.y + anclaje.height + tema.hueco * 0.4, def)
+        ancla = Qt.rect(p.x, p.y, anclaje.width, anclaje.height)
+        if (conGota) brotar.restart()
     }
 
     /// Abre con la esquina de arriba a la izquierda en (px, py), en
@@ -52,6 +68,8 @@ Item {
         alElegir = def.alElegir || null
         pedidoX = px
         pedidoY = py
+        ancla = Qt.rect(0, 0, 0, 0)
+        brote = 1
         visible = true
         if (modo === "texto") {
             campo.text = ""
@@ -87,8 +105,49 @@ Item {
         onPressed: menu.cerrar()
     }
 
+    // El vidrio que brota: el cuadro del menú fundido con el botón del que
+    // sale. Crece hacia abajo desde el botón; lo de dentro aparece al final.
+    Cristal {
+        parte: "sombra"
+        visible: menu.conGota
+        opacity: Math.min(1, menu.brote)
+        altura: 1.4
+        x: cuadro.x; y: cuadro.y; width: cuadro.width; height: cuadro.height * Math.min(1, menu.brote)
+    }
+    Vidrio {
+        id: brotado
+        visible: menu.conGota
+        readonly property real orilla: tema.hueco
+        x: Math.min(menu.ancla.x, cuadro.x) - orilla
+        y: menu.ancla.y - orilla
+        width: Math.max(menu.ancla.x + menu.ancla.width, cuadro.x + cuadro.width) - x + orilla
+        height: cuadro.y + cuadro.height - y + orilla * 2
+        fuente: visible ? ventana.fondoCristal : null
+        tinte: tema.vidrioDenso
+        escarcha: tema.fuente * 1.6
+        radio: cuadro.radius
+        caja: Qt.rect(cuadro.x - x, cuadro.y - y, cuadro.width,
+                      Math.max(1, cuadro.height * menu.brote))
+        gota: Qt.rect(menu.ancla.x - x, menu.ancla.y - y, menu.ancla.width, menu.ancla.height)
+        radioGota: menu.ancla.height / 2
+        blanduraGota: tema.fuente * 1.3
+        gotaClara: 1
+    }
+
     Rectangle {
         id: cuadro
+        // Brotando, lo de dentro llega al final, cuando ya tiene sitio.
+        opacity: menu.conGota ? Math.max(0, Math.min(1, (menu.brote - 0.55) / 0.35)) : 1
+        Cristal {
+            visible: !menu.conGota
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 1.4
+            entrada: true
+            desde: Item.Top
+        }
         x: Math.max(tema.hueco, Math.min(menu.pedidoX, menu.width - width - tema.hueco))
         y: menu.pedidoY + height + tema.hueco <= menu.height
            ? menu.pedidoY : Math.max(tema.hueco, menu.height - height - tema.hueco)
@@ -98,9 +157,10 @@ Item {
         width: menu.modo === "lista" ? tema.fuente * 21 : tema.fuente * 20
         height: contenido.height + tema.hueco
         radius: tema.radio
-        color: tema.panel
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
 
         MouseArea { anchors.fill: parent }
 
@@ -139,7 +199,18 @@ Item {
                                                        && modelData.valor !== undefined
                         width: lista.width
                         height: raya ? tema.hueco : Math.round(tema.fuente * 2.3)
-                        color: !raya && sobre.containsMouse ? tema.borde : "transparent"
+                        color: "transparent"
+                        // La encendida es una pastilla metida en el menú, no una banda de
+                        // borde a borde, y se enciende fundiéndose.
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(tema.hueco * 0.4)
+                            anchors.rightMargin: Math.round(tema.hueco * 0.4)
+                            radius: Math.max(2, tema.radio * 0.7)
+                            color: tema.borde
+                            opacity: !op.raya && sobre.containsMouse ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 90 } }
+                        }
 
                         Rectangle {
                             visible: op.raya
@@ -351,7 +422,18 @@ Item {
                                                                                modelData.nombre)
                         width: ListView.view.width
                         height: etiquetasMenu.altoFila
-                        color: sobreE.containsMouse ? tema.borde : "transparent"
+                        color: "transparent"
+                        // La encendida es una pastilla metida en el menú, no una banda de
+                        // borde a borde, y se enciende fundiéndose.
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: Math.round(tema.hueco * 0.4)
+                            anchors.rightMargin: Math.round(tema.hueco * 0.4)
+                            radius: Math.max(2, tema.radio * 0.7)
+                            color: tema.borde
+                            opacity: sobreE.containsMouse ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 90 } }
+                        }
 
                         // Clic en el nombre: dentro, o quitar si ya lo estaba.
                         MouseArea {

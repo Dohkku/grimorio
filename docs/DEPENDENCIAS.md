@@ -66,6 +66,11 @@ from the original and checks both hashes. The packages take it from the
 project's own `modelo-isnet-1` release, never from another project's. A build
 from source without it downloads it from there, asking first.
 
+The **Inter** typeface (Rasmus Andersson, SIL Open Font License 1.1) ships
+inside the program, in `app/letras/` with its license next to it. The glass
+themes use it; the OFL allows embedding it in software of any license as long
+as the font is not sold on its own.
+
 Only in the spikes (they are not part of the product):
 
 - `spikes/grid-wgpu`: `wgpu`, `winit`, `pollster`, `bytemuck`, all MIT/Apache-2.

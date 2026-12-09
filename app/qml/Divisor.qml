@@ -3,24 +3,57 @@
 // La zona sensible es más ancha que la raya: una línea de un píxel se puede
 // dibujar, pero no se puede agarrar. Lo que se ve es fino; lo que se pilla,
 // cómodo.
+//
+// Mientras se arrastra no se mueve nada: solo se dice cuánto va, y la ventana
+// pinta un fantasma de dónde quedaría el borde. Al soltar se aplica de una vez.
+// Antes el panel cambiaba de ancho en cada movimiento del ratón, y con él la
+// galería entera se recolocaba decenas de veces por segundo: con vídeos o una
+// carpeta grande, arrastrar el borde iba a saltos.
 import QtQuick
 
 Item {
     id: divisor
 
-    /// Cuánto se ha arrastrado desde la última vez, en píxeles. El positivo va
-    /// hacia la derecha siempre; quien lo use decide el signo que le conviene.
-    signal arrastrado(real dx)
+    /// Cuánto se lleva arrastrado desde que se apretó, en píxeles. El positivo
+    /// va hacia la derecha siempre; quien lo use decide el signo que le
+    /// conviene.
+    signal moviendo(real total)
+    /// Se soltó con ese recorrido.
+    signal soltado(real total)
+    /// Se canceló (otra ventana se llevó el ratón, por ejemplo).
+    signal cancelado()
     /// Doble clic: volver a lo que diga el tema.
     signal restablecido()
 
-    width: Math.max(1, Math.round(tema.hueco * 0.3))
+    readonly property bool arrastrando: raton.pressed
+
+    /// Con los paneles flotando (`tema.aire`), el divisor es el hueco entre
+    /// los dos y no una raya: no se pinta nada hasta pasar por encima, y
+    /// entonces sale un asa en el centro, como la de una pantalla partida.
+    readonly property bool flotando: tema.aire > 0
+    readonly property bool vivo: raton.containsMouse || raton.pressed
+
+    width: flotando ? tema.aire : Math.max(1, Math.round(tema.hueco * 0.3))
 
     Rectangle {
+        visible: !divisor.flotando
         anchors.fill: parent
-        color: raton.containsMouse || raton.drag.active ? tema.seleccion : tema.borde
-        opacity: raton.containsMouse || raton.drag.active ? 1 : 0.7
+        color: divisor.vivo ? tema.seleccion : tema.borde
+        opacity: divisor.vivo ? 1 : 0.7
         Behavior on color { ColorAnimation { duration: 90 } }
+    }
+
+    Rectangle {
+        visible: divisor.flotando
+        anchors.centerIn: parent
+        width: Math.max(3, Math.round(tema.aire * 0.45))
+        height: divisor.vivo ? Math.round(tema.fuente * (raton.pressed ? 5 : 3.6)) : Math.round(tema.fuente * 2.2)
+        radius: width / 2
+        color: raton.pressed ? tema.seleccion : tema.texto
+        opacity: raton.pressed ? 1 : divisor.vivo ? 0.55 : 0
+        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: 120 } }
     }
 
     MouseArea {
@@ -31,24 +64,22 @@ Item {
         anchors.rightMargin: -tema.hueco * 0.5
         hoverEnabled: true
         cursorShape: Qt.SplitHCursor
-        // Se arrastra un bulto que no se ve y se va contando el camino: mover
-        // el panel de verdad mientras se arrastra haría que el ratón y el
-        // panel se persiguieran, porque el panel se topa con sus límites y el
-        // ratón no.
-        drag.target: bulto
-        drag.axis: Drag.XAxis
-        drag.threshold: 0
-        onPressed: bulto.x = 0
-        onDoubleClicked: divisor.restablecido()
-    }
-
-    Item {
-        id: bulto
-        width: 1
-        height: 1
-        onXChanged: if (raton.drag.active) {
-            divisor.arrastrado(x)
-            x = 0
+        preventStealing: true
+        /// Dónde se apretó, en la escena: el divisor no se mueve durante el
+        /// arrastre, pero contarlo en la escena no depende de eso.
+        property real inicio: 0
+        property real total: 0
+        onPressed: function (e) {
+            inicio = mapToItem(null, e.x, 0).x
+            total = 0
         }
+        onPositionChanged: function (e) {
+            if (!pressed) return
+            total = mapToItem(null, e.x, 0).x - inicio
+            divisor.moviendo(total)
+        }
+        onReleased: divisor.soltado(total)
+        onCanceled: divisor.cancelado()
+        onDoubleClicked: divisor.restablecido()
     }
 }

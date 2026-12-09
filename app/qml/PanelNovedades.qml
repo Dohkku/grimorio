@@ -43,16 +43,36 @@ Item {
         opacity: 0.75
     }
 
+    // La sombra, fuera: la tarjeta recorta lo suyo y se la comería.
+    Cristal {
+        parte: "sombra"
+        altura: 2
+        radio: tarjeta.radius
+        visible: tarjeta.visible
+        x: tarjeta.x; y: tarjeta.y; width: tarjeta.width; height: tarjeta.height
+        scale: tarjeta.scale; opacity: tarjeta.opacity
+    }
     Rectangle {
         id: tarjeta
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 2
+            entrada: true
+            desde: Item.Center
+            parte: "cuerpo"
+        }
         anchors.centerIn: parent
         width: Math.min(panel.f * 46, panel.width * 0.9)
         height: Math.min(cabecera.height + hoja.contentHeight + pie.height + tema.margen * 4,
                          panel.height * 0.86)
-        radius: tema.radio
-        color: tema.panel
+        radius: Math.max(tema.radio, tema.radioPanel)
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
         clip: true
 
         MouseArea { anchors.fill: parent }

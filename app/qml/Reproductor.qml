@@ -31,6 +31,20 @@ Item {
     /// Los mandos de abajo y el triángulo de en medio. En una celda de la malla
     /// no caben ni hacen falta: ahí el vídeo es una miniatura que se mueve.
     property bool conMandos: true
+    /// Si lo que llega se pone en marcha solo. El panel de detalle lo apaga
+    /// si así se pide en ajustes; en la malla y en el visor, siempre.
+    property bool arrancarSolo: true
+    /// Arrancar lo que acaba de llegar: siempre en la malla, y con mandos
+    /// solo si así se quiere.
+    readonly property bool arrancaAlLlegar: !conMandos || arrancarSolo
+    /// Al salir de pantalla, qué había y si estaba sonando. Volver con lo
+    /// mismo lo deja como estaba: plegar el panel con el vídeo en pausa y
+    /// desplegarlo lo ponía en marcha, como si nadie lo hubiera parado.
+    property string fuenteAlSalir: ""
+    property bool sonabaAlSalir: false
+    /// Lo pide el panel de detalle. El visor no: abrirlo con doble clic es
+    /// pedir verlo, y tiene que arrancar aunque la última vez se parara.
+    property bool recordarPausa: false
     /// Mandos de lo justo —parar, tiempo y barra— para el panel de la
     /// derecha, donde la fila entera no cabe. El sonido se queda en carátula.
     property bool compacto: false
@@ -267,6 +281,8 @@ Item {
         // interfaz. Pausado no decodifica nada y vuelve al instante. Lo que sí
         // hace `stop` es soltar la memoria, y de eso se encarga `soltar`.
         if (!enPantalla) {
+            fuenteAlSalir = String(fuente)
+            sonabaAlSalir = enMarcha || pendiente
             // Y se olvida el arranque pendiente: si no, el medio que acaba de
             // cargar lo cumplía detrás del visor. Era el panel de detalle
             // sonando debajo del visor abierto con doble clic: el primer clic
@@ -277,10 +293,13 @@ Item {
         } else if (cambio.running) {
             // La fuente nueva está en camino: arrancar la vieja sería oírla un
             // momento. Ya arrancará la nueva al llegar.
-            pendiente = true
+            pendiente = arrancaAlLlegar
         } else if (String(fuente).length > 0) {
-            pendiente = true
-            reproduccion.play()
+            const misma = recordarPausa && String(fuente) === fuenteAlSalir
+            if (misma ? sonabaAlSalir : arrancaAlLlegar) {
+                pendiente = true
+                reproduccion.play()
+            }
         }
     }
 
@@ -326,7 +345,7 @@ Item {
         // —sonido, vídeo, el mismo sonido— daba la petición por hecha con la
         // onda ya borrada, y el panel se quedaba en «analizando» para siempre.
         claveOnda = ""
-        pendiente = String(fuente).length > 0 && enPantalla
+        pendiente = String(fuente).length > 0 && enPantalla && arrancaAlLlegar
         if (String(efectiva).length === 0) {
             aplicarFuente()
         } else {
@@ -366,7 +385,7 @@ Item {
         // detrás a la vez que el del panel de detalle, el mismo vídeo dos
         // veces, y solo se callaba al elegir algo que no fuera un vídeo.
         // Ya arrancará `onEnPantallaChanged` cuando se vea.
-        pendiente = String(fuente).length > 0 && enPantalla
+        pendiente = String(fuente).length > 0 && enPantalla && arrancaAlLlegar
         if (pendiente) reproduccion.play()
         corregirColor = false
         claveColor = verdeCambiado && idElemento.length > 0 && String(fuente).length > 0
@@ -461,8 +480,8 @@ Item {
                     reproductor.usandoCopia = true
                     reproductor.textoError = ""
                     reproductor.ponerEfectiva(derivados.url(r.ruta))
-                    reproductor.pendiente = reproductor.enPantalla
-                    if (reproductor.enPantalla) reproduccion.play()
+                    reproductor.pendiente = reproductor.enPantalla && reproductor.arrancaAlLlegar
+                    if (reproductor.pendiente) reproduccion.play()
                 } else {
                     reproductor.errorCopia = r.error
                 }

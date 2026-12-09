@@ -158,15 +158,35 @@ Item {
         opacity: 0.75
     }
 
+    // La sombra, fuera: la tarjeta recorta lo suyo y se la comería.
+    Cristal {
+        parte: "sombra"
+        altura: 2
+        radio: tarjeta.radius
+        visible: tarjeta.visible
+        x: tarjeta.x; y: tarjeta.y; width: tarjeta.width; height: tarjeta.height
+        scale: tarjeta.scale; opacity: tarjeta.opacity
+    }
     Rectangle {
         id: tarjeta
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 2
+            entrada: true
+            desde: Item.Center
+            parte: "cuerpo"
+        }
         anchors.centerIn: parent
         width: Math.min(panel.f * 74, panel.width * 0.92)
         height: Math.min(panel.f * 48, panel.height * 0.9)
-        radius: tema.radio
-        color: tema.panel
+        radius: Math.max(tema.radio, tema.radioPanel)
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
         clip: true
 
         MouseArea { anchors.fill: parent }
@@ -407,8 +427,12 @@ Item {
                         id: desconectar
                         anchors { right: parent.right; rightMargin: tema.hueco * 0.6; verticalCenter: parent.verticalCenter }
                         icono: "cerrar"
-                        pista: qsTr("desconectar (lo que ya entró se queda)")
-                        onPulsado: nucleo.dejarDeVigilar(nodo.modelData.id)
+                        pista: nodo.modelData.enlazada
+                               ? qsTr("desenlazar (sus elementos van a la papelera; los archivos del disco no se tocan)")
+                               : qsTr("desconectar (lo que ya entró se queda)")
+                        onPulsado: nodo.modelData.enlazada
+                                   ? ventana.preguntarDesenlace(nodo.modelData.id, panel.ultimaParte(nodo.modelData.ruta))
+                                   : nucleo.dejarDeVigilar(nodo.modelData.id)
                     }
                 }
             }

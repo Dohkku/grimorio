@@ -39,7 +39,8 @@ function importando(hechos, total) {
 
 /// Lo que está en marcha, con su nombre: "etiquetar como «rótulo» · 3.000 de 10.000".
 function enMarcha(que, hechos, total) {
-    var cuenta = numero(hechos) + (en() ? " of " : " de ") + numero(total) + "…"
+    var cuenta = numero(hechos) + (en() ? " of " : " de ") + numero(total)
+               + (total >= 20 ? " · " + Math.floor(hechos * 100 / total) + " %" : "") + "…"
     return que && que.length > 0 ? que + " · " + cuenta : cuenta
 }
 

@@ -30,6 +30,10 @@ Item {
     /// sitio y solo para esa —el play de los mandos—. Uno por zona; dos ya no
     /// mandan.
     property bool principal: false
+    /// Activo, solo con el icono y el texto del color de selección: el fondo
+    /// lo pone otro. Para los grupos con una marca que se desliza de uno a
+    /// otro (las vistas de la barra de arriba).
+    property bool soloTinta: false
     /// Lo que hace, dicho con palabras, y su atajo si lo tiene. Sale en una
     /// pista al quedarse encima medio segundo.
     property string pista: ""
@@ -56,8 +60,15 @@ Item {
         anchors.fill: parent
         // Hundirse un poco al apretar: sin esto, el clic no se siente hasta
         // que pasa lo que el botón hace, y eso a veces tarda.
-        scale: boton.apretado ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: 70 } }
+        // Al soltar vuelve con un rebote corto, como un botón físico.
+        scale: boton.apretado ? 0.94 : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: boton.apretado ? 60 : 240
+                easing.type: boton.apretado ? Easing.OutQuad : Easing.OutBack
+                easing.overshoot: 2.4
+            }
+        }
 
         Rectangle {
             id: fondo
@@ -65,8 +76,10 @@ Item {
             radius: tema.radio
             color: boton.principal ? tema.seleccion
                    : (boton.discreto && !boton.activo ? "transparent" : tema.panel)
-            border.width: boton.discreto && !boton.encima && !boton.activo ? 0 : 1
-            border.color: boton.activo || boton.principal ? tema.seleccion
+            // En un grupo con marca propia no hay marco nunca: el de pasar por
+            // encima se leía como una segunda pastilla al lado de la puesta.
+            border.width: boton.soloTinta || (boton.discreto && !boton.encima && !boton.activo) ? 0 : 1
+            border.color: (boton.activo && !boton.soloTinta) || boton.principal ? tema.seleccion
                           : (boton.encima ? tema.textoTenue : tema.borde)
             Behavior on border.color { ColorAnimation { duration: 90 } }
         }
@@ -77,7 +90,7 @@ Item {
             anchors.margins: 1
             radius: tema.radio - 1
             color: tema.seleccion
-            opacity: boton.activo && !boton.principal ? (boton.encima ? 0.24 : 0.16) : 0
+            opacity: boton.activo && !boton.principal && !boton.soloTinta ? (boton.encima ? 0.24 : 0.16) : 0
             Behavior on opacity { NumberAnimation { duration: 90 } }
         }
 
@@ -87,7 +100,8 @@ Item {
             anchors.margins: 1
             radius: tema.radio - 1
             color: boton.principal ? tema.fondo : tema.texto
-            opacity: boton.activo && !boton.principal ? 0
+            opacity: boton.soloTinta && tema.liquido ? 0
+                     : boton.activo && !boton.principal && !boton.soloTinta ? 0
                      : (boton.apretado ? tema.realce * 2 : (boton.encima ? tema.realce : 0))
             Behavior on opacity { NumberAnimation { duration: 90 } }
         }

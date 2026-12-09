@@ -65,6 +65,11 @@ el original y comprueba las dos huellas. Los paquetes lo toman de la release
 propia `modelo-isnet-1`, no de la de otro proyecto. Lo que se compila desde el
 código sin él lo baja de ahí, preguntando antes.
 
+La letra **Inter** (Rasmus Andersson, SIL Open Font License 1.1) va dentro
+del programa, en `app/letras/` con su licencia al lado. La usan los temas de
+cristal; la OFL deja meterla en programas de cualquier licencia mientras la
+letra no se venda sola.
+
 Solo en los spikes (no forman parte del producto):
 
 - `spikes/grid-wgpu`: `wgpu`, `winit`, `pollster`, `bytemuck`, todas MIT/Apache-2.

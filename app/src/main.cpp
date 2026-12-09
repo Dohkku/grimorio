@@ -37,6 +37,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QIcon>
 
@@ -396,6 +397,24 @@ int main(int argc, char **argv)
     } else {
         temaDeDentro(ajustes.tema());
     }
+    // La letra del tema. Las de dentro se registran siempre, que son tres
+    // archivos y así un tema propio también puede pedir Inter.
+    for (const char *peso : { "Regular", "Medium", "SemiBold" })
+        QFontDatabase::addApplicationFont(QStringLiteral(":/letras/Inter-%1.ttf").arg(QLatin1String(peso)));
+    const QFont letraDelSistema = QGuiApplication::font();
+    const auto ponerLetra = [&tema, letraDelSistema] {
+        QFont f = letraDelSistema;
+        if (!tema.letra().isEmpty()) {
+            f.setFamilies({ tema.letra(), letraDelSistema.family() });
+            // Inter está dibujada para verse sin ajuste a la rejilla de
+            // píxeles; con él, a 13 px, los pesos medios salen apelmazados.
+            f.setHintingPreference(QFont::PreferNoHinting);
+        }
+        QGuiApplication::setFont(f);
+    };
+    ponerLetra();
+    QObject::connect(&tema, &Tema::cambio, &app, ponerLetra);
+
     // Elegir otro en los ajustes lo pone al momento, y mover el tamaño también.
     QString temaPuesto = ajustes.tema();
     qreal escalaPuesta = ajustes.escala();

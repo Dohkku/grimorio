@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 0.1.28 LANGUAGES CXX)
+project(grimorio VERSION 0.1.29 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -182,8 +182,12 @@ qt_add_resources(grimorio "interfaz"
         qml/PanelAjustes.qml
         qml/PanelVinculos.qml
         qml/PanelNovedades.qml
+        qml/Tutorial.qml
         qml/Pista.qml
         qml/EjesVista.qml
+        qml/Cristal.qml
+        qml/Ambiente.qml
+        qml/Vidrio.qml
 )
 
 # Los temas que vienen dentro, para elegirlos en los ajustes sin saber dónde
@@ -209,6 +213,7 @@ qt_add_resources(grimorio "sombreadores"
     PREFIX "/"
     FILES
         sombreadores/color.frag.qsb
+        sombreadores/vidrio.frag.qsb
 )
 
 qt_add_resources(grimorio "temas"
@@ -217,6 +222,19 @@ qt_add_resources(grimorio "temas"
     FILES
         "${RAIZ}/temas/oscuro.json"
         "${RAIZ}/temas/papel.json"
+        "${RAIZ}/temas/cristal.json"
+)
+
+# Inter (SIL OFL 1.1, letras/Inter-OFL.txt), la letra de los temas de cristal.
+# Va dentro porque no viene con casi ningún sistema y sin ella el cristal se
+# queda en la del escritorio, que no se pensó para eso.
+qt_add_resources(grimorio "letras"
+    PREFIX "/letras"
+    BASE letras
+    FILES
+        letras/Inter-Regular.ttf
+        letras/Inter-Medium.ttf
+        letras/Inter-SemiBold.ttf
 )
 # Solo para el C++: al compilador de recursos de Windows le llega por otro
 # lado (ver más abajo).

@@ -443,6 +443,7 @@ void Novedades::prepararCambios(bool yaSeUsaba, bool mostrar)
     m_vistos = m_disco.value(QStringLiteral("novedades/vistos")).toString();
     if (m_vistos.isEmpty() && !yaSeUsaba) {
         // La primera vez: nada es nuevo todavía.
+        m_primeraVez = true;
         m_vistos = m_actual;
         m_disco.setValue(QStringLiteral("novedades/vistos"), m_vistos);
     } else if (m_vistos.isEmpty()) {

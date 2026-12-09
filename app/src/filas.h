@@ -33,8 +33,13 @@ public:
     /// `pie` es el sitio que queda bajo cada fila para el nombre de sus
     /// celdas. No es hueco: el hueco separa celdas, el pie pertenece a la fila
     /// de arriba, y la celda de abajo no puede empezar dentro de él.
+    ///
+    /// `arriba` y `abajo` se suman al margen en esos dos lados: el sitio que
+    /// tapan las barras de cristal que flotan encima de la malla. La malla
+    /// pasa por debajo de ellas al desplazarse, pero en reposo la primera y la
+    /// última fila quedan a la vista.
     void calcular(Modo modo, int total, qreal ancho, qreal objetivo, qreal margen, qreal hueco,
-                  const Proporcion &proporcion, qreal pie = 0);
+                  const Proporcion &proporcion, qreal pie = 0, qreal arriba = 0, qreal abajo = 0);
 
     const QVector<Fila> &filas() const { return m_filas; }
     qreal alturaTotal() const { return m_alturaTotal; }

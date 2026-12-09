@@ -762,17 +762,33 @@ pub fn ejecutar(
         }
 
         Comando::DejarDeVigilar { id } => {
-            grimorio_core::vigiladas::quitar(lib.root(), id)?;
+            let enlazada = grimorio_core::vigiladas::cargar(lib.root())?
+                .iter()
+                .any(|v| v.id == *id && v.enlazada);
+            let a = Mutex::new(*aviso);
+            let fuera = grimorio_core::vigiladas::desenlazar(lib, id, &|hechos, total| {
+                if let Ok(av) = a.lock() {
+                    eventos::progreso(&av, id_cmd, t("quitar la carpeta enlazada", "remove the referenced folder"), hechos, total);
+                }
+            })?;
             eventos::vigiladas(aviso, lib);
-            eventos::hecho(
-                aviso,
-                id_cmd,
+            let msg = if !enlazada {
                 t(
                     "carpeta desvinculada; lo que ya entró se queda",
                     "folder unlinked; what was already imported stays",
                 )
-                .to_string(),
-            );
+                .to_string()
+            } else {
+                let q = consulta_actual(vista);
+                republicar(lib, q, id_cmd, aviso, vista)?;
+                eventos::carpetas(aviso, lib);
+                if idioma::ingles() {
+                    format!("folder unreferenced: {fuera} items to the trash (the files on disk stay)")
+                } else {
+                    format!("carpeta desenlazada: {fuera} a la papelera (los archivos del disco siguen ahí)")
+                }
+            };
+            eventos::hecho(aviso, id_cmd, msg);
         }
 
         Comando::ImportarVigilada { id, rutas, hasta } => {
@@ -801,11 +817,30 @@ pub fn ejecutar(
         Comando::SincronizarEnlazada { id, rutas } => {
             let archivos: Vec<PathBuf> = rutas.iter().map(PathBuf::from).collect();
             let a = Mutex::new(*aviso);
-            let s = grimorio_core::vigiladas::sincronizar(lib, id, &archivos, &move |hechos, total| {
-                if let Ok(av) = a.lock() {
-                    eventos::progreso(&av, id_cmd, t("leer la carpeta enlazada", "read the linked folder"), hechos, total);
+            // Lo que va entrando se enseña por el camino, como mucho un par
+            // de veces por segundo: rehacer la vista cuesta, y la galería
+            // tiene que poder pintar entre una y otra.
+            let mut ultima = std::time::Instant::now();
+            let mut entraron = |lib: &mut Library| {
+                if ultima.elapsed() < std::time::Duration::from_millis(700) {
+                    return;
                 }
-            })?;
+                ultima = std::time::Instant::now();
+                let q = consulta_actual(vista);
+                let _ = republicar(lib, q, id_cmd, aviso, vista);
+                eventos::carpetas(aviso, lib);
+            };
+            let s = grimorio_core::vigiladas::sincronizar_con(
+                lib,
+                id,
+                &archivos,
+                &move |hechos, total| {
+                    if let Ok(av) = a.lock() {
+                        eventos::progreso(&av, id_cmd, t("leer la carpeta enlazada", "read the linked folder"), hechos, total);
+                    }
+                },
+                &mut entraron,
+            )?;
             // Lo que no hizo nada no repinta nada: esto llega cada vez que algo
             // cambia en el disco, y casi siempre es poco.
             if s.algo() {
@@ -1688,7 +1723,7 @@ fn cambia_la_vista(q: &Query, t: Toca) -> bool {
                 || q.text.is_some()
                 || !q.sin_texto.is_empty()))
         || (t.estrellas
-            && (q.min_stars.is_some() || q.max_stars.is_some() || q.sort == SortBy::StarsDesc))
+            && (q.min_stars.is_some() || q.max_stars.is_some() || matches!(q.sort, SortBy::StarsDesc | SortBy::StarsAsc)))
         || (t.nombre
             && (q.text.is_some()
                 || !q.sin_texto.is_empty()

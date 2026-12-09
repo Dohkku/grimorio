@@ -30,6 +30,9 @@ class Disposicion : public QAbstractListModel {
     Q_PROPERTY(qreal pie READ pie WRITE setPie NOTIFY geometriaCambio)
     /// Alto de cada fila en la vista de lista.
     Q_PROPERTY(qreal altoLista READ altoLista WRITE setAltoLista NOTIFY geometriaCambio)
+    /// Lo que tapan arriba y abajo las barras que flotan encima (ver Filas).
+    Q_PROPERTY(qreal arriba READ arriba WRITE setArriba NOTIFY geometriaCambio)
+    Q_PROPERTY(qreal abajo READ abajo WRITE setAbajo NOTIFY geometriaCambio)
     Q_PROPERTY(qreal alturaTotal READ alturaTotal NOTIFY geometriaCambio)
     Q_PROPERTY(int columnas READ columnas NOTIFY geometriaCambio)
     Q_PROPERTY(int filas READ filas NOTIFY geometriaCambio)
@@ -91,6 +94,10 @@ public:
     qreal pie() const { return m_pie; }
     void setPie(qreal v);
     qreal altoLista() const { return m_altoLista; }
+    qreal arriba() const { return m_arriba; }
+    qreal abajo() const { return m_abajo; }
+    void setArriba(qreal v);
+    void setAbajo(qreal v);
     void setAltoLista(qreal v);
     qreal alturaTotal() const { return m_filas.alturaTotal(); }
     int columnas() const { return m_filas.columnas(); }
@@ -177,6 +184,8 @@ private:
     qreal m_hueco = 10;
     qreal m_pie = 0;
     qreal m_altoLista = 40;
+    qreal m_arriba = 0;
+    qreal m_abajo = 0;
     Filas m_filas;
     QVector<Ranura> m_ranuras;
     /// La última ventana que se pidió mirar. Sin recordarla, rehacer la

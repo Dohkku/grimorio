@@ -13,6 +13,9 @@ Rectangle {
     property string campo: ""
     /// `[{texto, valor, icono?}]`. El de valor "" es «sin filtro».
     property var opciones: []
+    /// Nombres de valores que no salen en la lista pero pueden estar puestos
+    /// (los órdenes al revés de la vista en lista): `{valor: texto}`.
+    property var otrosNombres: ({})
     /// "lista", "color" o "etiquetas" (varias a la vez, cada una dentro o
     /// fuera; se eligen en su propia lista).
     property string modo: "lista"
@@ -25,7 +28,7 @@ Rectangle {
     readonly property string valorTexto: {
         for (let i = 0; i < opciones.length; i++)
             if (opciones[i].valor === valor) return opciones[i].texto
-        return valor
+        return otrosNombres[valor] || valor
     }
 
     height: Math.round(tema.fuente * 2)

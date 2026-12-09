@@ -28,6 +28,10 @@ class Ajustes : public QObject {
     /// marcha solo al elegirlo, y un sonido que salta al pasar con las flechas
     /// por la galería sorprende. Se cambia con su botón o en ajustes.
     Q_PROPERTY(bool sonidoPanel READ sonidoPanel WRITE setSonidoPanel NOTIFY cambio)
+    /// Si lo que se elige en el panel de detalle (vídeo o sonido) arranca
+    /// solo. De fábrica sí; apagado, se queda quieto hasta darle a
+    /// reproducir o a la barra espaciadora.
+    Q_PROPERTY(bool arrancarPanel READ arrancarPanel WRITE setArrancarPanel NOTIFY cambio)
     /// Dónde está la barra del volumen, de 0 a 1, la misma en el panel y en el
     /// visor. Se guarda la posición de la barra; el reproductor la pasa a
     /// decibelios, porque el oído oye así.
@@ -40,6 +44,14 @@ class Ajustes : public QObject {
     /// El panel de detalle a la derecha, siempre puesto aunque no haya nada
     /// elegido: así la malla no cambia de ancho cada vez que se elige algo.
     Q_PROPERTY(bool verInspector READ verInspector WRITE setVerInspector NOTIFY cambio)
+    /// La barra lateral de la izquierda. Se pliega arrastrando su borde hasta
+    /// el filo de la ventana, con su botón o con Ctrl+B.
+    Q_PROPERTY(bool verLateral READ verLateral WRITE setVerLateral NOTIFY cambio)
+    /// Si ya se vio (o se saltó) la visita guiada de la primera vez.
+    Q_PROPERTY(bool tutorialVisto READ tutorialVisto WRITE setTutorialVisto NOTIFY cambio)
+    /// Si se explica qué pasa al mandar algo a la papelera. Sale hasta que se
+    /// marca «no volver a mostrar».
+    Q_PROPERTY(bool avisoPapelera READ avisoPapelera WRITE setAvisoPapelera NOTIFY cambio)
     /// Cuadrícula, justificado o lista (los números de `Disposicion::Modo`);
     /// -1 mientras nadie lo haya elegido.
     Q_PROPERTY(int vista READ vista WRITE setVista NOTIFY cambio)
@@ -49,6 +61,9 @@ class Ajustes : public QObject {
     Q_PROPERTY(qreal escala READ escala WRITE setEscala NOTIFY cambio)
     /// El tema de los que vienen dentro: "oscuro" o "papel".
     Q_PROPERTY(QString tema READ tema WRITE setTema NOTIFY cambio)
+    /// La luz de fondo de los temas que la tienen: una de las de
+    /// `tema.ambientes`, o vacío para la que trae el tema.
+    Q_PROPERTY(QString ambiente READ ambiente WRITE setAmbiente NOTIFY cambio)
     /// Preguntar a la web, una vez al día, si hay una versión nueva. Ver
     /// `novedades.h`.
     Q_PROPERTY(bool buscarVersiones READ buscarVersiones WRITE setBuscarVersiones NOTIFY cambio)
@@ -75,13 +90,18 @@ public:
     qreal anchoInspector() const { return m_anchoInspector; }
     bool videoAlPasar() const { return m_videoAlPasar; }
     bool sonidoPanel() const { return m_sonidoPanel; }
+    bool arrancarPanel() const { return m_arrancarPanel; }
     qreal volumen() const { return m_volumen; }
     bool modoSeguro() const { return m_modoSeguro; }
     bool verNombres() const { return m_verNombres; }
     bool verInspector() const { return m_verInspector; }
+    bool verLateral() const { return m_verLateral; }
+    bool tutorialVisto() const { return m_tutorialVisto; }
+    bool avisoPapelera() const { return m_avisoPapelera; }
     int vista() const { return m_vista; }
     qreal escala() const { return m_escala; }
     QString tema() const { return m_tema; }
+    QString ambiente() const { return m_ambiente; }
     bool buscarVersiones() const { return m_buscarVersiones; }
     QString borrarPila() const { return m_borrarPila; }
     qreal pasoIman() const { return m_pasoIman; }
@@ -94,13 +114,18 @@ public:
     void setAnchoInspector(qreal v);
     void setVideoAlPasar(bool v);
     void setSonidoPanel(bool v);
+    void setArrancarPanel(bool v);
     void setVolumen(qreal v);
     void setModoSeguro(bool v);
     void setVerNombres(bool v);
     void setVerInspector(bool v);
+    void setVerLateral(bool v);
+    void setTutorialVisto(bool v);
+    void setAvisoPapelera(bool v);
     void setVista(int v);
     void setEscala(qreal v);
     void setTema(const QString &v);
+    void setAmbiente(const QString &v);
     void setBuscarVersiones(bool v);
     void setBorrarPila(const QString &v);
     void setPasoIman(qreal v);
@@ -123,6 +148,7 @@ private:
     qreal m_anchoInspector = 0;
     bool m_videoAlPasar = true;
     bool m_sonidoPanel = false;
+    bool m_arrancarPanel = true;
     qreal m_volumen = 1;
     /// Arrastrando la barra llegan decenas de valores por segundo: al disco
     /// va solo el último, un rato después de soltar.
@@ -130,9 +156,13 @@ private:
     bool m_modoSeguro = true;
     bool m_verNombres = false;
     bool m_verInspector = true;
+    bool m_verLateral = true;
+    bool m_tutorialVisto = false;
+    bool m_avisoPapelera = true;
     int m_vista = -1;
     qreal m_escala = 1.0;
     QString m_tema;
+    QString m_ambiente;
     bool m_buscarVersiones = true;
     QString m_borrarPila;
     qreal m_pasoIman = 0.5;

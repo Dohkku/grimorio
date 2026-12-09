@@ -36,13 +36,18 @@ import "textos.js" as Textos
 
 Rectangle {
     id: lateral
-    color: tema.panel
+    /// Para que el tutorial pueda señalarlo.
+    readonly property Item botonDeAjustes: botonAjustes
+    // El relleno lo pone el cristal de debajo (Ventana.qml).
+    color: "transparent"
 
     Rectangle {
         anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
         width: 1
         color: tema.borde
         z: 3
+        // Flotando, el panel ya tiene su filo; la raya sobra.
+        visible: tema.aire === 0
     }
 
     // ------------------------------------------------ renombrar la biblioteca
@@ -117,7 +122,15 @@ Rectangle {
         height: lateral.altoFila
         radius: tema.radio
         color: elegida ? tema.marcador : (encima ? tema.borde : "transparent")
-        Behavior on color { ColorAnimation { duration: 90 } }
+        Behavior on color { ColorAnimation { duration: 120 } }
+        scale: sobreFila.pressed ? 0.97 : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: sobreFila.pressed ? 60 : 220
+                easing.type: sobreFila.pressed ? Easing.OutQuad : Easing.OutBack
+                easing.overshoot: 2
+            }
+        }
 
         Icono {
             id: iconoFila
@@ -128,6 +141,7 @@ Rectangle {
             height: width
             nombre: fila.icono
             color: fila.elegida ? tema.texto : tema.textoTenue
+            Behavior on color { ColorAnimation { duration: 120 } }
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

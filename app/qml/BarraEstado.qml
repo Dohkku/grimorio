@@ -5,7 +5,7 @@ import "textos.js" as Textos
 Rectangle {
     id: estado
     height: Math.round(tema.fuente * 2.2)
-    color: tema.fondo
+    color: "transparent"
 
     property string mensaje: ""
     property bool esError: false
@@ -20,22 +20,99 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 1
         color: tema.borde
+        // Flotando de vidrio, la barra ya tiene su forma.
+        visible: !tema.liquido
     }
 
+    readonly property bool trabajando: deCuantos > 0
+
     // Barra de progreso: el fondo entero, no una barrita perdida en un rincón.
-    Rectangle {
+    // Con un brillo que la recorre mientras hay algo en marcha y una raya
+    // fuerte en su borde: una barra quieta, del mismo gris que todo, no
+    // parecía estar haciendo nada (enlazar una carpeta grande era un rato de
+    // «¿está pasando algo?»).
+    Item {
+        id: relleno
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-        width: estado.deCuantos > 0 ? parent.width * (estado.hechos / estado.deCuantos) : 0
-        color: tema.seleccion
-        opacity: tema.realce * 3
+        width: estado.trabajando ? parent.width * Math.max(0.02, estado.hechos / estado.deCuantos) : 0
         visible: width > 0
-        Behavior on width { NumberAnimation { duration: 120 } }
+        clip: true
+        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+        Rectangle {
+            anchors.fill: parent
+            color: tema.seleccion
+            opacity: tema.realce * 4
+        }
+        Rectangle {
+            id: brillo
+            width: Math.max(tema.fuente * 6, estado.width * 0.12)
+            height: parent.height
+            opacity: 0.22
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 0.5; color: tema.seleccion }
+                GradientStop { position: 1; color: "transparent" }
+            }
+            NumberAnimation on x {
+                running: estado.trabajando
+                loops: Animation.Infinite
+                from: -brillo.width
+                to: estado.width
+                duration: 1600
+            }
+        }
+        Rectangle {
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: 2
+            color: tema.seleccion
+        }
+    }
+
+    // Un círculo que gira, delante del texto, mientras dura.
+    Item {
+        id: rueda
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.leftMargin: tema.hueco
+        width: estado.trabajando ? Math.round(tema.fuente * 0.95) : 0
+        height: width
+        visible: estado.trabajando
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: "transparent"
+            border.width: Math.max(1.5, width * 0.16)
+            border.color: tema.borde
+        }
+        Item {
+            clip: true
+            // Un cuarto del aro, del color de la selección, dando vueltas.
+            Rectangle {
+                width: rueda.width
+                height: rueda.height
+                radius: width / 2
+                color: "transparent"
+                border.width: Math.max(1.5, width * 0.16)
+                border.color: tema.seleccion
+            }
+            width: parent.width / 2
+            height: parent.height / 2
+        }
+        RotationAnimation on rotation {
+            running: estado.trabajando
+            loops: Animation.Infinite
+            from: 0
+            to: 360
+            duration: 900
+        }
     }
 
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: tema.hueco
+        anchors.left: rueda.right
+        anchors.leftMargin: estado.trabajando ? tema.hueco * 0.6 : 0
         anchors.right: derecha.left
         elide: Text.ElideRight
         text: estado.deCuantos > 0

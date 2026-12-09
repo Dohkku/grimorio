@@ -160,6 +160,11 @@ QString Derivados::pedir(const QString &que, const QString &id, const QUrl &orig
 
     const std::shared_ptr<EnlaceDerivados> enlace = m_enlace;
     const bool lento = que == QLatin1String("proxy") || que == QLatin1String("tira");
+    // La malla la pide alguien que está mirando el visor, esperando: pasa por
+    // delante de lo que haya en la cola (ondas, colores…). Sin esto, abrir un
+    // .blend mientras se leía una carpeta enlazada se quedaba en «abriendo
+    // con Blender…» hasta que acababa todo lo de antes.
+    const int prioridad = que == QLatin1String("malla") ? 1 : 0;
     (lento ? m_lentos : m_hilos)->start([enlace, clave, p] {
         const QVariantMap r = derivar(p);
         // Con el cerrojo tomado el destructor no puede ir por delante: o el
@@ -185,7 +190,7 @@ QString Derivados::pedir(const QString &que, const QString &id, const QUrl &orig
                 emit yo->listo(clave, r);
             },
             Qt::QueuedConnection);
-    });
+    }, prioridad);
     return clave;
 }
 

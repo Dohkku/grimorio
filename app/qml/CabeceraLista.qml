@@ -3,7 +3,7 @@
 // Las columnas son las de `ventana.columnasLista`, igual que las de cada fila
 // (ver `Celda.qml`): la cabecera no sabe nada que las filas no sepan, así que
 // no se pueden desalinear. Pinchar un título ordena por esa columna; otra vez,
-// vuelve al orden de cada uno.
+// al revés; la tercera, vuelve al orden de cada uno.
 import QtQuick
 import "consulta.js" as Consulta
 
@@ -13,9 +13,17 @@ Rectangle {
     color: tema.fondo
     clip: true
 
-    /// El orden que pone cada columna, en el lenguaje del buscador.
-    readonly property var ordenDe: ({ "nombre": "nombre", "peso": "peso",
-                                      "estrellas": "estrellas", "fecha": "recientes" })
+    /// Los dos órdenes de cada columna, en el lenguaje del buscador: el
+    /// primero es el que se espera al pinchar (lo más nuevo, lo más pesado, de
+    /// la A a la Z) y el segundo, el mismo al revés.
+    readonly property var ordenDe: ({
+        "nombre": ["nombre", "nombre-desc"],
+        "tipo": ["tipo", "tipo-desc"],
+        "medidas": ["medidas", "medidas-asc"],
+        "peso": ["peso", "peso-asc"],
+        "estrellas": ["estrellas", "estrellas-asc"],
+        "fecha": ["recientes", "antiguos"]
+    })
     readonly property string ordenPuesto: Consulta.leer(ventana.textoBusqueda, "orden")
 
     Rectangle {
@@ -24,22 +32,30 @@ Rectangle {
         color: tema.borde
     }
 
+    // Primer clic, su orden; segundo, al revés; tercero, se quita. La flecha
+    // dice cuál de los dos está puesto.
     component Titulo: Text {
         id: titulo
         property string clave: ""
-        readonly property string orden: cabecera.ordenDe[clave] || ""
-        readonly property bool puesto: orden.length > 0 && cabecera.ordenPuesto === orden
+        property string rotulo: ""
+        readonly property var ordenes: cabecera.ordenDe[clave] || []
+        readonly property int puestoEn: ordenes.indexOf(cabecera.ordenPuesto)
+        readonly property bool puesto: puestoEn >= 0
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
         elide: Text.ElideRight
-        color: puesto ? tema.texto : tema.textoTenue
+        text: rotulo + (puestoEn === 0 ? "  ↓" : puestoEn === 1 ? "  ↑" : "")
+        color: puesto || raton.containsMouse ? tema.texto : tema.textoTenue
         font.pixelSize: tema.fuente * 0.85
         font.weight: puesto ? Font.DemiBold : Font.Medium
 
         MouseArea {
+            id: raton
             anchors.fill: parent
-            enabled: titulo.orden.length > 0
+            hoverEnabled: true
+            enabled: titulo.ordenes.length > 0
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: ventana.ponerFiltro("orden", titulo.puesto ? "" : titulo.orden)
+            onClicked: ventana.ponerFiltro("orden", titulo.puestoEn === 0 ? titulo.ordenes[1]
+                                                     : titulo.puestoEn === 1 ? "" : titulo.ordenes[0])
         }
     }
 
@@ -50,7 +66,7 @@ Rectangle {
            + Math.round(tema.hueco * 1.2)
         width: columnas.x - x - tema.hueco
         clave: "nombre"
-        text: qsTr("nombre")
+        rotulo: qsTr("nombre")
     }
 
     Row {
@@ -69,7 +85,7 @@ Rectangle {
                 Titulo {
                     width: parent.width - tema.hueco
                     clave: hueco.modelData.clave
-                    text: hueco.modelData.titulo
+                    rotulo: hueco.modelData.titulo
                 }
             }
         }

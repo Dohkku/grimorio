@@ -75,11 +75,21 @@ Item {
 
     Rectangle {
         id: cuadro
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 1.4
+            entrada: true
+            desde: Item.Top
+        }
         width: Math.max(tema.fuente * 12, tema.lateral)
         height: columna.height + tema.hueco
-        color: tema.panel
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
         radius: tema.radio
 
         Column {
@@ -196,7 +206,18 @@ Item {
                     required property var modelData
                     width: columna.width
                     height: Math.round(tema.fuente * 2.2)
-                    color: sobre.containsMouse ? tema.borde : "transparent"
+                    color: "transparent"
+                    // La encendida es una pastilla metida en el menú, no una banda de
+                    // borde a borde, y se enciende fundiéndose.
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: Math.round(tema.hueco * 0.4)
+                        anchors.rightMargin: Math.round(tema.hueco * 0.4)
+                        radius: Math.max(2, tema.radio * 0.7)
+                        color: tema.borde
+                        opacity: sobre.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 90 } }
+                    }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter

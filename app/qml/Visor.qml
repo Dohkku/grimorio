@@ -290,17 +290,28 @@ Item {
 
     // El id va antes que la fuente: al cambiar la fuente el reproductor pide
     // los derivados del elemento, y tiene que pedirlos del nuevo.
+    //
+    // Los dos, solo con el visor abierto. Cerrado, el reproductor sigue vivo
+    // (ver `hizoFalta`) y antes le llegaba cada vídeo que se tocaba en la
+    // malla: cada clic, cada Mayús+clic y cada arrastre que empezaba sobre un
+    // vídeo soltaba la tubería vieja y montaba otra, en el hilo de la
+    // interfaz y para nadie. Medido en una biblioteca de grabaciones, con el
+    // visor abierto una vez en la sesión: 100–300 ms de ventana congelada por
+    // clic. Cerrado se queda con lo último que tuvo, en pausa, y al abrir
+    // recibe lo que toca (abrir ya espera su respiro, ver `espera`).
     Binding {
         target: reproductor.item
         property: "idElemento"
         value: visor.version ? visor.version.id : visor.idFoco
-        when: reproductor.status === Loader.Ready
+        when: reproductor.status === Loader.Ready && visor.visible
+        restoreMode: Binding.RestoreNone
     }
     Binding {
         target: reproductor.item
         property: "fuente"
         value: visor.urlFoco
-        when: reproductor.status === Loader.Ready
+        when: reproductor.status === Loader.Ready && visor.visible
+        restoreMode: Binding.RestoreNone
     }
     Binding {
         target: reproductor.item

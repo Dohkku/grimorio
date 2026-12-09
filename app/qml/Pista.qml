@@ -47,14 +47,24 @@ Item {
 
     Rectangle {
         id: caja
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 1.4
+            entrada: true
+            desde: Item.Bottom
+        }
         visible: capa.dueno !== null && capa.texto.length > 0
         width: Math.min(rotulo.implicitWidth + tema.hueco, capa.width * 0.5)
         height: rotulo.implicitHeight + tema.hueco * 0.6
         onWidthChanged: capa.colocar()
         radius: tema.radio
-        color: tema.panel
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
 
         Text {
             id: rotulo

@@ -8,6 +8,49 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.29
+
+- **Un tema nuevo, cristal.** Los paneles flotan como vidrio sobre una luz de
+  colores: lo que tienen detrás se dobla en su canto y se esmerila en el
+  centro. La galería pasa por debajo de la barra de arriba al desplazarte, el
+  panel de detalle se tiñe del color de lo que eliges, y la luz de fondo se
+  elige en Ajustes → general (violeta, océano, bosque, ámbar, rosa, grafito o
+  ninguna). Lleva su propia letra, Inter.
+- **Todo responde al tocarlo.** Celdas, botones y filas se hunden un poco al
+  apretar y vuelven con un rebote; menús y ventanas entran creciendo. En el
+  tema cristal, los menús de los filtros brotan de su botón y la marca de la
+  vista se estira como una gota al cambiar.
+- **Pasar a la lista ya no se atasca.** Cambiar a la vista en lista dejaba la
+  ventana parada más de un segundo; ahora es al momento.
+- **Una visita guiada.** La primera vez que abres Grimorio, unos pocos pasos
+  te enseñan cada parte de la ventana. Se vuelve a ver cuando quieras desde
+  Ajustes → general.
+- **Elegir va más suelto.** Mayús+clic, Ctrl+clic y arrastrar ya no frenan la
+  ventana en bibliotecas con muchos vídeos y sonidos.
+- **La lista ordena de verdad.** Al pinchar una columna cambiaban el nombre y
+  la miniatura, pero el tipo, las medidas, el peso y la fecha se quedaban los
+  de antes. Ahora todas las columnas ordenan, y un segundo clic da la vuelta
+  al orden.
+- **La rueda acelera.** Si giras seguido en el mismo sentido, la galería va
+  cada vez más deprisa, hasta ocho veces, y a la derecha ves por dónde vas.
+  Una muesca suelta sigue moviendo poco, para afinar.
+- **Paneles más cómodos.** Al arrastrar el borde de un panel ves dónde va a
+  quedar y la galería se recoloca al soltar. Llévalo hasta el filo y el panel
+  se pliega. La barra de la izquierda ahora también se pliega, con Ctrl+B.
+- **Tú decides si el panel reproduce solo.** Un ajuste nuevo hace que el vídeo
+  o el sonido que eliges espere a que le des al play. Y plegar el panel ya no
+  reanuda lo que habías pausado.
+- **Carpetas enlazadas con más vida.** Mientras se lee una carpeta grande, la
+  barra de abajo se mueve, dice el porcentaje y lo que entra va apareciendo en
+  la galería. Al desenlazarla, sus elementos van a la papelera y sus carpetas
+  se quitan; tus archivos del disco no se tocan.
+- **La papelera explica qué borra.** Antes de mandar algo a la papelera se
+  cuenta qué pasa con tus archivos, con una casilla para no volver a verlo. Y
+  los avisos de borrar para siempre dicen qué se pierde y qué no.
+- **Los .blend de montaje se entienden.** Un proyecto del editor de vídeo de
+  Blender dice que no tiene nada en 3D y ofrece abrirlo en Blender, en lugar
+  de quedarse en «abriendo con Blender…».
+
 ## 0.1.28
 
 - **Los modelos 3D se ven en Linux con NVIDIA.** En Wayland con una tarjeta

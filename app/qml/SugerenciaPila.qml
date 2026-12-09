@@ -12,6 +12,15 @@ import "textos.js" as Textos
 
 Rectangle {
     id: raiz
+    Cristal {
+        anchors.fill: parent
+        radio: parent.radius
+        relleno: tema.panel
+        marco: true
+        altura: 1.4
+        entrada: true
+        desde: Item.Bottom
+    }
     property var pares: []
     readonly property bool abierta: pares.length > 0
 
@@ -19,9 +28,10 @@ Rectangle {
     width: Math.min(420, parent ? parent.width * 0.4 : 420)
     height: contenido.height + tema.margen * 1.4
     radius: tema.radio
-    color: tema.panel
+    // El relleno, el filo y la sombra los pone el cristal de dentro.
+    color: "transparent"
     border.color: tema.borde
-    border.width: 1
+    border.width: 0
 
     function mostrar(lista) {
         pares = lista

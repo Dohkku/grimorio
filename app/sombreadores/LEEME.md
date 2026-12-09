@@ -17,3 +17,11 @@ qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o color.frag.qsb color.frag
 
 - `color.frag`: corrects video colors on Qt 6.4. The reason is explained in
   `Reproductor.qml`, next to `verdeCambiado`.
+- `vidrio.frag`: the liquid glass of themes with `"liquido": true`. It bends
+  what is behind at the rim, frosts it in the middle and adds the light edge;
+  it takes a second shape melted into the first for droplets. Used by
+  `Vidrio.qml`. Our own take on the liquid-glass idea (MIT,
+  bilalgursen/liquid-glass). On a system without Qt 6.4 at hand, Ubuntu
+  24.04's `qsb` comes from `qt6-shader-baker` and `libqt6shadertools6`, with
+  `libqt6core6t64`, `libqt6gui6t64`, `libqt6dbus6t64` and `libicu74` of the
+  same release next to it.

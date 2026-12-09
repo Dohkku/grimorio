@@ -27,35 +27,41 @@ Flickable {
         pedirReparto()
     }
 
+    // La rueda, toda en un solo manejador y aceptando cualquier dispositivo y
+    // cualquier tecla apretada: con dos (uno con Ctrl y otro sin nada) y los
+    // dispositivos por defecto, en Wayland la rueda del ratón no llegaba a
+    // ninguno y la malla rodaba con el Flickable de serie, sin el paso a mano
+    // ni la aceleración. (Visto en su PC: GNOME en Wayland presenta el ratón
+    // como «touchpad», con muescas de 120 y sin fases.)
+    //
     // Ctrl y la rueda, el tamaño de las miniaturas. Ctrl y ± es el de la
     // interfaz entera, como en un navegador. Se cuenta por muescas: un panel
     // táctil manda la rueda a trocitos, y cada trocito un paso sería un salto
     // de golpe hasta el tope.
-    WheelHandler {
-        acceptedModifiers: Qt.ControlModifier
-        target: null
-        property real acumulado: 0
-        onWheel: function (e) {
-            acumulado += e.angleDelta.y
-            while (Math.abs(acumulado) >= 120) {
-                ventana.pasoCelda(acumulado > 0 ? 1 : -1)
-                acumulado -= acumulado > 0 ? 120 : -120
-            }
-        }
-    }
-
-    // La rueda sola, a mano.
     //
-    // El Flickable de Qt 6.4 convierte cada muesca en un lanzamiento con
-    // inercia, y las muescas seguidas se suman: se daba un poco y la malla
-    // seguía resbalando mucho más allá, que mareaba. Aquí cada muesca mueve lo
-    // mismo —unas tres líneas—, se desliza en 120 ms y para donde tiene que
-    // parar. Un panel táctil manda píxeles y esos se siguen uno a uno, sin
+    // La rueda sola, a mano. El Flickable de Qt convierte cada muesca en un
+    // lanzamiento con inercia, y las muescas seguidas se suman: se daba un poco
+    // y la malla seguía resbalando mucho más allá, que mareaba. Aquí cada
+    // muesca mueve lo mismo —unas tres líneas—, se desliza y para donde tiene
+    // que parar. Un panel táctil manda píxeles y esos se siguen uno a uno, sin
     // animación: el dedo ya es la animación.
     WheelHandler {
-        acceptedModifiers: Qt.NoModifier
+        id: rueda
         target: null
-        onWheel: function (e) { malla.rodar(e) }
+        acceptedDevices: PointerDevice.AllDevices
+        acceptedModifiers: Qt.KeyboardModifierMask
+        property real acumulado: 0
+        onWheel: function (e) {
+            if (e.modifiers & Qt.ControlModifier) {
+                acumulado += e.angleDelta.y
+                while (Math.abs(acumulado) >= 120) {
+                    ventana.pasoCelda(acumulado > 0 ? 1 : -1)
+                    acumulado -= acumulado > 0 ? 120 : -120
+                }
+                return
+            }
+            malla.rodar(e)
+        }
     }
 
     NumberAnimation {
@@ -68,20 +74,139 @@ Flickable {
 
     function rodar(e) {
         const tope = Math.max(0, contentHeight - height)
-        if (e.pixelDelta.y !== 0) {
+        // Un panel táctil manda la rueda por fases (empieza, sigue, acaba) y
+        // en píxeles: esos se siguen uno a uno, sin animar ni acelerar, que el
+        // dedo ya es la animación. Una rueda de ratón no tiene fases, aunque
+        // en Wayland también traiga píxeles o venga a trocitos (las ruedas de
+        // alta resolución): antes eso iba por el camino del panel táctil y la
+        // rueda no aceleraba nunca.
+        if (e.phase !== Qt.NoScrollPhase && e.pixelDelta.y !== 0) {
             deslizar.stop()
             contentY = Math.max(0, Math.min(tope, contentY - e.pixelDelta.y))
             return
         }
+        const dy = e.angleDelta.y !== 0 ? e.angleDelta.y : e.pixelDelta.y * 8
+        if (dy === 0) return
         // Desde donde iba a parar, no desde donde está: tres muescas seguidas
         // son tres pasos, no uno y pico.
         const desde = deslizar.running ? deslizar.to : contentY
-        const paso = Qt.styleHints.wheelScrollLines * tema.fuente * 2.5
-        const hasta = Math.max(0, Math.min(tope, desde - e.angleDelta.y / 120 * paso))
+        // El paso de una muesca, más corto que una línea de celdas: ratones que
+        // mandan muescas muy seguidas ya corren solos sin acelerar, y con 2,5
+        // las primeras vueltas iban notablemente más deprisa que antes.
+        const paso = Qt.styleHints.wheelScrollLines * tema.fuente * 1.3 * acelerar(dy)
+        const hasta = Math.max(0, Math.min(tope, desde - dy / 120 * paso))
         deslizar.stop()
+        // Con la racha larga el viaje también: si no, cada muesca llega antes
+        // de que acabe la anterior y el movimiento va a tirones.
+        deslizar.duration = multiplicador > 2 ? 200 : 120
         deslizar.from = contentY
         deslizar.to = hasta
         deslizar.start()
+    }
+
+    // La rueda acelera: girar seguido en el mismo sentido va sumando
+    // velocidad, y basta con parar un momento o cambiar de sentido para volver
+    // al paso de siempre. Una muesca suelta sigue moviendo lo justo para
+    // afinar; girar la rueda con ganas cruza una carpeta grande sin tener que
+    // ir a la barra. La racha se cuenta en muescas (120 de `angleDelta`) y no
+    // en avisos: una rueda de alta resolución manda varios por muesca.
+    property real racha: 0
+    property int sentidoRacha: 0
+    property double ultimaMuesca: 0
+    /// Lo que multiplica ahora mismo el paso de la rueda, para el indicador.
+    property real multiplicador: 1
+    /// Cuándo empezó la racha en marcha.
+    property double inicioRacha: 0
+    function acelerar(dy) {
+        const ahora = Date.now()
+        const sentido = dy > 0 ? 1 : -1
+        if (sentido === sentidoRacha && ahora - ultimaMuesca < 260) {
+            racha += Math.abs(dy) / 120
+        } else {
+            racha = 0
+            inicioRacha = ahora
+        }
+        sentidoRacha = sentido
+        ultimaMuesca = ahora
+        // Por tiempo girando, no por muescas: hay ratones que mandan una cada
+        // 15 ms al girar con ganas, y contando muescas se plantaban en 8× en
+        // un quinto de segundo. Así, el primer medio segundo va al paso de
+        // siempre (afinar no cambia), y desde ahí sube poco a poco hasta 8× a
+        // los tres segundos de girar sin parar. Y hacen falta unas cuantas
+        // muescas: dos sueltas dentro del tiempo no son una racha.
+        const t = (ahora - inicioRacha - 500) / 2500
+        multiplicador = racha < 4 || t <= 0 ? 1 : Math.min(8, 1 + Math.pow(Math.min(1, t), 1.6) * 7)
+        indicadorRueda.avivar()
+        return multiplicador
+    }
+
+    // Se ve cuánto va acelerando: una guía a la derecha con la posición en la
+    // carpeta, que se ensancha y se enciende con la velocidad, y el «×3» a su
+    // lado. Se apaga sola al dejar la rueda.
+    Item {
+        id: indicadorRueda
+        z: 30
+        x: malla.width - width - Math.round(tema.hueco * 0.4)
+        y: malla.contentY + tema.hueco
+        width: Math.round(tema.fuente * 5)
+        height: malla.height - tema.hueco * 2
+        opacity: 0
+        visible: opacity > 0 && malla.contentHeight > malla.height
+        readonly property real fuerza: Math.min(1, (malla.multiplicador - 1) / 4)
+
+        function avivar() {
+            apagar.stop()
+            opacity = 1
+            apagar.start()
+        }
+        SequentialAnimation {
+            id: apagar
+            PauseAnimation { duration: 500 }
+            NumberAnimation { target: indicadorRueda; property: "opacity"; to: 0; duration: 350 }
+        }
+
+        // La guía.
+        Rectangle {
+            id: guia
+            anchors.right: parent.right
+            width: Math.round(3 + indicadorRueda.fuerza * 4)
+            height: parent.height
+            radius: width / 2
+            color: tema.borde
+            opacity: 0.8
+            Behavior on width { NumberAnimation { duration: 120 } }
+            // Dónde se está.
+            Rectangle {
+                width: parent.width
+                radius: width / 2
+                height: Math.max(tema.fuente * 2, parent.height * malla.height / Math.max(1, malla.contentHeight))
+                y: (parent.height - height) * (malla.contentY / Math.max(1, malla.contentHeight - malla.height))
+                color: indicadorRueda.fuerza > 0 ? tema.seleccion : tema.textoTenue
+            }
+        }
+
+        // El multiplicador, solo cuando ya acelera.
+        Rectangle {
+            anchors.right: guia.left
+            anchors.rightMargin: Math.round(tema.hueco * 0.5)
+            anchors.verticalCenter: parent.verticalCenter
+            visible: malla.multiplicador >= 1.5
+            width: rotuloRueda.implicitWidth + tema.hueco * 1.2
+            height: rotuloRueda.implicitHeight + tema.hueco * 0.6
+            radius: height / 2
+            color: tema.panel
+            border.color: tema.seleccion
+            scale: 1 + indicadorRueda.fuerza * 0.25
+            Behavior on scale { NumberAnimation { duration: 120 } }
+            Text {
+                id: rotuloRueda
+                anchors.centerIn: parent
+                text: (malla.sentidoRacha > 0 ? "↑ " : "↓ ") + "×" + Math.round(malla.multiplicador)
+                color: tema.seleccion
+                font.pixelSize: tema.fuente * 0.95
+                font.weight: Font.DemiBold
+            }
+        }
     }
 
     onMovementStarted: deslizar.stop()

@@ -7,6 +7,49 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.29
+
+- **A new theme, glass.** Panels float like glass over a colored light: what
+  lies behind them bends at their edge and is frosted in the middle. The grid
+  scrolls under the top bar, the detail panel takes on the color of what you
+  select, and you pick the background light in Settings → general (violet,
+  ocean, forest, amber, pink, graphite or none). It comes with its own
+  typeface, Inter.
+- **Everything responds to your touch.** Cells, buttons and rows sink a little
+  when pressed and bounce back; menus and windows grow in. In the glass theme,
+  filter menus sprout from their button and the view marker stretches like a
+  droplet when you switch.
+- **Switching to the list no longer stalls.** Moving to the list view froze
+  the window for over a second; now it's instant.
+- **A guided tour.** The first time you open Grimorio, a few steps show you
+  each part of the window. Take it again whenever you like from Settings →
+  general.
+- **Selecting feels lighter.** Shift+click, Ctrl+click and dragging no longer
+  slow the window down in libraries full of videos and sounds.
+- **The list really sorts.** Clicking a column changed the name and the
+  thumbnail, but type, dimensions, size and date stayed as before. Every
+  column now sorts, and a second click reverses the order.
+- **The wheel speeds up.** Keep turning it in the same direction and the grid
+  goes faster and faster, up to eight times, with a marker on the right
+  showing where you are. A single notch still moves a little, for fine
+  control.
+- **Friendlier panels.** Dragging a panel's edge shows where it will end up,
+  and the grid rearranges when you let go. Drag it all the way to the side and
+  the panel collapses. The left sidebar can now collapse too, with Ctrl+B.
+- **You choose whether the panel autoplays.** A new setting makes the video or
+  sound you select wait for you to press play. And collapsing the panel no
+  longer resumes what you had paused.
+- **Referenced folders feel alive.** While a big folder is being read, the
+  bottom bar moves, shows a percentage, and what comes in appears in the grid
+  as it goes. Unreferencing it sends its items to the trash and removes its
+  folders; your files on disk are not touched.
+- **The trash explains what it deletes.** Before moving something to the
+  trash you're told what happens to your files, with a box to stop seeing it.
+  And the delete-forever warnings say what is lost and what isn't.
+- **Video editing .blend files make sense.** A Blender video editing project
+  says it has nothing 3D and offers to open it in Blender, instead of staying
+  on «opening with Blender…».
+
 ## 0.1.28
 
 - **3D models show up on Linux with NVIDIA.** On Wayland with an NVIDIA card,

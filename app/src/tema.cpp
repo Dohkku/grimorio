@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QFileSystemWatcher>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QTimer>
@@ -53,6 +54,41 @@ bool Tema::cargar(const QString &ruta, QString *error)
     color("ejeY", m_ejeY);
     color("ejeZ", m_ejeZ);
     color("pieza3d", m_pieza3d);
+    color("base", m_base);
+    color("vidrio", m_vidrio);
+    color("vidrioDenso", m_vidrioDenso);
+    color("brillo", m_brillo);
+    color("sombra", m_sombra);
+    color("ambiente1", m_ambiente1);
+    color("ambiente2", m_ambiente2);
+    color("ambiente3", m_ambiente3);
+    num("aire", m_aire);
+    num("radioPanel", m_radioPanel);
+    num("grano", m_grano);
+    if (o.value(QLatin1String("letra")).isString())
+        m_letra = o.value(QLatin1String("letra")).toString();
+    // Objeto de nombre → [c1, c2, c3]. Un QJsonObject se recorre en orden
+    // alfabético, así que el orden lo da una lista aparte si la hay.
+    {
+        const QJsonObject amb = o.value(QLatin1String("ambientes")).toObject();
+        QStringList orden;
+        for (const auto &v : o.value(QLatin1String("ordenAmbientes")).toArray()) orden << v.toString();
+        for (const auto &k : amb.keys()) if (!orden.contains(k)) orden << k;
+        for (const auto &k : orden) {
+            const QJsonArray cs = amb.value(k).toArray();
+            if (cs.size() != 3) continue;
+            QVariantList colores;
+            for (const auto &cv : cs) {
+                const QColor col(cv.toString());
+                colores << (col.isValid() ? col : QColor(Qt::transparent));
+            }
+            m_ambientes << QVariantMap { { QStringLiteral("nombre"), k }, { QStringLiteral("colores"), colores } };
+        }
+    }
+    if (o.value(QLatin1String("liquido")).isBool())
+        m_liquido = o.value(QLatin1String("liquido")).toBool();
+    if (o.value(QLatin1String("ambienteVivo")).isBool())
+        m_ambienteVivo = o.value(QLatin1String("ambienteVivo")).toBool();
     num("radio", m_radio);
     num("margen", m_margen);
     num("hueco", m_hueco);
@@ -86,6 +122,21 @@ void Tema::aplicarDefectos()
     m_ejeY = fabrica.m_ejeY;
     m_ejeZ = fabrica.m_ejeZ;
     m_pieza3d = fabrica.m_pieza3d;
+    m_base = fabrica.m_base;
+    m_vidrio = fabrica.m_vidrio;
+    m_vidrioDenso = fabrica.m_vidrioDenso;
+    m_brillo = fabrica.m_brillo;
+    m_sombra = fabrica.m_sombra;
+    m_ambiente1 = fabrica.m_ambiente1;
+    m_ambiente2 = fabrica.m_ambiente2;
+    m_ambiente3 = fabrica.m_ambiente3;
+    m_aire = fabrica.m_aire;
+    m_radioPanel = fabrica.m_radioPanel;
+    m_grano = fabrica.m_grano;
+    m_letra = fabrica.m_letra;
+    m_ambienteVivo = fabrica.m_ambienteVivo;
+    m_liquido = fabrica.m_liquido;
+    m_ambientes = fabrica.m_ambientes;
     m_radio = fabrica.m_radio;
     m_margen = fabrica.m_margen;
     m_hueco = fabrica.m_hueco;

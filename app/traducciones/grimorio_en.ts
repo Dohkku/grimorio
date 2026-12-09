@@ -284,6 +284,34 @@
         <translation>type</translation>
     </message>
     <message>
+        <source>abrir la barra lateral (Ctrl+B)</source>
+        <translation>open the sidebar (Ctrl+B)</translation>
+    </message>
+    <message>
+        <source>nombre, de la Z a la A</source>
+        <translation>name, Z to A</translation>
+    </message>
+    <message>
+        <source>peso, de menos a más</source>
+        <translation>size, smallest first</translation>
+    </message>
+    <message>
+        <source>estrellas, de menos a más</source>
+        <translation>rating, lowest first</translation>
+    </message>
+    <message>
+        <source>tipo, al revés</source>
+        <translation>type, reversed</translation>
+    </message>
+    <message>
+        <source>medidas</source>
+        <translation>dimensions</translation>
+    </message>
+    <message>
+        <source>medidas, de menos a más</source>
+        <translation>dimensions, smallest first</translation>
+    </message>
+    <message>
         <source>todo</source>
         <translation>all</translation>
     </message>
@@ -673,7 +701,7 @@
     </message>
     <message>
         <source>entra en la pila del original, que no se toca (Intro)</source>
-        <translation>goes into the original&apos;s stack, which is not touched (Enter)</translation>
+        <translation>goes into the original's stack, which is not touched (Enter)</translation>
     </message>
 </context>
 <context>
@@ -1116,6 +1144,34 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>Grimorio %1 is available</translation>
     </message>
     <message>
+        <source>violeta</source>
+        <translation>violet</translation>
+    </message>
+    <message>
+        <source>océano</source>
+        <translation>ocean</translation>
+    </message>
+    <message>
+        <source>bosque</source>
+        <translation>forest</translation>
+    </message>
+    <message>
+        <source>ámbar</source>
+        <translation>amber</translation>
+    </message>
+    <message>
+        <source>rosa</source>
+        <translation>pink</translation>
+    </message>
+    <message>
+        <source>grafito</source>
+        <translation>graphite</translation>
+    </message>
+    <message>
+        <source>sin luz</source>
+        <translation>no light</translation>
+    </message>
+    <message>
         <source>navegador</source>
         <translation>browser</translation>
     </message>
@@ -1172,12 +1228,28 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>theme</translation>
     </message>
     <message>
+        <source>su letra se pone al volver a abrir Grimorio</source>
+        <translation>its typeface is applied when you reopen Grimorio</translation>
+    </message>
+    <message>
+        <source>noche, oscuro y con aire; papel, claro y con las celdas juntas; cristal, paneles de vidrio que flotan sobre una luz que toma el color de lo elegido</source>
+        <translation>night, dark and airy; paper, light with the cells close together; glass, frosted panels floating over a light that takes the color of what you select</translation>
+    </message>
+    <message>
         <source>noche</source>
         <translation>night</translation>
     </message>
     <message>
         <source>papel</source>
         <translation>paper</translation>
+    </message>
+    <message>
+        <source>cristal</source>
+        <translation>glass</translation>
+    </message>
+    <message>
+        <source>cristal claro</source>
+        <translation type="vanished">light glass</translation>
     </message>
     <message>
         <source>idioma</source>
@@ -1224,10 +1296,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>sound in the inspector</translation>
     </message>
     <message>
-        <source>el vídeo que se ve a la derecha, con su sonido o callado</source>
-        <translation>the video shown on the right, with its sound or muted</translation>
-    </message>
-    <message>
         <source>modo seguro</source>
         <translation>safe mode</translation>
     </message>
@@ -1240,12 +1308,16 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>panels</translation>
     </message>
     <message>
-        <source>panel de detalle</source>
-        <translation>inspector</translation>
+        <source>luz de fondo</source>
+        <translation>background light</translation>
     </message>
     <message>
-        <source>también con Ctrl+I</source>
-        <translation>also with Ctrl+I</translation>
+        <source>el color que se ve a través del vidrio; lo elegido lo tiñe igual</source>
+        <translation>the color you see through the glass; what you select still tints it</translation>
+    </message>
+    <message>
+        <source>panel de detalle</source>
+        <translation>inspector</translation>
     </message>
     <message>
         <source>anchos de los paneles</source>
@@ -1333,7 +1405,7 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>novedades: qué trae cada versión</source>
-        <translation>what&apos;s new: what each version brings</translation>
+        <translation>what's new: what each version brings</translation>
     </message>
     <message>
         <source>Qt</source>
@@ -1413,7 +1485,7 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>noche, oscuro y con aire; papel, claro y con las celdas juntas</source>
-        <translation>night: dark and roomy; paper: light, with the cells close together</translation>
+        <translation type="vanished">night: dark and roomy; paper: light, with the cells close together</translation>
     </message>
     <message>
         <source>volver al tamaño normal</source>
@@ -1428,6 +1500,38 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>bigger (Ctrl++)</translation>
     </message>
     <message>
+        <source>visita guiada</source>
+        <translation>guided tour</translation>
+    </message>
+    <message>
+        <source>un repaso corto por las partes de la ventana</source>
+        <translation>a short walk through the parts of the window</translation>
+    </message>
+    <message>
+        <source>ver la visita guiada</source>
+        <translation>take the guided tour</translation>
+    </message>
+    <message>
+        <source>avisar al mandar a la papelera</source>
+        <translation>warn when moving to the trash</translation>
+    </message>
+    <message>
+        <source>explica qué pasa con tus archivos antes de tirar algo</source>
+        <translation>explains what happens to your files before throwing something away</translation>
+    </message>
+    <message>
+        <source>barra lateral</source>
+        <translation>sidebar</translation>
+    </message>
+    <message>
+        <source>también con Ctrl+B, o arrastrando su borde hasta el filo</source>
+        <translation>also with Ctrl+B, or by dragging its edge to the side of the window</translation>
+    </message>
+    <message>
+        <source>también con Ctrl+I, o arrastrando su borde hasta el filo</source>
+        <translation>also with Ctrl+I, or by dragging its edge to the side of the window</translation>
+    </message>
+    <message>
         <source>los has movido tú; esto los deja como vienen en el tema</source>
         <translation>you moved them; this puts them back as the theme has them</translation>
     </message>
@@ -1436,12 +1540,24 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>the ones the theme has; drag their edge to change them</translation>
     </message>
     <message>
+        <source>reproducir solo en el panel de detalle</source>
+        <translation>autoplay in the details panel</translation>
+    </message>
+    <message>
+        <source>el vídeo o el sonido que eliges arranca sin darle al play</source>
+        <translation>the video or sound you select starts without pressing play</translation>
+    </message>
+    <message>
+        <source>lo que suena a la derecha, vídeo o sonido, con su sonido o callado</source>
+        <translation>what plays on the right, video or sound, with its sound or muted</translation>
+    </message>
+    <message>
         <source>privacidad</source>
         <translation>privacy</translation>
     </message>
     <message>
         <source>la extensión todavía no ha hablado con Grimorio</source>
-        <translation>the extension hasn&apos;t talked to Grimorio yet</translation>
+        <translation>the extension hasn't talked to Grimorio yet</translation>
     </message>
     <message>
         <source>hay una versión nueva de la extensión</source>
@@ -1525,7 +1641,7 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>novedades</source>
-        <translation>what&apos;s new</translation>
+        <translation>what's new</translation>
     </message>
     <message>
         <source>qué trae cada versión, de la última a la primera</source>
@@ -1536,11 +1652,11 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <name>PanelNovedades</name>
     <message>
         <source>Novedades de Grimorio</source>
-        <translation>What&apos;s new in Grimorio</translation>
+        <translation>What's new in Grimorio</translation>
     </message>
     <message>
         <source>Qué hay de nuevo en Grimorio %1</source>
-        <translation>What&apos;s new in Grimorio %1</translation>
+        <translation>What's new in Grimorio %1</translation>
     </message>
     <message>
         <source>Se ha actualizado. Esto es lo que cambia:</source>
@@ -1584,6 +1700,10 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>Todo</source>
         <translation>All</translation>
+    </message>
+    <message>
+        <source>desenlazar (sus elementos van a la papelera; los archivos del disco no se tocan)</source>
+        <translation>unreference (its items go to the trash; the files on disk are not touched)</translation>
     </message>
     <message>
         <source>no se encuentra: ¿un disco sin conectar?</source>
@@ -1832,7 +1952,7 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
     <message>
         <source>Con la extensión de Grimorio no hace falta copiar direcciones: clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram, TikTok, X, 4chan y Pinterest un botón encima de cada foto o vídeo que se lleva el original. Funciona en Brave, Chrome, Edge y Vivaldi.</source>
-        <translation>With the Grimorio extension there&apos;s no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X, 4chan and Pinterest a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
+        <translation>With the Grimorio extension there's no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X, 4chan and Pinterest a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
     </message>
     <message>
         <source>no, gracias</source>
@@ -2057,6 +2177,25 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
 </context>
 <context>
+    <name>Tutorial</name>
+    <message>
+        <source>saltar</source>
+        <translation>skip</translation>
+    </message>
+    <message>
+        <source>atrás</source>
+        <translation>back</translation>
+    </message>
+    <message>
+        <source>siguiente</source>
+        <translation>next</translation>
+    </message>
+    <message>
+        <source>empezar</source>
+        <translation>get started</translation>
+    </message>
+</context>
+<context>
     <name>Ventana</name>
     <message>
         <source>%1 · Grimorio</source>
@@ -2255,12 +2394,36 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>Delete %1 forever?</translation>
     </message>
     <message>
-        <source>Se borran los archivos del disco. No se puede deshacer.</source>
-        <translation>The files are deleted from disk. This cannot be undone.</translation>
+        <source>Se borran las copias que guarda Grimorio. Lo enlazado solo sale de la biblioteca: sus archivos del disco siguen donde estaban. No se puede deshacer.</source>
+        <translation>The copies Grimorio keeps are deleted. Referenced items only leave the library: their files on disk stay where they were. This cannot be undone.</translation>
+    </message>
+    <message>
+        <source>Se borran las copias que guarda Grimorio. Lo enlazado solo sale de la biblioteca: sus archivos del disco siguen donde estaban. No se puede deshacer, y también se pierde el resto del historial.</source>
+        <translation>The copies Grimorio keeps are deleted. Referenced items only leave the library: their files on disk stay where they were. This cannot be undone, and the rest of the history is lost too.</translation>
+    </message>
+    <message>
+        <source>Sus elementos van a la papelera y sus carpetas se quitan. Los archivos del disco no se tocan: si la vuelves a enlazar, vuelven.</source>
+        <translation>Its items go to the trash and its folders are removed. The files on disk are not touched: reference the folder again and they come back.</translation>
     </message>
     <message>
         <source>borrar para siempre</source>
         <translation>delete forever</translation>
+    </message>
+    <message>
+        <source>¿Mandar a la papelera?</source>
+        <translation>Move to the trash?</translation>
+    </message>
+    <message>
+        <source>¿Mandar %1 a la papelera?</source>
+        <translation>Move %1 to the trash?</translation>
+    </message>
+    <message>
+        <source>Se pueden sacar de ahí cuando quieras. Tus archivos del disco no se tocan: lo enlazado nunca, y lo que trajiste copiado solo se borra de Grimorio si vacías la papelera.</source>
+        <translation>You can restore them whenever you like. Your files on disk are not touched: referenced items never, and what you copied in is only deleted from Grimorio if you empty the trash.</translation>
+    </message>
+    <message>
+        <source>no volver a mostrar</source>
+        <translation>don't show again</translation>
     </message>
     <message>
         <source>interfaz al %1 %</source>
@@ -2355,8 +2518,76 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>Delete %1 from the trash?</translation>
     </message>
     <message>
-        <source>Se borran los archivos del disco. Esto no se puede deshacer, y también se pierde el resto del historial.</source>
-        <translation>The files are deleted from disk. This cannot be undone, and the rest of the undo history is lost too.</translation>
+        <source>suelta para plegar la barra lateral</source>
+        <translation>release to collapse the sidebar</translation>
+    </message>
+    <message>
+        <source>suelta para plegar el panel de detalle</source>
+        <translation>release to collapse the details panel</translation>
+    </message>
+    <message>
+        <source>Bienvenido a Grimorio</source>
+        <translation>Welcome to Grimorio</translation>
+    </message>
+    <message>
+        <source>Tu biblioteca visual: imágenes, vídeos, sonidos, modelos 3D, PDF y páginas web, todo en tu ordenador. Unos pocos pasos para ubicarte; puedes saltarlo y volver a verlo en Ajustes.</source>
+        <translation>Your visual library: images, videos, sounds, 3D models, PDFs and web pages, all on your computer. A few steps to find your way around; you can skip it and see it again from Settings.</translation>
+    </message>
+    <message>
+        <source>Traer cosas</source>
+        <translation>Bringing things in</translation>
+    </message>
+    <message>
+        <source>Arrastra archivos o carpetas a la ventana, pega con &lt;b&gt;Ctrl+V&lt;/b&gt; (también una dirección web) o usa este botón. Con la extensión del navegador guardas desde la web con un clic.</source>
+        <translation>Drag files or folders onto the window, paste with &lt;b&gt;Ctrl+V&lt;/b&gt; (a web address too) or use this button. With the browser extension you save from the web in one click.</translation>
+    </message>
+    <message>
+        <source>Carpetas</source>
+        <translation>Folders</translation>
+    </message>
+    <message>
+        <source>Arrastra elementos encima de una carpeta para guardarlos ahí. Las carpetas dinámicas se llenan solas con lo que cumpla un filtro, y puedes enlazar una carpeta del disco sin copiar nada.</source>
+        <translation>Drag items onto a folder to keep them there. Smart folders fill themselves with whatever matches a filter, and you can reference a folder on disk without copying anything.</translation>
+    </message>
+    <message>
+        <source>Buscar y filtrar</source>
+        <translation>Search and filter</translation>
+    </message>
+    <message>
+        <source>Escribe un nombre, &lt;b&gt;#etiqueta&lt;/b&gt;, &lt;b&gt;tipo:video&lt;/b&gt; u &lt;b&gt;orden:recientes&lt;/b&gt;. Los botones de al lado cambian la vista (mosaico, cuadrícula o lista) y abren los filtros.</source>
+        <translation>Type a name, &lt;b&gt;#tag&lt;/b&gt;, &lt;b&gt;type:video&lt;/b&gt; or &lt;b&gt;sort:newest&lt;/b&gt;. The buttons next to it switch the view (mosaic, grid or list) and open the filters.</translation>
+    </message>
+    <message>
+        <source>La galería</source>
+        <translation>The grid</translation>
+    </message>
+    <message>
+        <source>Clic elige; &lt;b&gt;Ctrl+clic&lt;/b&gt; suma; &lt;b&gt;Mayús+clic&lt;/b&gt; elige un tramo. Doble clic o &lt;b&gt;espacio&lt;/b&gt; para verlo en grande. &lt;b&gt;Ctrl+rueda&lt;/b&gt; cambia el tamaño, y en la lista se ordena pinchando las columnas.</source>
+        <translation>Click selects; &lt;b&gt;Ctrl+click&lt;/b&gt; adds; &lt;b&gt;Shift+click&lt;/b&gt; selects a range. Double click or &lt;b&gt;space&lt;/b&gt; to view it large. &lt;b&gt;Ctrl+wheel&lt;/b&gt; changes the size, and in the list you sort by clicking the columns.</translation>
+    </message>
+    <message>
+        <source>El panel de detalle</source>
+        <translation>The details panel</translation>
+    </message>
+    <message>
+        <source>Lo elegido: etiquetas, estrellas, notas y de dónde vino. Se pliega con &lt;b&gt;Ctrl+I&lt;/b&gt; o arrastrando su borde hasta el filo; la barra de la izquierda igual, con &lt;b&gt;Ctrl+B&lt;/b&gt;.</source>
+        <translation>What you selected: tags, rating, notes and where it came from. Collapse it with &lt;b&gt;Ctrl+I&lt;/b&gt; or by dragging its edge to the side; the left sidebar too, with &lt;b&gt;Ctrl+B&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <source>Ajustes</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Tema, idioma, tamaño, la extensión del navegador y más. Desde aquí puedes volver a ver esta visita cuando quieras.</source>
+        <translation>Theme, language, size, the browser extension and more. From here you can take this tour again whenever you like.</translation>
+    </message>
+    <message>
+        <source>¿Desenlazar «%1»?</source>
+        <translation>Unreference «%1»?</translation>
+    </message>
+    <message>
+        <source>desenlazar</source>
+        <translation>unreference</translation>
     </message>
     <message>
         <source>sacando el fotograma…</source>
@@ -2589,6 +2820,14 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>cargando el modelo…</source>
         <translation>loading the model…</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>abrir con Blender</source>
+        <translation>open in Blender</translation>
     </message>
 </context>
 <context>

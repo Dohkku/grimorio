@@ -56,6 +56,7 @@ const INDICES_SECUNDARIOS: &[(&str, &str)] = &[
     ("idx_items_kind", "CREATE INDEX IF NOT EXISTS idx_items_kind ON items(kind) WHERE trashed = 0"),
     ("idx_items_adult", "CREATE INDEX IF NOT EXISTS idx_items_adult ON items(adult) WHERE trashed = 0"),
     ("idx_items_pila", "CREATE INDEX IF NOT EXISTS idx_items_pila ON items(pila) WHERE pila IS NOT NULL"),
+    ("idx_items_llegada", "CREATE INDEX IF NOT EXISTS idx_items_llegada ON items(imported_at) WHERE trashed = 0"),
     ("idx_if_folder", "CREATE INDEX IF NOT EXISTS idx_if_folder ON item_folders(folder_id, item_id)"),
     ("idx_it_tag", "CREATE INDEX IF NOT EXISTS idx_it_tag ON item_tags(tag_id, item_id)"),
 ];
@@ -319,6 +320,12 @@ impl Index {
             self.conn
                 .execute_batch("ALTER TABLE items ADD COLUMN rotation INTEGER NOT NULL DEFAULT 0;")?;
         }
+
+        // Ordenar por llegada lee `imported_at` (antes, el id). Sin cambiar
+        // columnas: solo el índice, que no estorba si ya está.
+        self.conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_items_llegada ON items(imported_at) WHERE trashed = 0;",
+        )?;
 
         self.conn
             .pragma_update(None, "user_version", USER_VERSION)?;
@@ -1681,15 +1688,24 @@ fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql
     sql.push_str(" WHERE ");
     sql.push_str(&wheres.join(" AND "));
 
-    // Orden por defecto: el id ULID ya es cronológico, así no ordenamos nada.
+    // Por la fecha de llegada que se enseña, y el id solo para desempatar.
+    // Antes era solo el id (un ULID, cronológico al crearse), pero no siempre
+    // coincide con `imported_at`: lo que se trae de otra biblioteca conserva su
+    // fecha y estrena id. En la vista en lista, con la columna «llegó» a la
+    // vista, el orden parecía no hacer nada (6 nov entre 7 dic y 29 nov).
     let order = match q.sort {
-        SortBy::ImportedDesc => "i.id DESC",
-        SortBy::ImportedAsc => "i.id ASC",
+        SortBy::ImportedDesc => "i.imported_at DESC, i.id DESC",
+        SortBy::ImportedAsc => "i.imported_at ASC, i.id ASC",
         SortBy::NameAsc => "i.name COLLATE NOCASE ASC",
         SortBy::NameDesc => "i.name COLLATE NOCASE DESC",
         SortBy::SizeDesc => "i.size DESC",
         SortBy::SizeAsc => "i.size ASC",
         SortBy::StarsDesc => "i.stars DESC, i.id DESC",
+        SortBy::StarsAsc => "i.stars ASC, i.id DESC",
+        SortBy::ExtAsc => "i.ext ASC, i.name COLLATE NOCASE ASC",
+        SortBy::ExtDesc => "i.ext DESC, i.name COLLATE NOCASE ASC",
+        SortBy::PixelsDesc => "(i.width * i.height) DESC, i.id DESC",
+        SortBy::PixelsAsc => "(i.width * i.height) ASC, i.id DESC",
         SortBy::Random => "",
         // Sin posición puesta, la que le toca por fecha: así pasar a «a mano»
         // no mueve nada, y solo se mueve lo que se arrastra.

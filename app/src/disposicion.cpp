@@ -269,6 +269,20 @@ void Disposicion::setAltoLista(qreal v)
     recalcular();
 }
 
+void Disposicion::setArriba(qreal v)
+{
+    if (qFuzzyCompare(m_arriba, v)) return;
+    m_arriba = v;
+    recalcular();
+}
+
+void Disposicion::setAbajo(qreal v)
+{
+    if (qFuzzyCompare(m_abajo, v)) return;
+    m_abajo = v;
+    recalcular();
+}
+
 void Disposicion::recalcular()
 {
     // En lista las filas van pegadas —la raya de debajo las separa— y no hay
@@ -277,7 +291,7 @@ void Disposicion::recalcular()
     m_filas.calcular(lista ? Filas::Lista
                            : (m_modo == Cuadricula ? Filas::Cuadricula : Filas::Justificado),
                      m_modelo->total(), m_ancho, lista ? m_altoLista : m_objetivo, m_margen,
-                     lista ? 0 : m_hueco, proporcion(), lista ? 0 : m_pie);
+                     lista ? 0 : m_hueco, proporcion(), lista ? 0 : m_pie, m_arriba, m_abajo);
 
     // Repartir de nuevo sobre la ventana que ya se estaba mirando, en vez de
     // vaciar las ranuras y esperar a que la vista pida.

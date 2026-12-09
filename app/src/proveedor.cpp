@@ -42,6 +42,110 @@ QImage mascaraEsquinas(qreal radio, const QColor &fondo)
     return img;
 }
 
+/// Un cuadrado de ruido para poner encima de la luz de ambiente.
+///
+/// Los degradados oscuros y anchos se ven a escalones en una pantalla de ocho
+/// bits por canal: entre un gris y el siguiente caben cuarenta píxeles. Un
+/// grano finísimo encima los deshace, y de paso da esa textura de papel de
+/// cristal esmerilado. Blanco y negro mezclados, con alfa, para que valga en
+/// un tema oscuro y en uno claro; la opacidad la pone el tema (`grano`).
+QImage cuadroDeGrano()
+{
+    constexpr int lado = 160;
+    QImage img(lado, lado, QImage::Format_ARGB32_Premultiplied);
+    quint32 semilla = 0x9e3779b9u;
+    for (int y = 0; y < lado; ++y) {
+        auto *fila = reinterpret_cast<QRgb *>(img.scanLine(y));
+        for (int x = 0; x < lado; ++x) {
+            // xorshift: siempre el mismo grano, sin depender de rand().
+            semilla ^= semilla << 13;
+            semilla ^= semilla >> 17;
+            semilla ^= semilla << 5;
+            const int a = int(semilla & 0xff);
+            const int v = (semilla >> 8) & 1 ? 255 : 0;
+            fila[x] = qPremultiply(qRgba(v, v, v, a));
+        }
+    }
+    return img;
+}
+
+/// Una mancha de luz redonda de un color, para la luz de ambiente.
+///
+/// Pequeña a propósito: es un degradado sin detalle y se estira a lo que haga
+/// falta sin que se note. Los pasos van hacia el **mismo color** sin alfa y no
+/// hacia transparente a secas, que es negro sin alfa: en un tema claro el
+/// borde de la mancha salía gris sucio.
+QImage manchaDeLuz(const QColor &color)
+{
+    constexpr int lado = 256;
+    QImage img(lado, lado, QImage::Format_ARGB32_Premultiplied);
+    img.fill(Qt::transparent);
+    QPainter p(&img);
+    QRadialGradient g(QPointF(lado / 2.0, lado / 2.0), lado / 2.0);
+    // Una caída parecida a la de una gaussiana, en vez de la recta de dos
+    // paradas, que deja un cono con el borde marcado.
+    static constexpr qreal pasos[][2] = { { 0.0, 1.0 }, { 0.2, 0.86 }, { 0.4, 0.58 },
+                                          { 0.6, 0.3 }, { 0.8, 0.1 }, { 1.0, 0.0 } };
+    for (const auto &[t, a] : pasos) {
+        QColor c = color;
+        c.setAlphaF(color.alphaF() * a);
+        g.setColorAt(t, c);
+    }
+    p.fillRect(img.rect(), g);
+    return img;
+}
+
+/// La sombra de algo redondeado que flota, en nueve trozos.
+///
+/// Sin `QtQuick.Effects` (el Qt 6.4 de Ubuntu no lo trae) no hay sombras de
+/// verdad en la escena, así que se pinta una vez aquí: un rectángulo redondo
+/// difuminado con tres pasadas de caja, que es casi una gaussiana. La deja
+/// estirada un `BorderImage` del tamaño que haga falta, y una sola textura vale
+/// para todos los paneles del mismo radio.
+QImage sombraRedonda(qreal radio, qreal difuminado, const QColor &color)
+{
+    const int r = qMax(1, qRound(radio));
+    const int d = qBound(1, qRound(difuminado), 64);
+    const int lado = 2 * (r + 2 * d) + 2;
+    QImage alfa(lado, lado, QImage::Format_Alpha8);
+    alfa.fill(0);
+    {
+        QPainter p(&alfa);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        QPainterPath camino;
+        camino.addRoundedRect(QRectF(2 * d, 2 * d, lado - 4 * d, lado - 4 * d), r, r);
+        p.fillPath(camino, Qt::black);
+    }
+    // Tres pasadas de caja en cada sentido.
+    const int caja = qMax(1, d / 2);
+    QVector<int> tmp(lado);
+    for (int pasada = 0; pasada < 3; ++pasada) {
+        for (int eje = 0; eje < 2; ++eje) {
+            for (int i = 0; i < lado; ++i) {
+                const auto at = [&](int j) -> uchar & {
+                    return eje == 0 ? alfa.scanLine(i)[j] : alfa.scanLine(j)[i];
+                };
+                int suma = 0;
+                for (int j = -caja; j <= caja; ++j) suma += at(qBound(0, j, lado - 1));
+                for (int j = 0; j < lado; ++j) {
+                    tmp[j] = suma / (2 * caja + 1);
+                    suma += at(qMin(lado - 1, j + caja + 1)) - at(qMax(0, j - caja));
+                }
+                for (int j = 0; j < lado; ++j) at(j) = uchar(tmp[j]);
+            }
+        }
+    }
+    QImage img(lado, lado, QImage::Format_ARGB32_Premultiplied);
+    for (int y = 0; y < lado; ++y) {
+        const uchar *a = alfa.constScanLine(y);
+        auto *fila = reinterpret_cast<QRgb *>(img.scanLine(y));
+        for (int x = 0; x < lado; ++x)
+            fila[x] = qPremultiply(qRgba(color.red(), color.green(), color.blue(),
+                                         a[x] * color.alpha() / 255));
+    }
+    return img;
+}
+
 /// Decodifica ya al tamaño pedido, en vez de entera y encogida después.
 ///
 /// `QImageReader::setScaledSize` llega hasta el decodificador de JPEG, que sabe
@@ -301,6 +405,25 @@ QQuickImageResponse *Proveedor::requestImageResponse(const QString &id, const QS
         const qreal radio = partes.value(1).toDouble();
         const QColor fondo(QLatin1Char('#') + partes.value(2));
         resp->terminar(mascaraEsquinas(radio, fondo.isValid() ? fondo : QColor(Qt::black)));
+        return resp;
+    }
+
+    if (id.startsWith(QLatin1String("luz/"))) {
+        const QColor color(QLatin1Char('#') + id.mid(4));
+        resp->terminar(manchaDeLuz(color.isValid() ? color : QColor(Qt::transparent)));
+        return resp;
+    }
+    if (id == QLatin1String("grano")) {
+        resp->terminar(cuadroDeGrano());
+        return resp;
+    }
+    if (id.startsWith(QLatin1String("sombra/"))) {
+        // `sombra/<radio>/<difuminado>/<argb sin #>`. Síncrona como las
+        // esquinas: es pequeña y sin ella el panel sale un instante sin sombra.
+        const QStringList partes = id.split(QLatin1Char('/'));
+        const QColor color(QLatin1Char('#') + partes.value(3));
+        resp->terminar(sombraRedonda(partes.value(1).toDouble(), partes.value(2).toDouble(),
+                                     color.isValid() ? color : QColor(Qt::transparent)));
         return resp;
     }
 

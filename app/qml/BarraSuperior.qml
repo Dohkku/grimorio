@@ -24,12 +24,16 @@ Rectangle {
     readonly property real altoFiltros: Math.round(tema.fuente * 2.9)
     height: altoArriba + (ventana.verFiltros ? altoFiltros : 0)
     Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-    color: tema.fondo
+    // Encima del lienzo, que ya es del color del fondo y redondea las esquinas.
+    color: "transparent"
     clip: true
 
     /// El buscador, para colgar de él el ayudante.
     readonly property Item cajaBusqueda: caja
     readonly property TextInput campoBusqueda: campo
+    /// Para que el tutorial pueda señalarlos.
+    readonly property Item botonTraer: botonImportar
+    readonly property Item filaVistas: vistas
 
     /// Cuántos filtros de la fila hay puestos, para decirlo en su botón.
     readonly property int filtrosPuestos: {
@@ -52,6 +56,7 @@ Rectangle {
         anchors.topMargin: barra.altoArriba - 1
         height: 1
         color: tema.borde
+        visible: !tema.liquido
     }
 
     // ------------------------------------------------------ qué se mira
@@ -64,11 +69,21 @@ Rectangle {
         // de empujar al buscador.
         readonly property real cabe: Math.max(tema.fuente * 4, derecha.x - x - tema.hueco * 2)
 
+        // Con la barra lateral plegada, su botón para sacarla, donde estaba.
+        BotonIcono {
+            id: sacarLateral
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !ajustes.verLateral
+            icono: "lateral"
+            pista: qsTr("abrir la barra lateral (Ctrl+B)")
+            onPulsado: ajustes.verLateral = true
+        }
         Text {
             id: rotulo
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, titulo.cabe - cuenta.implicitWidth - titulo.spacing
-                            - (guardarFiltro.visible ? guardarFiltro.width + titulo.spacing : 0))
+                            - (guardarFiltro.visible ? guardarFiltro.width + titulo.spacing : 0)
+                            - (sacarLateral.visible ? sacarLateral.width + titulo.spacing : 0))
             elide: Text.ElideRight
             text: ventana.tituloVista
             color: tema.texto
@@ -124,6 +139,21 @@ Rectangle {
             border.color: campo.activeFocus ? tema.seleccion : (sobreCaja.containsMouse ? tema.textoTenue : tema.borde)
             border.width: 1
             Behavior on border.color { ColorAnimation { duration: 90 } }
+
+            // El anillo de foco: un halo del color de selección que se abre
+            // alrededor al entrar a escribir y se recoge al salir.
+            Rectangle {
+                readonly property real halo: Math.max(2, Math.round(tema.fuente * 0.25))
+                anchors.fill: parent
+                anchors.margins: campo.activeFocus ? -halo : 0
+                radius: parent.radius + (campo.activeFocus ? halo : 0)
+                color: "transparent"
+                border.color: tema.seleccion
+                border.width: halo
+                opacity: campo.activeFocus ? 0.35 : 0
+                Behavior on anchors.margins { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 180 } }
+            }
 
             MouseArea {
                 id: sobreCaja
@@ -253,10 +283,101 @@ Rectangle {
             border.color: tema.borde
             border.width: 1
 
+            // La marca de la vista puesta, una sola que se desliza de un botón
+            // a otro: se ve el cambio, no solo el resultado.
+            Rectangle {
+                id: marcaVista
+                readonly property Item puesto: {
+                    for (let i = 0; i < botonesVista.count; i++) {
+                        const b = botonesVista.itemAt(i)
+                        if (b && b.activo) return b
+                    }
+                    return null
+                }
+                visible: puesto !== null && !tema.liquido
+                x: puesto ? filaVistas.x + puesto.x : 0
+                y: filaVistas.y
+                width: puesto ? puesto.width : 0
+                height: filaVistas.height
+                radius: tema.radio - 1
+                color: "transparent"
+                border.color: tema.seleccion
+                Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    radius: parent.radius - 1
+                    color: tema.seleccion
+                    opacity: 0.18
+                }
+            }
+
+            // Con vidrio líquido, la marca es una gota de vidrio: la cabeza
+            // salta al botón nuevo deprisa y la cola la sigue con retraso, y
+            // las dos van fundidas, así que por el camino se estira como gel
+            // y al llegar se recoge con un rebote.
+            Item {
+                id: gotaVista
+                visible: tema.liquido && marcaVista.puesto !== null
+                anchors.fill: filaVistas
+                readonly property real destino: marcaVista.puesto ? marcaVista.puesto.x : 0
+                readonly property real ancho: marcaVista.puesto ? marcaVista.puesto.width : 0
+                property real cabeza: destino
+                property real cola: destino
+                Behavior on cabeza { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on cola { NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+                // Mientras viaja se aplasta un poco: la gota se estira a lo
+                // largo y adelgaza a lo ancho.
+                readonly property real estiron: Math.min(1, Math.abs(cabeza - cola) / Math.max(1, ancho))
+                // Al pasar por encima de otra vista, la gota se asoma hacia
+                // ella: le sale un bulto fundido que se estira en esa
+                // dirección, sin llegar. Dice «aquí también se puede» sin
+                // pintar una segunda pastilla.
+                readonly property Item rozado: {
+                    for (let i = 0; i < botonesVista.count; i++) {
+                        const b = botonesVista.itemAt(i)
+                        if (b && b.encima && !b.activo) return b
+                    }
+                    return null
+                }
+                property real asomo: rozado ? rozado.x : destino
+                Behavior on asomo { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+                readonly property bool viajando: Math.abs(cabeza - cola) > 0.5
+                Vidrio {
+                    anchors.fill: parent
+                    anchors.margins: -2
+                    fuente: ventana.escenaCristal
+                    compartida: ventana.capturaEscena
+                    radio: height / 2
+                    bisel: height * 0.45
+                    refraccion: tema.fuente * 0.8
+                    dispersion: 0.25
+                    escarcha: 0
+                    // Un velo claro: sin él, sobre el lienzo oscuro la gota
+                    // era un agujero negro con borde.
+                    tinte: tema.brillo
+                    saturacion: 1.8
+                    brillo: 0.9
+                    readonly property real alto: height - 4 - gotaVista.estiron * height * 0.18
+                    caja: Qt.rect(gotaVista.cabeza + 2, (height - alto) / 2, gotaVista.ancho, alto)
+                    // De viaje, la cola; quieta, el bulto que se asoma: un
+                    // tercio del camino hacia la rozada y más pequeño.
+                    readonly property real anchoAsomo: gotaVista.ancho * 0.62
+                    readonly property real xAsomo: gotaVista.destino + (gotaVista.asomo - gotaVista.destino) * 0.42
+                                                   + (gotaVista.ancho - anchoAsomo) / 2
+                    gota: gotaVista.viajando
+                          ? Qt.rect(gotaVista.cola + 2, (height - alto) / 2, gotaVista.ancho, alto)
+                          : Qt.rect(xAsomo + 2, (height - alto * 0.62) / 2, anchoAsomo, alto * 0.62)
+                    radioGota: alto / 2
+                    blanduraGota: gotaVista.ancho * 0.6
+                }
+            }
+
             Row {
                 id: filaVistas
                 anchors.centerIn: parent
                 Repeater {
+                    id: botonesVista
                     model: [
                         { modo: 1, icono: "justificado", pista: qsTr("justificado (Ctrl+L)") },
                         { modo: 0, icono: "cuadricula", pista: qsTr("cuadrícula (Ctrl+L)") },
@@ -269,6 +390,7 @@ Rectangle {
                         icono: modelData.icono
                         pista: modelData.pista
                         activo: disposicion.modo === modelData.modo
+                        soloTinta: true
                         onPulsado: disposicion.modo = modelData.modo
                     }
                 }
@@ -289,6 +411,15 @@ Rectangle {
                 { texto: qsTr("estrellas"), valor: "estrellas" },
                 { texto: qsTr("azar"), valor: "azar" }
             ]
+            otrosNombres: ({
+                "nombre-desc": qsTr("nombre, de la Z a la A"),
+                "peso-asc": qsTr("peso, de menos a más"),
+                "estrellas-asc": qsTr("estrellas, de menos a más"),
+                "tipo": qsTr("tipo"),
+                "tipo-desc": qsTr("tipo, al revés"),
+                "medidas": qsTr("medidas"),
+                "medidas-asc": qsTr("medidas, de menos a más")
+            })
         }
 
         Boton {

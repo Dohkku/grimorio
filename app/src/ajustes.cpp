@@ -8,6 +8,7 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     m_anchoInspector = m_disco.value(QStringLiteral("paneles/inspector"), 0.0).toReal();
     m_videoAlPasar = m_disco.value(QStringLiteral("video/alPasar"), true).toBool();
     m_sonidoPanel = m_disco.value(QStringLiteral("video/sonidoPanel"), false).toBool();
+    m_arrancarPanel = m_disco.value(QStringLiteral("video/arrancarPanel"), true).toBool();
     m_volumen = qBound(0.0, m_disco.value(QStringLiteral("video/volumen"), 1.0).toReal(), 1.0);
     m_guardarVolumen.setSingleShot(true);
     m_guardarVolumen.setInterval(400);
@@ -15,9 +16,13 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     m_modoSeguro = m_disco.value(QStringLiteral("seguro/puesto"), true).toBool();
     m_verNombres = m_disco.value(QStringLiteral("malla/nombres"), false).toBool();
     m_verInspector = m_disco.value(QStringLiteral("paneles/verInspector"), true).toBool();
+    m_verLateral = m_disco.value(QStringLiteral("paneles/verLateral"), true).toBool();
+    m_tutorialVisto = m_disco.value(QStringLiteral("tutorial/visto"), false).toBool();
+    m_avisoPapelera = m_disco.value(QStringLiteral("avisos/papelera"), true).toBool();
     m_vista = m_disco.value(QStringLiteral("malla/vista"), -1).toInt();
     m_escala = qBound(0.7, m_disco.value(QStringLiteral("interfaz/escala"), 1.0).toReal(), 1.6);
     m_tema = m_disco.value(QStringLiteral("interfaz/tema"), QStringLiteral("oscuro")).toString();
+    m_ambiente = m_disco.value(QStringLiteral("interfaz/ambiente")).toString();
     m_buscarVersiones = m_disco.value(QStringLiteral("novedades/buscar"), true).toBool();
     m_borrarPila = m_disco.value(QStringLiteral("pilas/borrar"), QString()).toString();
     m_pasoIman = qBound(0.05, m_disco.value(QStringLiteral("editor/pasoIman"), 0.5).toReal(), 60.0);
@@ -92,6 +97,13 @@ void Ajustes::setSonidoPanel(bool v)
     guardar("video/sonidoPanel", v);
 }
 
+void Ajustes::setArrancarPanel(bool v)
+{
+    if (m_arrancarPanel == v) return;
+    m_arrancarPanel = v;
+    guardar("video/arrancarPanel", v);
+}
+
 void Ajustes::setVolumen(qreal v)
 {
     v = qBound(0.0, v, 1.0);
@@ -122,6 +134,27 @@ void Ajustes::setVerInspector(bool v)
     guardar("paneles/verInspector", v);
 }
 
+void Ajustes::setAvisoPapelera(bool v)
+{
+    if (m_avisoPapelera == v) return;
+    m_avisoPapelera = v;
+    guardar("avisos/papelera", v);
+}
+
+void Ajustes::setTutorialVisto(bool v)
+{
+    if (m_tutorialVisto == v) return;
+    m_tutorialVisto = v;
+    guardar("tutorial/visto", v);
+}
+
+void Ajustes::setVerLateral(bool v)
+{
+    if (m_verLateral == v) return;
+    m_verLateral = v;
+    guardar("paneles/verLateral", v);
+}
+
 void Ajustes::setVista(int v)
 {
     if (m_vista == v) return;
@@ -143,6 +176,13 @@ void Ajustes::setTema(const QString &v)
     if (m_tema == v) return;
     m_tema = v;
     guardar("interfaz/tema", v);
+}
+
+void Ajustes::setAmbiente(const QString &v)
+{
+    if (m_ambiente == v) return;
+    m_ambiente = v;
+    guardar("interfaz/ambiente", v);
 }
 
 void Ajustes::setBuscarVersiones(bool v)

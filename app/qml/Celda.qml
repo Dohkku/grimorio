@@ -102,8 +102,18 @@ Item {
 
     Item {
         anchors.fill: parent
-        scale: raton.containsMouse && !celda.enLista ? 1 + tema.realcePx / Math.max(1, width) : 1
-        Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+        // Se hunde un poco al apretar y vuelve con un rebote corto al soltar:
+        // el clic se nota en la propia celda antes de que el panel responda.
+        scale: celda.enLista ? 1
+               : raton.pressed && !raton.drag.active ? 1 - 4 * tema.realcePx / Math.max(1, width)
+               : raton.containsMouse ? 1 + tema.realcePx / Math.max(1, width) : 1
+        Behavior on scale {
+            NumberAnimation {
+                duration: raton.pressed ? 70 : 220
+                easing.type: raton.pressed ? Easing.OutQuad : Easing.OutBack
+                easing.overshoot: 2.2
+            }
+        }
 
         // Lo que se dibuja: la celda entera, o en lista la miniatura de la
         // izquierda. Lo de encima —el ratón, el bulto— sigue siendo la celda
@@ -211,7 +221,10 @@ Item {
                 sourceComponent: Rectangle {
                     radius: tema.radio
                     color: tema.seleccion
-                    opacity: tema.realce
+                    opacity: 0
+                    // Entra fundiéndose: de golpe, al pasar el ratón deprisa por
+                    // la malla, las celdas parpadeaban.
+                    OpacityAnimator on opacity { from: 0; to: tema.realce; duration: 110 }
                 }
             }
 
@@ -219,10 +232,19 @@ Item {
                 anchors.fill: parent
                 active: celda.elegido && !celda.enLista
                 sourceComponent: Rectangle {
+                    id: anillo
                     radius: tema.radio
                     color: "transparent"
                     border.color: tema.seleccion
                     border.width: 2
+                    // El anillo se cierra sobre la celda: llega un poco más
+                    // grande y transparente y se ajusta. Se ve qué se acaba de
+                    // elegir sin tener que buscarlo.
+                    ParallelAnimation {
+                        running: true
+                        OpacityAnimator { target: anillo; from: 0; to: 1; duration: 140 }
+                        ScaleAnimator { target: anillo; from: 1.06; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
+                    }
                 }
             }
 
@@ -288,7 +310,7 @@ Item {
                             // foto, así que la cadena se construye una vez de cada
                             // veinte celdas en vez de en todas.
                             text: Textos.insignia(celda.familia,
-                                                  modelo.extDe(celda.celdaIndice),
+                                                  celda.idItem.length >= 0 ? modelo.extDe(celda.celdaIndice) : "",
                                                   celda.duracion)
                             color: tema.texto
                             font.pixelSize: tema.fuente * 0.8
@@ -392,8 +414,13 @@ Item {
         }
 
         // Los datos de la fila, en las mismas columnas que la cabecera.
+        //
+        // Solo en las ranuras que se ven. Hay 384 ranuras siempre creadas y
+        // la mayoría están vacías; con `enLista` a secas, pasar a la lista
+        // montaba las columnas de las 384 —miles de textos— y se quedaba
+        // clavada más de un segundo.
         Loader {
-            active: celda.enLista
+            active: celda.enLista && celda.celdaActiva
             x: dibujo.x + dibujo.width + Math.round(tema.hueco * 1.2)
             width: parent.width - x
             height: parent.height
@@ -429,6 +456,13 @@ Item {
                                 elide: Text.ElideRight
                                 visible: columna.modelData.clave !== "estrellas"
                                 text: {
+                                    // Leer el id ata el texto al elemento y no
+                                    // solo al índice: al reordenar, la fila
+                                    // conserva su índice y cambia de elemento,
+                                    // y sin esto el nombre y la miniatura se
+                                    // movían pero tipo, medidas, peso y fecha
+                                    // se quedaban los del de antes.
+                                    if (celda.idItem.length === 0) return ""
                                     const i = celda.celdaIndice
                                     switch (columna.modelData.clave) {
                                     case "tipo": return modelo.extDe(i).toUpperCase()

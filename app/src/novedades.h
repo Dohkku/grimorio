@@ -67,6 +67,9 @@ class Novedades : public QObject {
     /// Hay novedades de esta versión (o de otras desde la última vista) que
     /// todavía no se han enseñado.
     Q_PROPERTY(bool cambiosPendientes READ cambiosPendientes NOTIFY cambio)
+    /// Si es la primera vez que se abre Grimorio en este ordenador (ni
+    /// versiones vistas ni bibliotecas de antes): sale la visita guiada.
+    Q_PROPERTY(bool primeraVez READ primeraVez NOTIFY cambio)
 
 public:
     /// `activa` en falso para las pasadas automáticas (--bench, --captura,
@@ -84,6 +87,7 @@ public:
     qreal progreso() const { return m_progreso; }
     QString error() const { return m_error; }
     bool cambiosPendientes() const;
+    bool primeraVez() const { return m_primeraVez; }
 
     /// Decide qué novedades quedan por enseñar. `yaSeUsaba`: había ajustes de
     /// antes de este arranque, o sea que esto es una actualización y no la
@@ -157,6 +161,7 @@ private:
     QString m_archivoCambios = QStringLiteral(":/NOVEDADES.md");
     QString m_error;
     QString m_vistos; // la última versión cuyas novedades se enseñaron
+    bool m_primeraVez = false;
     bool m_mostrarCambios = false;
     bool m_completando = false;
 };

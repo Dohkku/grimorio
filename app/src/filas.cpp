@@ -4,7 +4,7 @@
 #include <cmath>
 
 void Filas::calcular(Modo modo, int total, qreal ancho, qreal objetivo, qreal margen, qreal hueco,
-                     const Proporcion &proporcion, qreal pie)
+                     const Proporcion &proporcion, qreal pie, qreal arriba, qreal abajo)
 {
     m_modo = modo;
     m_margen = margen;
@@ -14,7 +14,7 @@ void Filas::calcular(Modo modo, int total, qreal ancho, qreal objetivo, qreal ma
 
     const qreal util = qMax(50.0, ancho - margen * 2);
     m_util = util;
-    qreal y = margen;
+    qreal y = margen + arriba;
 
     if (modo == Lista) {
         m_columnas = 1;
@@ -60,7 +60,7 @@ void Filas::calcular(Modo modo, int total, qreal ancho, qreal objetivo, qreal ma
         }
     }
 
-    m_alturaTotal = qMax(0.0, y - hueco + margen);
+    m_alturaTotal = qMax(0.0, y - hueco + margen + abajo);
 }
 
 int Filas::filaEn(qreal y) const

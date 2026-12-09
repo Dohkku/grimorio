@@ -92,13 +92,23 @@ Item {
 
     Rectangle {
         id: tarjeta
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 2
+            entrada: true
+            desde: Item.Center
+        }
         anchors.centerIn: parent
         width: Math.min(640, gestor.width * 0.85)
         height: gestor.height * 0.8
-        radius: tema.radio
-        color: tema.panel
+        radius: Math.max(tema.radio, tema.radioPanel)
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
 
         MouseArea { anchors.fill: parent }
 

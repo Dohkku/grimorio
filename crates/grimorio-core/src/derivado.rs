@@ -725,6 +725,16 @@ if ext == 'fbx':
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=src)
 escena = bpy.context.scene
+# Un montaje de vídeo: el .blend del editor de vídeo no tiene nada en 3D. Se
+# avisa con su propia marca para que el visor lo diga así y no como un error.
+SUPERFICIES = {'MESH', 'CURVE', 'SURFACE', 'META', 'FONT'}
+if not any(o.type in SUPERFICIES for o in escena.objects):
+    se = escena.sequence_editor
+    tiras = len(se.strips_all if hasattr(se, 'strips_all') else se.sequences_all) if se else 0
+    if tiras:
+        with open(out, 'wb') as f:
+            f.write(b'GRIMVSE0' + struct.pack('<II', tiras, 0))
+        sys.exit(0)
 dg = bpy.context.evaluated_depsgraph_get()
 mm = 1000.0 * (escena.unit_settings.scale_length or 1.0)
 

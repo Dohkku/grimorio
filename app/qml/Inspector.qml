@@ -18,7 +18,8 @@ import "textos.js" as Textos
 
 Rectangle {
     id: inspector
-    color: tema.panel
+    // El relleno lo pone el cristal de debajo (Ventana.qml).
+    color: "transparent"
     clip: true
 
     readonly property int cuantos: modelo.elegidos
@@ -77,6 +78,13 @@ Rectangle {
         id: reposo
         interval: 220
         onTriggered: {
+            // Con un arrastre en marcha, todavía no. Apretar sobre un vídeo
+            // lo elige, y a los 220 ms se montaba su tubería en mitad del
+            // arrastre: el bulto se quedaba clavado justo al empezar a moverse.
+            if (ventana.arrastreIds.length > 0 || ventana.arrastreCarpeta.length > 0) {
+                reposo.restart()
+                return
+            }
             inspector.idDiferido = inspector.idFoco
             inspector.urlDiferida = inspector.urlFoco
         }
@@ -85,6 +93,13 @@ Rectangle {
     onUrlFocoChanged: {
         if (String(urlFoco).length === 0) {
             reposo.stop()
+            // Con varios elegidos el panel no enseña reproductor, pero no se
+            // vacía: se queda en pausa (`enPantalla` cae solo). Vaciar suelta
+            // la tubería, y eso es lo caro de verdad (ver Reproductor.qml,
+            // `onFuenteChanged`): Mayús+clic desde un vídeo congelaba la
+            // ventana cada vez. Si se vuelve a uno solo, el que llegue la
+            // cambia, y si es el mismo sigue donde estaba.
+            if (cuantos > 1) return
             urlDiferida = ""
             idDiferido = ""
         } else {
@@ -214,6 +229,7 @@ Rectangle {
         width: 1
         color: tema.borde
         z: 2
+        visible: tema.aire === 0
     }
 
     // Nada elegido: el panel lo dice y explica cómo elegir varios, que es lo
@@ -240,15 +256,23 @@ Rectangle {
         Column {
             id: columna
             width: parent.width
+            topPadding: tema.aire
 
             // ---------------------------------------------------- la vista
             // Ancha, de borde a borde, y con forma fija: con la forma de cada
             // foto el resto de la ficha subía y bajaba al pasar de una a otra,
             // y los botones nunca estaban donde se dejaron.
+            //
+            // Con el panel flotando (`tema.aire`), metida en él con sus propias
+            // esquinas, como una foto en su paspartú: de borde a borde, las
+            // esquinas rectas de la vista asomaban por las redondas del panel.
             Rectangle {
                 id: vista
-                width: parent.width
+                readonly property real paspartu: tema.aire > 0 ? Math.ceil(radius * 0.3) : 0
+                x: tema.aire
+                width: parent.width - tema.aire * 2
                 height: Math.min(Math.round(width * 0.78), inspector.height * 0.45)
+                radius: tema.aire > 0 ? Math.max(tema.radio, tema.radioPanel - tema.aire) : 0
                 color: tema.fondo
                 clip: true
 
@@ -256,8 +280,8 @@ Rectangle {
                     // Con el giro guardado del elemento, como en la malla.
                     readonly property bool deLado: modelo.giroFoco % 180 !== 0
                     anchors.centerIn: parent
-                    width: deLado ? parent.height : parent.width
-                    height: deLado ? parent.width : parent.height
+                    width: (deLado ? parent.height : parent.width) - vista.paspartu * 2
+                    height: (deLado ? parent.width : parent.height) - vista.paspartu * 2
                     rotation: modelo.giroFoco
                     visible: inspector.foco >= 0 && inspector.mosaico.length === 0
                     source: inspector.idFoco.length > 0
@@ -319,6 +343,7 @@ Rectangle {
                 Loader {
                     id: reproductor
                     anchors.fill: parent
+                    anchors.margins: vista.paspartu
                     active: inspector.hizoFalta
                     visible: inspector.hayQueReproducir
                     source: "qrc:/qml/Reproductor.qml"
@@ -365,6 +390,18 @@ Rectangle {
                 Binding {
                     target: reproductor.item
                     property: "bucle"
+                    value: true
+                    when: reproductor.status === Loader.Ready
+                }
+                Binding {
+                    target: reproductor.item
+                    property: "arrancarSolo"
+                    value: ajustes.arrancarPanel
+                    when: reproductor.status === Loader.Ready
+                }
+                Binding {
+                    target: reproductor.item
+                    property: "recordarPausa"
                     value: true
                     when: reproductor.status === Loader.Ready
                 }
@@ -592,9 +629,25 @@ Rectangle {
                             delegate: Rectangle {
                                 id: muestra
                                 required property var modelData
+                                required property int index
+                                readonly property bool primera: index === 0
+                                readonly property bool ultima: index === paleta.muestras.length - 1
                                 width: paleta.width * modelData.peso / paleta.suma
                                 height: paleta.height
                                 color: modelData.color
+                                // Las esquinas de la tira, sin máscaras: la
+                                // primera y la última muestra van redondas y un
+                                // parche del mismo color endereza su lado de
+                                // dentro. Antes era un marco del color del panel,
+                                // y en un panel de cristal se veía el marco.
+                                radius: primera || ultima ? tema.radio : 0
+                                Rectangle {
+                                    visible: muestra.primera !== muestra.ultima
+                                    width: Math.min(parent.width, tema.radio)
+                                    height: parent.height
+                                    x: muestra.primera ? parent.width - width : 0
+                                    color: muestra.modelData.color
+                                }
 
                                 MouseArea {
                                     id: sobreMuestra
@@ -607,16 +660,6 @@ Rectangle {
                         }
                     }
 
-                    // Las esquinas de la tira, sin máscaras: un marco del color
-                    // del panel con el radio por dentro.
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -tema.radio
-                        radius: tema.radio * 2
-                        color: "transparent"
-                        border.color: tema.panel
-                        border.width: tema.radio
-                    }
                 }
 
                 Text {

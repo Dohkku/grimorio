@@ -114,6 +114,54 @@ pub fn quitar(raiz: &Path, id: &str) -> Result<()> {
     guardar(raiz, &todas)
 }
 
+/// Deja de vigilar `id`. Si estaba **enlazada**, se lleva también lo suyo:
+/// los elementos que apuntan a esa carpeta del disco van a la papelera (de
+/// ahí se sacan si hacía falta alguno, con sus etiquetas y notas) y la carpeta
+/// que la reflejaba se borra con sus subcarpetas. Los archivos del disco no se tocan
+/// nunca; volver a enlazarla los trae otra vez. Una vinculada (la que copia)
+/// deja lo copiado donde está: esas copias ya son de la biblioteca.
+///
+/// Devuelve cuántos elementos fueron a la papelera.
+pub fn desenlazar(
+    lib: &mut Library,
+    id: &str,
+    progreso: &(dyn Fn(usize, usize) + Sync),
+) -> Result<usize> {
+    let Some(v) = cargar(lib.root())?.into_iter().find(|v| v.id == id) else {
+        return Err(Error::Invalid(if crate::idioma::ingles() {
+            format!("no linked folder with id {id}")
+        } else {
+            format!("no hay ninguna carpeta vinculada con id {id}")
+        }));
+    };
+    // Primero se deja de vigilar: si algo falla después, al menos no vuelve a
+    // entrar en la siguiente pasada.
+    quitar(lib.root(), id)?;
+    if !v.enlazada {
+        return Ok(0);
+    }
+    let prefijo = format!(
+        "{}{}",
+        v.ruta.trim_end_matches(['/', '\\']),
+        std::path::MAIN_SEPARATOR
+    );
+    let ids: Vec<String> = lib
+        .index()
+        .enlazados_bajo(&prefijo)?
+        .into_iter()
+        .filter(|e| !e.tirado)
+        .map(|e| e.id)
+        .collect();
+    let mut fuera = 0;
+    if !ids.is_empty() {
+        fuera = lib.tirar_pilas(&ids, true, true, progreso)?.0;
+    }
+    if let Some(c) = v.carpeta.filter(|c| lib.folders().existe(c)) {
+        lib.delete_folder(&c)?;
+    }
+    Ok(fuera)
+}
+
 /// Que `ruta` sea una carpeta y que no sea la biblioteca ni la contenga.
 fn comprobar(raiz: &Path, ruta: &str) -> Result<()> {
     let p = Path::new(ruta);
@@ -327,6 +375,19 @@ pub fn sincronizar(
     archivos: &[PathBuf],
     progreso: &(dyn Fn(usize, usize) + Sync),
 ) -> Result<Sincronia> {
+    sincronizar_con(lib, id, archivos, progreso, &mut |_| {})
+}
+
+/// Lo mismo, avisando a `entraron` cada vez que entra una tanda de lo nuevo,
+/// con la biblioteca ya al día: quien lo llama puede enseñar lo que va
+/// entrando sin esperar a que acabe la carpeta entera.
+pub fn sincronizar_con(
+    lib: &mut Library,
+    id: &str,
+    archivos: &[PathBuf],
+    progreso: &(dyn Fn(usize, usize) + Sync),
+    entraron: &mut dyn FnMut(&mut Library),
+) -> Result<Sincronia> {
     use std::collections::{HashMap, HashSet};
 
     let mut out = Sincronia::default();
@@ -479,6 +540,10 @@ pub fn sincronizar(
     }
     let total: usize = tandas.iter().map(|(_, v)| v.len()).sum();
     let mut hechos = 0usize;
+    // En trozos pequeños aunque la subcarpeta sea grande: después de cada uno
+    // se avisa a `entraron`, y así la galería se va llenando mientras se lee
+    // en vez de quedarse vacía hasta el final.
+    const TROZO: usize = 12;
     for (carpeta, rutas) in tandas {
         let opts = crate::import::ImportOptions {
             mode: crate::item::OriginMode::Ref,
@@ -489,16 +554,21 @@ pub fn sincronizar(
             folder: Some(carpeta),
             ..Default::default()
         };
-        let ya = hechos;
-        let r = crate::import::import(lib, &rutas, &opts, &|n, _| progreso(ya + n, total))?;
-        hechos += rutas.len();
-        out.ids.extend(r.ids);
-        for a in r.avisos {
-            if !out.avisos.contains(&a) {
-                out.avisos.push(a);
+        for trozo in rutas.chunks(TROZO) {
+            let ya = hechos;
+            let r = crate::import::import(lib, trozo, &opts, &|n, _| progreso(ya + n, total))?;
+            hechos += trozo.len();
+            out.ids.extend(r.ids);
+            for a in r.avisos {
+                if !out.avisos.contains(&a) {
+                    out.avisos.push(a);
+                }
+            }
+            out.fallidos.extend(r.failed);
+            if hechos < total {
+                entraron(lib);
             }
         }
-        out.fallidos.extend(r.failed);
     }
 
     // Lo que falta y no se movió: a la papelera, apuntado para que vuelva.
@@ -645,6 +715,34 @@ mod tests {
             .unwrap_or_else(|| panic!("nada enlazado en {}", ruta.display()))
             .id;
         lib.load_item(&id).unwrap()
+    }
+
+    #[test]
+    fn desenlazar_quita_lo_suyo_y_deja_el_disco() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut lib = Library::create(&dir.path().join("x.grimorio"), "x").unwrap();
+        let disco = dir.path().join("Grabaciones");
+        png(&disco.join("a.png"), 10, 16);
+        png(&disco.join("tomas/b.png"), 90, 16);
+        // Algo de fuera, que no tiene que moverse.
+        let suelto = dir.path().join("suelto.png");
+        png(&suelto, 200, 16);
+        let r = crate::import::import(&mut lib, &[suelto.clone()], &Default::default(), &|_, _| {}).unwrap();
+        assert_eq!(r.ids.len(), 1);
+
+        let id = anadir_enlazada(&mut lib, disco.to_str().unwrap(), None).unwrap();
+        let raiz = cargar(lib.root()).unwrap()[0].carpeta.clone().unwrap();
+        assert_eq!(pasada(&mut lib, &id).ids.len(), 2);
+
+        let fuera = desenlazar(&mut lib, &id, &|_, _| {}).unwrap();
+        assert_eq!(fuera, 2);
+        assert!(cargar(lib.root()).unwrap().is_empty(), "ya no se vigila");
+        assert!(lib.index().enlazados_bajo("").unwrap().iter().all(|e| e.tirado), "a la papelera");
+        assert!(!lib.folders().existe(&raiz), "su carpeta se va");
+        assert!(lib.index().get(&r.ids[0]).unwrap().is_some(), "lo de fuera sigue");
+        // El disco, intacto.
+        assert!(disco.join("a.png").is_file());
+        assert!(disco.join("tomas/b.png").is_file());
     }
 
     #[test]

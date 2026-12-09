@@ -200,6 +200,15 @@ Item {
     // ------------------------------------------------------------- el cuadro
     Rectangle {
         id: cuadro
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 1.4
+            entrada: true
+            desde: Item.Top
+        }
         // Se lee la geometría del buscador para que esto se recalcule cuando
         // se mueve: `mapToItem` no avisa de nada por sí solo, y se quedaba con
         // la posición del arranque, cuando el buscador aún no estaba en su sitio.
@@ -222,9 +231,10 @@ Item {
         width: ayudante.caja ? Math.max(ayudante.caja.width, tema.fuente * 28) : 0
         height: Math.min(lista.contentHeight, ayudante.height * 0.6) + pie.height + tema.hueco
         radius: tema.radio * 1.5
-        color: tema.panel
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
 
         // Que pinchar dentro no llegue a lo de debajo.
         MouseArea { anchors.fill: parent; hoverEnabled: true }

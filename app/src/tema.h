@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 
 class QFileSystemWatcher;
 
@@ -29,6 +30,44 @@ class Tema : public QObject {
     /// negro y la pieza salía como una silueta sin volumen. Un tono medio deja
     /// sitio a las luces para subir y bajar.
     Q_PROPERTY(QColor pieza3d MEMBER m_pieza3d NOTIFY cambio)
+    /// El cristal. Con los valores de fábrica no hay nada de esto: los paneles
+    /// son macizos, pegados a los bordes, y el fondo es plano. Un tema que los
+    /// pone hace flotar los paneles sobre una luz de ambiente.
+    ///
+    /// `base`: lo que hay debajo de todo (sin poner, el `fondo`).
+    /// `vidrio`: el relleno de los paneles, con transparencia (sin poner, `panel`).
+    /// `brillo`: el filo de luz de un cristal; transparente, no hay filo.
+    /// `sombra`: la sombra de lo que flota; transparente, no hay sombra.
+    /// `ambiente1..3`: las tres manchas de luz de detrás; transparentes, nada.
+    Q_PROPERTY(QColor base READ base NOTIFY cambio)
+    Q_PROPERTY(QColor vidrio READ vidrio NOTIFY cambio)
+    /// El de lo que flota sobre todo (menús, diálogos): con más tinte, para
+    /// que se lea encima de cualquier cosa. Sin poner, `vidrio`.
+    Q_PROPERTY(QColor vidrioDenso READ vidrioDenso NOTIFY cambio)
+    Q_PROPERTY(QColor brillo MEMBER m_brillo NOTIFY cambio)
+    Q_PROPERTY(QColor sombra MEMBER m_sombra NOTIFY cambio)
+    Q_PROPERTY(QColor ambiente1 MEMBER m_ambiente1 NOTIFY cambio)
+    Q_PROPERTY(QColor ambiente2 MEMBER m_ambiente2 NOTIFY cambio)
+    Q_PROPERTY(QColor ambiente3 MEMBER m_ambiente3 NOTIFY cambio)
+    /// Cuánto se separan los paneles de los bordes y entre sí. 0, pegados.
+    Q_PROPERTY(qreal aire READ aire NOTIFY cambio)
+    /// Las esquinas de los paneles que flotan.
+    Q_PROPERTY(qreal radioPanel READ radioPanel NOTIFY cambio)
+    /// El grano que se pone encima de la luz de ambiente, para que los
+    /// degradados oscuros no se vean a escalones. Una opacidad; 0, sin grano.
+    Q_PROPERTY(qreal grano MEMBER m_grano NOTIFY cambio)
+    /// La letra. Vacía, la del sistema.
+    Q_PROPERTY(QString letra MEMBER m_letra NOTIFY cambio)
+    /// Vidrio líquido: los cristales doblan y esmerilan lo que tienen detrás
+    /// de verdad (sombreadores/vidrio.frag) en vez de ser un relleno
+    /// translúcido. `vidrio` pasa a ser su tinte, con la cantidad en el alfa.
+    Q_PROPERTY(bool liquido MEMBER m_liquido NOTIFY cambio)
+    /// Otras luces de fondo para elegir en los ajustes: nombre → tres colores
+    /// (los de `ambiente1..3`). En el orden del archivo, como lista de
+    /// `{nombre, colores}`.
+    Q_PROPERTY(QVariantList ambientes MEMBER m_ambientes NOTIFY cambio)
+    /// La luz de ambiente toma el color de lo elegido.
+    Q_PROPERTY(bool ambienteVivo MEMBER m_ambienteVivo NOTIFY cambio)
     Q_PROPERTY(qreal radio READ radio NOTIFY cambio)
     Q_PROPERTY(qreal margen READ margen NOTIFY cambio)
     Q_PROPERTY(qreal hueco READ hueco NOTIFY cambio)
@@ -65,6 +104,12 @@ public:
     qreal inspector() const { return m_inspector * m_escala; }
     qreal fuente() const { return m_fuente * m_escala; }
     qreal escala() const { return m_escala; }
+    qreal aire() const { return m_aire * m_escala; }
+    qreal radioPanel() const { return m_radioPanel * m_escala; }
+    QColor base() const { return m_base.isValid() ? m_base : m_fondo; }
+    QColor vidrio() const { return m_vidrio.isValid() ? m_vidrio : m_panel; }
+    QColor vidrioDenso() const { return m_vidrioDenso.isValid() ? m_vidrioDenso : vidrio(); }
+    QString letra() const { return m_letra; }
     void setEscala(qreal e);
     QColor fondo() const { return m_fondo; }
 
@@ -90,6 +135,21 @@ private:
     QColor m_ejeY { QStringLiteral("#86b84a") };
     QColor m_ejeZ { QStringLiteral("#4c8ce0") };
     QColor m_pieza3d { QStringLiteral("#d9d2c7") };
+    QColor m_base;
+    QColor m_vidrio;
+    QColor m_vidrioDenso;
+    QColor m_brillo { Qt::transparent };
+    QColor m_sombra { Qt::transparent };
+    QColor m_ambiente1 { Qt::transparent };
+    QColor m_ambiente2 { Qt::transparent };
+    QColor m_ambiente3 { Qt::transparent };
+    qreal m_aire = 0.0;
+    qreal m_radioPanel = 0.0;
+    qreal m_grano = 0.0;
+    QString m_letra;
+    bool m_ambienteVivo = false;
+    bool m_liquido = false;
+    QVariantList m_ambientes;
     qreal m_radio = 6.0;
     qreal m_margen = 20.0;
     qreal m_hueco = 10.0;

@@ -74,7 +74,17 @@ Rectangle {
     // igual no se sabía cuál de los dos tenía el foco.
     color: (soltar.containsDrag && admite && banda === 0) ? tema.borde
            : (elegida ? tema.marcador : (raton.containsMouse ? tema.borde : "transparent"))
-    Behavior on color { ColorAnimation { duration: 90 } }
+    Behavior on color { ColorAnimation { duration: 120 } }
+    // Hundirse al apretar, como las filas de arriba. No mientras se arrastra:
+    // la fila encogida debajo del bulto parecía otro destino.
+    scale: raton.pressed && !raton.drag.active ? 0.97 : 1
+    Behavior on scale {
+        NumberAnimation {
+            duration: raton.pressed ? 60 : 220
+            easing.type: raton.pressed ? Easing.OutQuad : Easing.OutBack
+            easing.overshoot: 2
+        }
+    }
 
     // La raya dice dónde va a caer: pegada al borde de arriba o al de abajo
     // según la banda. Sin ella, soltar sobre un árbol es adivinar.

@@ -164,6 +164,13 @@ pub fn leer(bytes: &[u8], ext: &str, junto_a: Option<&Path>) -> Result<Malla> {
 /// `"GRIMTRIS"` es el de antes: los milímetros y los triángulos, sin más.
 pub fn leer_tris(b: &[u8]) -> Result<Malla> {
     let corto = || mal(crate::idioma::t("Blender devolvió una malla cortada", "Blender returned a truncated mesh"));
+    // Ver `GUION_BLENDER`: un proyecto del editor de vídeo, sin nada en 3D.
+    if b.starts_with(b"GRIMVSE0") {
+        return Err(mal(crate::idioma::t(
+            "es un montaje del editor de vídeo de Blender, sin nada en 3D que enseñar aquí",
+            "it's a Blender video editing project, with nothing 3D to show here",
+        )));
+    }
     if b.len() < 12 || (&b[..8] != b"GRIMTRIS" && &b[..8] != b"GRIMTRI2") {
         return Err(mal(crate::idioma::t("Blender no devolvió una malla", "Blender returned no mesh")));
     }

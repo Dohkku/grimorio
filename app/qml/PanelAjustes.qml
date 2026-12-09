@@ -29,6 +29,23 @@ Item {
     property bool abierto: false
     /// "general", "galeria", "edicion", "navegador", "versiones" o "acerca".
     property string pagina: "general"
+    /// La letra con la que arrancó la ventana. Los textos de Qt Quick toman la
+    /// letra al crearse y no se enteran si cambia después, así que un tema con
+    /// otra letra la pone al volver a abrir; el resto del tema, al momento.
+    property string letraAlAbrir: ""
+    function nombreLuz(n) {
+        switch (n) {
+        case "violeta": return qsTr("violeta")
+        case "oceano": return qsTr("océano")
+        case "bosque": return qsTr("bosque")
+        case "ambar": return qsTr("ámbar")
+        case "rosa": return qsTr("rosa")
+        case "grafito": return qsTr("grafito")
+        case "nada": return qsTr("sin luz")
+        default: return n
+        }
+    }
+    Component.onCompleted: letraAlAbrir = tema.letra
 
     /// El espacio de respirar de todo el panel.
     readonly property real aire: Math.round(tema.fuente * 0.9)
@@ -527,15 +544,35 @@ Item {
         opacity: 0.75
     }
 
+    // La sombra, fuera: la tarjeta recorta lo suyo y se la comería.
+    Cristal {
+        parte: "sombra"
+        altura: 2
+        radio: tarjeta.radius
+        visible: tarjeta.visible
+        x: tarjeta.x; y: tarjeta.y; width: tarjeta.width; height: tarjeta.height
+        scale: tarjeta.scale; opacity: tarjeta.opacity
+    }
     Rectangle {
         id: tarjeta
+        Cristal {
+            anchors.fill: parent
+            radio: parent.radius
+            relleno: tema.panel
+            marco: true
+            altura: 2
+            entrada: true
+            desde: Item.Center
+            parte: "cuerpo"
+        }
         anchors.centerIn: parent
         width: Math.min(tema.fuente * 56, panel.width * 0.9)
         height: Math.min(tema.fuente * 40, panel.height * 0.88)
-        radius: panel.esquina
-        color: tema.panel
+        radius: Math.max(panel.esquina, tema.radioPanel)
+        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        color: "transparent"
         border.color: tema.borde
-        border.width: 1
+        border.width: 0
         clip: true
 
         MouseArea { anchors.fill: parent }
@@ -678,16 +715,70 @@ Item {
 
                     Fila {
                         titulo: qsTr("tema")
-                        detalle: qsTr("noche, oscuro y con aire; papel, claro y con las celdas juntas")
+                        detalle: tema.letra !== panel.letraAlAbrir
+                                 ? qsTr("su letra se pone al volver a abrir Grimorio")
+                                 : qsTr("noche, oscuro y con aire; papel, claro y con las celdas juntas; cristal, paneles de vidrio que flotan sobre una luz que toma el color de lo elegido")
                         Segmentos {
                             opciones: [
                                 { valor: "oscuro", texto: qsTr("noche") },
-                                { valor: "papel", texto: qsTr("papel") }
+                                { valor: "papel", texto: qsTr("papel") },
+                                { valor: "cristal", texto: qsTr("cristal") }
                             ]
                             valor: ajustes.tema
                             onElegido: function (v) { ajustes.tema = v }
                         }
                     }
+                    // La luz de detrás de los cristales. Solo con un tema que
+                    // traiga varias; cada una con sus tres colores en pequeño.
+                    Fila {
+                        visible: tema.ambientes.length > 0
+                        titulo: qsTr("luz de fondo")
+                        detalle: qsTr("el color que se ve a través del vidrio; lo elegido lo tiñe igual")
+                        Row {
+                            spacing: Math.round(tema.fuente * 0.35)
+                            Repeater {
+                                model: tema.ambientes
+                                delegate: Rectangle {
+                                    id: muestraLuz
+                                    required property var modelData
+                                    readonly property bool puesta: ajustes.ambiente === modelData.nombre
+                                        || (ajustes.ambiente.length === 0 && modelData.nombre === tema.ambientes[0].nombre)
+                                    width: Math.round(tema.fuente * 2.2)
+                                    height: width
+                                    radius: width / 2
+                                    color: tema.base
+                                    border.width: puesta ? 2 : 1
+                                    border.color: puesta ? tema.seleccion : tema.borde
+                                    scale: sobreLuz.pressed ? 0.9 : sobreLuz.containsMouse ? 1.08 : 1
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                    // Los tres colores, en tres gajos superpuestos.
+                                    Repeater {
+                                        model: 3
+                                        delegate: Rectangle {
+                                            required property int index
+                                            width: muestraLuz.width * 0.46
+                                            height: width
+                                            radius: width / 2
+                                            x: muestraLuz.width / 2 - width / 2 + Math.cos(index * 2.094 - 1.57) * muestraLuz.width * 0.17
+                                            y: muestraLuz.height / 2 - height / 2 + Math.sin(index * 2.094 - 1.57) * muestraLuz.width * 0.17
+                                            color: muestraLuz.modelData.colores[index]
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: sobreLuz
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ajustes.ambiente = muestraLuz.modelData.nombre
+                                        onContainsMouseChanged: containsMouse
+                                            ? ventana.pistas.mostrar(muestraLuz, panel.nombreLuz(muestraLuz.modelData.nombre))
+                                            : ventana.pistas.ocultar(muestraLuz)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Los nombres de los idiomas, cada uno en el suyo: quien
                     // no entiende el que está puesto tiene que reconocer el
                     // propio.
@@ -764,9 +855,29 @@ Item {
                     visible: panel.pagina === "general"
                     titulo: qsTr("paneles")
 
+                    Fila {
+                        titulo: qsTr("visita guiada")
+                        detalle: qsTr("un repaso corto por las partes de la ventana")
+                        Boton {
+                            texto: qsTr("ver la visita guiada")
+                            onPulsado: ventana.abrirTutorial()
+                        }
+                    }
+                    Interruptor {
+                        titulo: qsTr("avisar al mandar a la papelera")
+                        detalle: qsTr("explica qué pasa con tus archivos antes de tirar algo")
+                        puesto: ajustes.avisoPapelera
+                        onCambiado: function (v) { ajustes.avisoPapelera = v }
+                    }
+                    Interruptor {
+                        titulo: qsTr("barra lateral")
+                        detalle: qsTr("también con Ctrl+B, o arrastrando su borde hasta el filo")
+                        puesto: ajustes.verLateral
+                        onCambiado: function (v) { ajustes.verLateral = v }
+                    }
                     Interruptor {
                         titulo: qsTr("panel de detalle")
-                        detalle: qsTr("también con Ctrl+I")
+                        detalle: qsTr("también con Ctrl+I, o arrastrando su borde hasta el filo")
                         puesto: ajustes.verInspector
                         onCambiado: function (v) { ajustes.verInspector = v }
                     }
@@ -805,8 +916,14 @@ Item {
                         onCambiado: function (v) { ajustes.videoAlPasar = v }
                     }
                     Interruptor {
+                        titulo: qsTr("reproducir solo en el panel de detalle")
+                        detalle: qsTr("el vídeo o el sonido que eliges arranca sin darle al play")
+                        puesto: ajustes.arrancarPanel
+                        onCambiado: function (v) { ajustes.arrancarPanel = v }
+                    }
+                    Interruptor {
                         titulo: qsTr("sonido en el panel de detalle")
-                        detalle: qsTr("el vídeo que se ve a la derecha, con su sonido o callado")
+                        detalle: qsTr("lo que suena a la derecha, vídeo o sonido, con su sonido o callado")
                         puesto: ajustes.sonidoPanel
                         onCambiado: function (v) { ajustes.sonidoPanel = v }
                     }
@@ -1012,28 +1129,15 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: panel.aire
                         spacing: Math.round(panel.aire * 0.6)
-                        Rectangle {
+                        // El icono de la aplicación, el mismo del escritorio.
+                        Image {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.round(tema.fuente * 4.6)
+                            width: Math.round(tema.fuente * 5.4)
                             height: width
-                            radius: panel.esquina * 1.6
-                            color: tema.fondo
-                            border.color: tema.borde
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                radius: parent.radius - 1
-                                color: tema.seleccion
-                                opacity: tema.realce
-                            }
-                            Icono {
-                                anchors.centerIn: parent
-                                nombre: "biblioteca"
-                                color: tema.seleccion
-                                grosor: 1.5
-                                width: Math.round(parent.width * 0.56)
-                                height: width
-                            }
+                            source: "qrc:/icono/grimorio-256.png"
+                            sourceSize: Qt.size(256, 256)
+                            smooth: true
+                            mipmap: true
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter

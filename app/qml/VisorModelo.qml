@@ -233,16 +233,49 @@ Item {
         }
     }
 
-    Text {
+    /// Segundos desde que se pidió la malla. Blender tarda lo suyo en
+    /// arrancar (y más si la biblioteca está ocupada leyendo una carpeta):
+    /// un texto quieto parecía colgado, uno que cuenta dice que sigue.
+    property int segundos: 0
+    onCargandoChanged: segundos = 0
+    Timer {
+        interval: 1000
+        repeat: true
+        running: modelo3d.cargando && modelo3d.visible
+        onTriggered: modelo3d.segundos++
+    }
+
+    readonly property bool conBlender: ext === "blend" || ext === "fbx"
+
+    Item {
         anchors.centerIn: parent
-        visible: modelo3d.cargando || modelo3d.error.length > 0
         width: parent.width * 0.7
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        text: modelo3d.error.length > 0 ? qsTr("no pude abrir el modelo: %1").arg(modelo3d.error)
-              : (modelo3d.ext === "blend" || modelo3d.ext === "fbx")
-                ? qsTr("abriendo con Blender…") : qsTr("cargando el modelo…")
-        color: tema.textoTenue
-        font.pixelSize: tema.fuente
+        height: avisoModelo.height + (abrirBlender.visible ? abrirBlender.height + tema.hueco : 0)
+        visible: modelo3d.cargando || modelo3d.error.length > 0
+
+        Text {
+            id: avisoModelo
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: modelo3d.error.length > 0 ? qsTr("no pude abrir el modelo: %1").arg(modelo3d.error)
+                  : (modelo3d.conBlender ? qsTr("abriendo con Blender…") : qsTr("cargando el modelo…"))
+                    + (modelo3d.segundos >= 2 ? "  " + qsTr("%1 s").arg(modelo3d.segundos) : "")
+            color: tema.textoTenue
+            font.pixelSize: tema.fuente
+        }
+
+        // Lo que sí se puede hacer con un .blend que aquí no se ve: abrirlo
+        // donde se hizo.
+        Boton {
+            id: abrirBlender
+            centrado: false
+            anchors.top: avisoModelo.bottom
+            anchors.topMargin: tema.hueco
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: modelo3d.error.length > 0 && modelo3d.conBlender
+            texto: qsTr("abrir con Blender")
+            onPulsado: nucleo.abrirFuera(modelo3d.idElemento)
+        }
     }
 }
