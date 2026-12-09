@@ -1544,6 +1544,26 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>the ones the theme has; drag their edge to change them</translation>
     </message>
     <message>
+        <source>separación</source>
+        <translation>spacing</translation>
+    </message>
+    <message>
+        <source>el aire entre las celdas; sin separación quedan pegadas, como un mosaico</source>
+        <translation>the room between cells; with none they sit edge to edge, like a mosaic</translation>
+    </message>
+    <message>
+        <source>normal</source>
+        <translation>normal</translation>
+    </message>
+    <message>
+        <source>fina</source>
+        <translation>thin</translation>
+    </message>
+    <message>
+        <source>ninguna</source>
+        <translation>none</translation>
+    </message>
+    <message>
         <source>reproducir solo en el panel de detalle</source>
         <translation>autoplay in the details panel</translation>
     </message>

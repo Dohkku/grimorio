@@ -41,6 +41,10 @@ class Ajustes : public QObject {
     /// El nombre de cada elemento debajo de su celda. Apagado de fábrica:
     /// la malla es de imágenes, y el nombre ya está en el panel.
     Q_PROPERTY(bool verNombres READ verNombres WRITE setVerNombres NOTIFY cambio)
+    /// Cuánto aire hay entre las celdas de la galería: "normal" el del tema,
+    /// "fina" una raya y "nada" pegadas, como un mosaico sin bordes, que es
+    /// lo de fábrica desde la 0.1.31.
+    Q_PROPERTY(QString separacion READ separacion WRITE setSeparacion NOTIFY cambio)
     /// El panel de detalle a la derecha, siempre puesto aunque no haya nada
     /// elegido: así la malla no cambia de ancho cada vez que se elige algo.
     Q_PROPERTY(bool verInspector READ verInspector WRITE setVerInspector NOTIFY cambio)
@@ -94,6 +98,8 @@ public:
     qreal volumen() const { return m_volumen; }
     bool modoSeguro() const { return m_modoSeguro; }
     bool verNombres() const { return m_verNombres; }
+    QString separacion() const { return m_separacion; }
+    void setSeparacion(const QString &v);
     bool verInspector() const { return m_verInspector; }
     bool verLateral() const { return m_verLateral; }
     bool tutorialVisto() const { return m_tutorialVisto; }
@@ -155,6 +161,7 @@ private:
     QTimer m_guardarVolumen;
     bool m_modoSeguro = true;
     bool m_verNombres = false;
+    QString m_separacion;
     bool m_verInspector = true;
     bool m_verLateral = true;
     bool m_tutorialVisto = false;

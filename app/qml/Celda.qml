@@ -95,7 +95,7 @@ Item {
         anchors.fill: parent
         active: celda.enLista && (celda.elegido || raton.containsMouse)
         sourceComponent: Rectangle {
-            radius: tema.radio
+            radius: ventana.radioCelda
             color: celda.elegido ? tema.marcador : tema.borde
         }
     }
@@ -130,7 +130,7 @@ Item {
             // mientras la miniatura viaja desde el disco.
             Rectangle {
                 anchors.fill: parent
-                radius: tema.radio
+                radius: ventana.radioCelda
                 color: celda.dominante.a > 0 ? celda.dominante : tema.marcador
             }
 
@@ -199,11 +199,12 @@ Item {
                 // la fila elegida no es del color del fondo: ahí se verían
                 // cuatro picos. Una miniatura de cuarenta píxeles no pide
                 // esquinas redondas.
-                visible: !celda.enLista
+                // Sin esquinas (galería sin separación) no hay nada que tapar.
+                visible: !celda.enLista && ventana.radioCelda > 0
                 anchors.fill: parent
                 // Radio y fondo en la URL: con otro tema u otro tamaño de
                 // interfaz se pide otra máscara en vez de reutilizar la vieja.
-                readonly property int r: Math.max(1, Math.round(tema.radio))
+                readonly property int r: Math.max(1, Math.round(ventana.radioCelda))
                 source: "image://grim/esquinas/" + r + "/" + tema.fondo.toString().substring(1)
                 border.left: r
                 border.right: r
@@ -219,7 +220,7 @@ Item {
                 anchors.fill: parent
                 active: raton.containsMouse && !celda.elegido && !celda.enLista
                 sourceComponent: Rectangle {
-                    radius: tema.radio
+                    radius: ventana.radioCelda
                     color: tema.seleccion
                     opacity: 0
                     // Entra fundiéndose: de golpe, al pasar el ratón deprisa por
@@ -233,7 +234,7 @@ Item {
                 active: celda.elegido && !celda.enLista
                 sourceComponent: Rectangle {
                     id: anillo
-                    radius: tema.radio
+                    radius: ventana.radioCelda
                     color: "transparent"
                     border.color: tema.seleccion
                     border.width: 2

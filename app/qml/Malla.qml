@@ -468,7 +468,7 @@ Flickable {
                 readonly property int fuera: foco.aire * (index + 1)
                 anchors.fill: parent
                 anchors.margins: -fuera
-                radius: tema.radio + fuera
+                radius: ventana.radioCelda + fuera
                 color: "transparent"
                 border.color: tema.seleccion
                 border.width: fuera
@@ -481,7 +481,7 @@ Flickable {
         Rectangle {
             anchors.fill: parent
             anchors.margins: -foco.grosor
-            radius: tema.radio + foco.grosor
+            radius: ventana.radioCelda + foco.grosor
             color: "transparent"
             border.color: tema.fondo
             border.width: foco.grosor
@@ -490,7 +490,7 @@ Flickable {
 
         Rectangle {
             anchors.fill: parent
-            radius: tema.radio
+            radius: ventana.radioCelda
             color: "transparent"
             border.color: tema.seleccion
             border.width: foco.grosor

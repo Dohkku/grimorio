@@ -904,6 +904,19 @@ Item {
                 Grupo {
                     visible: panel.pagina === "galeria"
 
+                    Fila {
+                        titulo: qsTr("separación")
+                        detalle: qsTr("el aire entre las celdas; sin separación quedan pegadas, como un mosaico")
+                        Segmentos {
+                            opciones: [
+                                { valor: "normal", texto: qsTr("normal") },
+                                { valor: "fina", texto: qsTr("fina") },
+                                { valor: "nada", texto: qsTr("ninguna") }
+                            ]
+                            valor: ajustes.separacion
+                            onElegido: function (v) { ajustes.separacion = v }
+                        }
+                    }
                     Interruptor {
                         titulo: qsTr("nombres bajo las celdas")
                         puesto: ajustes.verNombres

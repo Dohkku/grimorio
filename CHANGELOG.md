@@ -7,6 +7,12 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.31
+
+- **A borderless grid.** Cells now sit edge to edge with square corners, like
+  a mosaic: more image, less background. If you prefer the old spacing, pick
+  normal, thin or none in Settings → grid → «spacing».
+
 ## 0.1.30
 
 - **The top bar fits narrow windows.** The item count and the search box no

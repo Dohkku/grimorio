@@ -351,7 +351,14 @@ Window {
     // El estilo manda también sobre la disposición: cambiar el tema mueve la
     // malla entera sin recompilar nada.
     Binding { target: disposicion; property: "margen"; value: tema.margen }
-    Binding { target: disposicion; property: "hueco"; value: tema.hueco }
+    Binding { target: disposicion; property: "hueco"; value: ventana.huecoCeldas }
+    /// El aire entre celdas y sus esquinas, según «separación» en los ajustes.
+    /// Sin separación las celdas van pegadas y con esquinas rectas: redondas y
+    /// juntas dejaban un rombo de fondo en cada cruce.
+    readonly property real huecoCeldas: ajustes.separacion === "nada" ? 0
+        : ajustes.separacion === "fina" ? Math.max(1, Math.round(tema.hueco * 0.25)) : tema.hueco
+    readonly property real radioCelda: ajustes.separacion === "nada" ? 0
+        : ajustes.separacion === "fina" ? Math.min(tema.radio, Math.round(tema.fuente * 0.2)) : tema.radio
     // Lo que tapan las barras de vidrio que flotan sobre la malla.
     Binding {
         target: disposicion; property: "arriba"

@@ -15,6 +15,7 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     connect(&m_guardarVolumen, &QTimer::timeout, this, [this] { guardar("video/volumen", m_volumen); });
     m_modoSeguro = m_disco.value(QStringLiteral("seguro/puesto"), true).toBool();
     m_verNombres = m_disco.value(QStringLiteral("malla/nombres"), false).toBool();
+    m_separacion = m_disco.value(QStringLiteral("malla/separacion"), QStringLiteral("nada")).toString();
     m_verInspector = m_disco.value(QStringLiteral("paneles/verInspector"), true).toBool();
     m_verLateral = m_disco.value(QStringLiteral("paneles/verLateral"), true).toBool();
     m_tutorialVisto = m_disco.value(QStringLiteral("tutorial/visto"), false).toBool();
@@ -125,6 +126,13 @@ void Ajustes::setVerNombres(bool v)
     if (m_verNombres == v) return;
     m_verNombres = v;
     guardar("malla/nombres", v);
+}
+
+void Ajustes::setSeparacion(const QString &v)
+{
+    if (m_separacion == v) return;
+    m_separacion = v;
+    guardar("malla/separacion", v);
 }
 
 void Ajustes::setVerInspector(bool v)
