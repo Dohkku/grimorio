@@ -142,10 +142,15 @@ Rectangle {
 
     /// De dónde vino, en pocas palabras: la web de la que se bajó o la carpeta
     /// del disco de la que se importó. La ruta entera va en la pista.
+    ///
+    /// De una web, el sitio y la ruta («huggingface.co/org/modelo»), sin lo de
+    /// detrás de la «?»: con solo el sitio no se sabía de qué página era.
     function origenCorto(f) {
         if (f.fuente) {
-            const m = String(f.fuente).match(/^[a-z]+:\/\/([^\/]+)/i)
-            return m ? m[1].replace(/^www\./, "") : String(f.fuente)
+            const m = String(f.fuente).match(/^[a-z]+:\/\/([^\/?#]+)([^?#]*)/i)
+            if (!m) return String(f.fuente)
+            const ruta = m[2].replace(/\/+$/, "")
+            return m[1].replace(/^www\./, "") + ruta
         }
         if (f.procedencia) {
             const partes = String(f.procedencia).split("/").filter(function (p) { return p.length > 0 })
@@ -705,7 +710,10 @@ Rectangle {
                         { que: qsTr("llegó"), valor: Textos.fecha(inspector.ficha.importado) },
                         { que: qsTr("carpetas"), valor: inspector.nombresDeCarpetas(inspector.ficha.carpetas) },
                         { que: qsTr("origen"), valor: inspector.origenCorto(inspector.ficha),
-                          pista: inspector.ficha.fuente || inspector.ficha.procedencia || "" }
+                          pista: inspector.ficha.fuente || inspector.ficha.procedencia || "",
+                          // Una dirección web se abre con un clic.
+                          enlace: /^https?:\/\//i.test(String(inspector.ficha.fuente || ""))
+                                  ? String(inspector.ficha.fuente) : "" }
                     ].filter(function (f) { return f.valor && f.valor.length > 0 })
                     delegate: Item {
                         id: dato
@@ -725,13 +733,20 @@ Rectangle {
                             width: dato.width - x
                             elide: Text.ElideMiddle
                             text: dato.modelData.valor
-                            color: tema.texto
+                            color: dato.esEnlace && sobreDato.containsMouse ? tema.seleccion : tema.texto
                             font.pixelSize: tema.fuente * 0.9
+                            font.underline: dato.esEnlace
                         }
+                        readonly property bool esEnlace: dato.modelData.enlace !== undefined
+                                                         && dato.modelData.enlace.length > 0
                         // La ruta o la dirección entera, al quedarse encima.
+                        // Si es una web, un clic la abre en el navegador.
                         MouseArea {
                             id: sobreDato
                             anchors.fill: valorDato
+                            cursorShape: dato.esEnlace ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            enabled: dato.esEnlace || (dato.modelData.pista !== undefined && dato.modelData.pista.length > 0)
+                            onClicked: if (dato.esEnlace) Qt.openUrlExternally(dato.modelData.enlace)
                             hoverEnabled: dato.modelData.pista !== undefined && dato.modelData.pista.length > 0
                             onContainsMouseChanged: containsMouse
                                 ? ventana.pistas.mostrar(valorDato, dato.modelData.pista, true)

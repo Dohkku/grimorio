@@ -501,9 +501,13 @@ Item {
                     modelo.elegir(celda.celdaIndice)
                 raton.mayusPendiente = false
             }
+            // Una página web guardada no se lee aquí (su captura es solo para
+            // reconocerla): el doble clic va a la web de verdad. Intro sigue
+            // abriendo el visor, con «leer la copia guardada».
             onDoubleClicked: {
                 modelo.elegir(celda.celdaIndice)
-                ventana.visorAbierto = true
+                if (celda.familia === Textos.WEB) ventana.abrirWeb(modelo.idDe(celda.celdaIndice))
+                else ventana.visorAbierto = true
             }
 
             // Arrastrar a la barra lateral. Lo que viaja son los ids de la

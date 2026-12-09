@@ -253,8 +253,18 @@ public:
     void render() override
     {
         if (!m_programa.isLinked()) {
-            m_programa.addShaderFromSourceCode(QOpenGLShader::Vertex, VERTICES);
-            m_programa.addShaderFromSourceCode(QOpenGLShader::Fragment, FRAGMENTOS);
+            // Con Wayland y una NVIDIA, Qt Quick abre un contexto OpenGL ES,
+            // y ahí el GLSL de arriba no compila: pide decir la precisión y
+            // pedir aparte dFdx/dFdy. Se le pone delante lo que falta.
+            QByteArray v = VERTICES, f = FRAGMENTOS;
+            const QOpenGLContext *ctx = QOpenGLContext::currentContext();
+            if (ctx && ctx->isOpenGLES()) {
+                v.prepend("precision highp float;\n");
+                f.prepend("#extension GL_OES_standard_derivatives : enable\n"
+                          "precision highp float;\n");
+            }
+            m_programa.addShaderFromSourceCode(QOpenGLShader::Vertex, v);
+            m_programa.addShaderFromSourceCode(QOpenGLShader::Fragment, f);
             m_programa.bindAttributeLocation("posicion", 0);
             m_programa.bindAttributeLocation("coord", 1);
             m_programa.link();

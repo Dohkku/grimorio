@@ -8,6 +8,18 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.28
+
+- **Los modelos 3D se ven en Linux con NVIDIA.** En Wayland con una tarjeta
+  NVIDIA, el visor 3D se quedaba vacío con cualquier modelo. Ya se ven y se
+  pueden girar como en el resto de equipos.
+- **Doble clic en una página web te lleva a la web.** Abre la página original
+  en tu navegador. Si no se sabe de dónde vino, abre la copia guardada, que
+  funciona sin conexión. Intro sigue abriendo el visor con la captura.
+- **El origen se lee y se abre.** En el panel de detalle ves el sitio y la
+  página de donde salió cada cosa («huggingface.co/…/modelo»), no solo el
+  sitio. Un clic encima y se abre.
+
 ## 0.1.27
 
 - **Pinterest en la extensión.** Al pasar el ratón por un pin sale «a

@@ -365,6 +365,31 @@ Window {
         return /^https?:\/\//i.test(f) ? f : ""
     }
 
+    /// Abre una página web guardada donde se lee: la web original si se sabe
+    /// cuál es, y si no, la copia guardada, que el navegador abre sin
+    /// conexión. La dirección está en la ficha, que llega un poco después de
+    /// elegir: si aún no está, se espera a ella.
+    property string webPendiente: ""
+    function abrirWeb(id) {
+        if (nucleo.ficha.id !== id) {
+            // Con el panel de detalle cerrado nadie más la pide.
+            webPendiente = id
+            nucleo.pedirFicha(id)
+            return
+        }
+        webPendiente = ""
+        const f = String(nucleo.ficha.fuente || "")
+        if (/^https?:\/\//i.test(f)) Qt.openUrlExternally(f)
+        else nucleo.abrirFuera(id)
+    }
+    Connections {
+        target: nucleo
+        function onFichaCambio() {
+            if (ventana.webPendiente.length > 0 && nucleo.ficha.id === ventana.webPendiente)
+                ventana.abrirWeb(ventana.webPendiente)
+        }
+    }
+
     function accionesElemento() {
         const varios = modelo.elegidos > 1
         // `corto`, si lo hay, es para los botones del panel de detalle, que

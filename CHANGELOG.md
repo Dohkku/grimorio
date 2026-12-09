@@ -7,6 +7,19 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.28
+
+- **3D models show up on Linux with NVIDIA.** On Wayland with an NVIDIA card,
+  the 3D viewer stayed empty for every model. They now show and rotate like
+  everywhere else.
+- **Double-click a web page to go to the website.** It opens the original
+  page in your browser. If Grimorio doesn't know where it came from, it opens
+  the saved copy, which works offline. Enter still opens the viewer with the
+  screenshot.
+- **The source is readable and clickable.** The details panel shows the site
+  and the page each thing came from («huggingface.co/…/model»), not just the
+  site. Click it to open it.
+
 ## 0.1.27
 
 - **Pinterest in the extension.** Hover over a pin and «to Grimorio» shows
