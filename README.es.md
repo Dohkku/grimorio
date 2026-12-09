@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="https://grimorio.frederickandrade.com">Web</a> ·
+  <a href="https://grimorio.frederickandrade.com/manual/">Manual</a> ·
   <a href="https://github.com/Dohkku/grimorio/releases/latest">Descargar</a>
 </p>
 

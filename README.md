@@ -14,6 +14,7 @@ English · [Español](README.es.md)
 
 <p align="center">
   <a href="https://grimorio.frederickandrade.com">Website</a> ·
+  <a href="https://grimorio.frederickandrade.com/en/manual/">Manual</a> ·
   <a href="https://github.com/Dohkku/grimorio/releases/latest">Download</a>
 </p>
 
