@@ -288,6 +288,10 @@
         <translation>open the sidebar (Ctrl+B)</translation>
     </message>
     <message>
+        <source>buscar (Ctrl+F)</source>
+        <translation>search (Ctrl+F)</translation>
+    </message>
+    <message>
         <source>nombre, de la Z a la A</source>
         <translation>name, Z to A</translation>
     </message>

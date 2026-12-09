@@ -31,6 +31,9 @@ Rectangle {
         return otrosNombres[valor] || valor
     }
 
+    /// Solo el icono (y la flecha): para barras estrechas. El nombre y lo
+    /// puesto salen en el menú al abrirlo.
+    property bool soloIcono: false
     height: Math.round(tema.fuente * 2)
     width: fila.implicitWidth + tema.hueco * 1.6
     radius: height / 2
@@ -71,6 +74,7 @@ Rectangle {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !chip.soloIcono
             text: chip.modo === "etiquetas"
                   ? (chip.puesto ? chip.titulo + " · " + chip.nEtiquetas : chip.titulo)
                   : chip.puesto && chip.interruptor.length === 0 && chip.modo !== "color"

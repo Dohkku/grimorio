@@ -8,6 +8,14 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.30
+
+- **La barra de arriba cabe en ventanas estrechas.** El número de elementos y
+  el buscador ya no se meten debajo del título. Cuando falta sitio, la barra
+  recoge lo que sobra: el buscador se estrecha, las vistas pasan a Ctrl+L y,
+  si hace falta, el buscador se queda en una lupa que se abre al pulsarla o
+  con Ctrl+F.
+
 ## 0.1.29
 
 - **Un tema nuevo, cristal.** Los paneles flotan como vidrio sobre una luz de

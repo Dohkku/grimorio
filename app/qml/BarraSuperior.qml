@@ -63,11 +63,17 @@ Rectangle {
     Row {
         id: titulo
         x: tema.margen
+        visible: !derecha.cajaAbierta
         height: barra.altoArriba
         spacing: tema.hueco * 0.8
         // Lo que sobre después de lo de la derecha; el nombre se acorta antes
         // de empujar al buscador.
         readonly property real cabe: Math.max(tema.fuente * 4, derecha.x - x - tema.hueco * 2)
+        // Nunca se mete debajo del buscador: lo que no cabe se corta aquí. En
+        // ventanas estrechas la cuenta de elementos asomaba por debajo de la
+        // caja de buscar.
+        width: cabe
+        clip: true
 
         // Con la barra lateral plegada, su botón para sacarla, donde estaba.
         BotonIcono {
@@ -81,7 +87,7 @@ Rectangle {
         Text {
             id: rotulo
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, titulo.cabe - cuenta.implicitWidth - titulo.spacing
+            width: Math.min(implicitWidth, titulo.cabe - (cuenta.visible ? cuenta.implicitWidth + titulo.spacing : 0)
                             - (guardarFiltro.visible ? guardarFiltro.width + titulo.spacing : 0)
                             - (sacarLateral.visible ? sacarLateral.width + titulo.spacing : 0))
             elide: Text.ElideRight
@@ -95,6 +101,9 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: tema.fuente * 0.05
             text: Textos.elementos(modelo.total)
+            // Primero se va la cuenta y luego se acorta el nombre.
+            visible: titulo.cabe >= Math.min(rotulo.implicitWidth, tema.fuente * 6) + implicitWidth + titulo.spacing
+                                    + (sacarLateral.visible ? sacarLateral.width + titulo.spacing : 0)
             color: tema.textoTenue
             font.pixelSize: tema.fuente * 0.92
         }
@@ -127,12 +136,52 @@ Rectangle {
         height: barra.altoArriba
         spacing: tema.hueco * 0.6
 
+        // En ventanas estrechas no cabe todo. Lo que se recoge, por orden:
+        // el buscador se estrecha, luego se van las tres vistas (siguen en
+        // Ctrl+L) y al final el buscador queda en una lupa que lo abre en el
+        // sitio del título. Antes los botones se metían por debajo del título.
+        readonly property real minimoTitulo: tema.fuente * 3.5
+        readonly property real minimoCaja: tema.fuente * 6.5
+        /// Muy estrecha: «orden» y «filtros» se quedan en su icono.
+        readonly property bool compacta: barra.width < tema.fuente * 40
+        readonly property real fijos: {
+            let s = 0
+            for (let i = 0; i < children.length; i++) {
+                const h = children[i]
+                if (h !== caja && h !== vistas && h !== lupaSola && h.visible) s += h.width + spacing
+            }
+            return s
+        }
+        readonly property real libre: barra.width - tema.margen - tema.hueco - minimoTitulo - fijos
+        readonly property bool conVistas: libre - (vistas.width + spacing) >= minimoCaja + spacing
+        readonly property bool conCaja: libre - (conVistas ? vistas.width + spacing : 0) >= minimoCaja + spacing
+        /// Sin sitio, escribiendo: la caja sale igual, en el sitio del título.
+        readonly property bool cajaAbierta: !conCaja && (campo.activeFocus || campo.text.length > 0)
+
+        BotonIcono {
+            id: lupaSola
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !derecha.conCaja && !derecha.cajaAbierta
+            icono: "buscar"
+            pista: qsTr("buscar (Ctrl+F)")
+            onPulsado: campo.forceActiveFocus()
+        }
+
         // El buscador. Más estrecho que cuando iba centrado en la ventana: el
         // ayudante de debajo sí es ancho, que es donde hace falta leer.
         Rectangle {
             id: caja
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(tema.fuente * 12, Math.min(tema.fuente * 22, barra.width * 0.3))
+            // Lo que dejen libre los demás botones y un mínimo para el nombre
+            // de lo que se mira; en ventanas estrechas el buscador cede antes
+            // que el título.
+            visible: derecha.conCaja || derecha.cajaAbierta
+            width: derecha.cajaAbierta
+                   ? Math.max(derecha.minimoCaja, derecha.libre + derecha.minimoTitulo - tema.hueco)
+                   : Math.max(derecha.minimoCaja,
+                              Math.min(tema.fuente * 22, barra.width * 0.3,
+                                       derecha.libre - (derecha.conVistas ? vistas.width + derecha.spacing : 0)
+                                       - derecha.spacing))
             height: Math.round(tema.fuente * 2.3)
             radius: tema.radio
             color: tema.panel
@@ -275,6 +324,7 @@ Rectangle {
         // encienden y apagan por separado.
         Rectangle {
             id: vistas
+            visible: derecha.conVistas && !derecha.cajaAbierta
             anchors.verticalCenter: parent.verticalCenter
             width: filaVistas.width + 2
             height: Math.round(tema.fuente * 2.3)
@@ -399,6 +449,7 @@ Rectangle {
 
         Chip {
             anchors.verticalCenter: parent.verticalCenter
+            soloIcono: derecha.compacta
             titulo: qsTr("orden")
             icono: "orden"
             campo: "orden"
@@ -425,8 +476,10 @@ Rectangle {
         Boton {
             anchors.verticalCenter: parent.verticalCenter
             icono: "ajustes"
-            texto: barra.filtrosPuestos > 0 ? qsTr("filtros · %1").arg(barra.filtrosPuestos)
-                                            : qsTr("filtros")
+            texto: derecha.compacta ? (barra.filtrosPuestos > 0 ? String(barra.filtrosPuestos) : "")
+                   : barra.filtrosPuestos > 0 ? qsTr("filtros · %1").arg(barra.filtrosPuestos)
+                                              : qsTr("filtros")
+            pista: derecha.compacta ? qsTr("filtros") : ""
             altura: Math.round(tema.fuente * 2)
             discreto: !ventana.verFiltros && barra.filtrosPuestos === 0
             activo: ventana.verFiltros || barra.filtrosPuestos > 0

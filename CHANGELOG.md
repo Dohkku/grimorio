@@ -7,6 +7,13 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.30
+
+- **The top bar fits narrow windows.** The item count and the search box no
+  longer slide under the title. When space runs short, the bar tucks things
+  away: the search box narrows, the views move to Ctrl+L and, if needed, the
+  search becomes a magnifier that opens when clicked or with Ctrl+F.
+
 ## 0.1.29
 
 - **A new theme, glass.** Panels float like glass over a colored light: what
