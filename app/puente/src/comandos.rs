@@ -279,6 +279,10 @@ pub enum Comando {
         #[serde(default)]
         contar_papelera: bool,
     },
+    /// Trae una biblioteca de Eagle entera (ver grimorio_core::eagle).
+    ImportarEagle {
+        ruta: String,
+    },
     /// Copia elementos de otra biblioteca —la que está abierta en otra
     /// ventana— con lo que se sabe de ellos: nombre, etiquetas, estrellas,
     /// nota, fuente, giro y la marca de adulto. Siempre copia: la otra
@@ -850,6 +854,34 @@ pub fn ejecutar(
                 eventos::vigiladas(aviso, lib);
                 eventos::hecho(aviso, id_cmd, resumen_sincronia(&s));
             }
+        }
+
+        Comando::ImportarEagle { ruta } => {
+            let a = Mutex::new(*aviso);
+            let inf = grimorio_core::eagle::importar(lib, &PathBuf::from(ruta), &move |hechos, total| {
+                if let Ok(av) = a.lock() {
+                    eventos::progreso(&av, id_cmd, t("importar de Eagle", "import from Eagle"), hechos, total);
+                }
+            })?;
+            let q = consulta_actual(vista);
+            republicar(lib, q, id_cmd, aviso, vista)?;
+            eventos::carpetas(aviso, lib);
+            eventos::etiquetas(
+                aviso,
+                id_cmd,
+                lib.index().tags_con_prefijo("", tope_etiquetas())?,
+            );
+            eventos::registro(aviso, lib);
+            let mut msg = resumen_import(&inf.importacion);
+            if !inf.ilegibles.is_empty() {
+                let n = inf.ilegibles.len();
+                msg.push_str(&if idioma::ingles() {
+                    format!(" · {n} unreadable in Eagle")
+                } else {
+                    format!(" · {n} que no se pueden leer en Eagle")
+                });
+            }
+            eventos::hecho(aviso, id_cmd, msg);
         }
 
         Comando::TraerDeOtra {

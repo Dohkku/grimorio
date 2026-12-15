@@ -57,9 +57,10 @@ Item {
             desde: Item.Bottom
         }
         visible: capa.dueno !== null && capa.texto.length > 0
-        width: Math.min(rotulo.implicitWidth + tema.hueco, capa.width * 0.5)
-        height: rotulo.implicitHeight + tema.hueco * 0.6
+        width: rotulo.width + tema.hueco * (rotulo.larga ? 2 : 1)
+        height: rotulo.implicitHeight + tema.hueco * (rotulo.larga ? 1.4 : 0.6)
         onWidthChanged: capa.colocar()
+        onHeightChanged: capa.colocar()
         radius: tema.radio
         // El relleno, el filo y la sombra los pone el cristal de dentro.
         color: "transparent"
@@ -69,8 +70,13 @@ Item {
         Text {
             id: rotulo
             anchors.centerIn: parent
-            width: Math.min(implicitWidth, parent.width - tema.hueco)
-            elide: Text.ElideMiddle
+            // Una explicación va en párrafo; el nombre de un botón, en su línea.
+            readonly property real tope: Math.min(tema.fuente * 24, capa.width * 0.5)
+            readonly property bool larga: medida.width > tope
+            TextMetrics { id: medida; font: rotulo.font; text: capa.texto }
+            width: larga ? tope : implicitWidth
+            wrapMode: larga ? Text.Wrap : Text.NoWrap
+            lineHeight: larga ? 1.15 : 1
             text: capa.texto
             color: tema.texto
             font.pixelSize: tema.fuente * 0.85

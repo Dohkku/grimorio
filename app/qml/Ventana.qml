@@ -35,14 +35,32 @@ Window {
     onVisorAbiertoChanged: if (!visorAbierto && !editorAbierto) malla.forceActiveFocus()
     onEditorAbiertoChanged: if (!editorAbierto && !visorAbierto) malla.forceActiveFocus()
 
-    /// El alto de la barra de arriba, que es también el de la cabeza de la
-    /// barra lateral y el del inspector: las tres rayas de debajo son una.
+    // ---------------------------------------------------- los espacios
+    //
+    // Todos salen de aquí o del tema, y cada uno tiene un porqué:
+    //
+    //   orillaMalla   de las fotos al filo del lienzo, **igual por los cuatro
+    //                 lados**. Es el margen del tema, o lo que pida la gota de
+    //                 arriba si es más: en reposo no tapa ninguna foto.
+    //   aireBarra     de una barra que flota al filo del lienzo, la de arriba
+    //                 y la de abajo, las dos igual.
+    //   yGota         la gota en reposo, a caballo del filo del lienzo si los
+    //                 paneles flotan; dentro y pegada arriba si no.
+    readonly property real aireBarra: Math.max(tema.aire, Math.round(tema.fuente * 0.5))
+    readonly property real yGota: tema.aire > 0 ? -Math.round(tema.aire / 2) : Math.round(tema.fuente * 0.15)
+    readonly property real orillaMalla: Math.max(tema.margen, yGota + superior.altoGota + Math.round(tema.fuente * 0.15))
+
+    /// El alto de la cabeza de la barra lateral.
     readonly property real altoBarra: Math.round(tema.fuente * 3.4)
     /// Lo que ven a través los menús y diálogos de vidrio líquido: la ventana
-    /// con sus paneles, sin ellos mismos.
-    readonly property Item fondoCristal: principal
+    /// con sus paneles, sin ellos mismos. Con el visor o el editor abiertos, lo
+    /// que hay detrás de un menú son ellos: mirando a la ventana, el menú
+    /// enseñaba la galería difuminada en medio de la foto.
+    readonly property Item fondoCristal: editor.abierto ? editor : visorAbierto ? visor : principal
     /// Lo que ven a través los vidrios de los paneles fijos: la escena sola.
     readonly property Item escenaCristal: escena
+    /// Y la luz sola, que es lo que ven los paneles de los lados.
+    readonly property Item luzCristal: luzDeFondo
     readonly property Item capturaEscena: capturaDeEscena
 
     // Las vistas fijas de la barra lateral son búsquedas como cualquier otra.
@@ -163,7 +181,20 @@ Window {
     /// Las columnas de la vista en lista, de izquierda a derecha después del
     /// nombre: anchos en múltiplos de la letra, para que crezcan con ella. La
     /// cabecera y las filas las leen de aquí y no pueden desalinearse.
-    readonly property var columnasLista: [
+    ///
+    /// Si no caben todas y un nombre legible, sobran por este orden: antes se
+    /// montaban encima del nombre y de la miniatura.
+    readonly property var columnasLista: {
+        let c = todasLasColumnas.slice()
+        let libre = lienzo.width - orillaMalla * 2 - ladoMiniaturaLista * 1.3 - tema.fuente * 14
+        const prescindibles = ["estrellas", "medidas", "fecha", "peso", "tipo"]
+        for (let i = 0; i < prescindibles.length; i++) {
+            if (c.reduce(function (s, o) { return s + o.ancho }, 0) <= libre) break
+            c = c.filter(function (o) { return o.clave !== prescindibles[i] })
+        }
+        return c
+    }
+    readonly property var todasLasColumnas: [
         { clave: "tipo", titulo: qsTr("tipo"), ancho: tema.fuente * 5.5 },
         { clave: "medidas", titulo: qsTr("medidas"), ancho: tema.fuente * 8.5 },
         { clave: "peso", titulo: qsTr("peso"), ancho: tema.fuente * 6 },
@@ -363,7 +394,7 @@ Window {
 
     // El estilo manda también sobre la disposición: cambiar el tema mueve la
     // malla entera sin recompilar nada.
-    Binding { target: disposicion; property: "margen"; value: tema.margen }
+    Binding { target: disposicion; property: "margen"; value: ventana.orillaMalla }
     Binding { target: disposicion; property: "hueco"; value: ventana.huecoCeldas }
     /// El aire entre celdas y sus esquinas, según «separación» en los ajustes.
     /// Sin separación las celdas van pegadas y con esquinas rectas: redondas y
@@ -372,14 +403,10 @@ Window {
         : ajustes.separacion === "fina" ? Math.max(1, Math.round(tema.hueco * 0.25)) : tema.hueco
     readonly property real radioCelda: ajustes.separacion === "nada" ? 0
         : ajustes.separacion === "fina" ? Math.min(tema.radio, Math.round(tema.fuente * 0.2)) : tema.radio
-    // Lo que tapan las barras de vidrio que flotan sobre la malla.
+    // En lista, el margen de arriba ya lo pone la cabecera de las columnas.
     Binding {
         target: disposicion; property: "arriba"
-        value: tema.liquido ? Math.max(0, cabeceraLista.y + cabeceraLista.height - lienzo.y - tema.margen * 0.4) : 0
-    }
-    Binding {
-        target: disposicion; property: "abajo"
-        value: tema.liquido ? Math.max(0, lienzo.y + lienzo.height - estado.y) : 0
+        value: cabeceraLista.visible ? Math.round(tema.hueco * 0.5) - ventana.orillaMalla : 0
     }
     // El sitio del nombre bajo cada celda: una línea de letra pequeña y su aire.
     Binding { target: disposicion; property: "pie"; value: ajustes.verNombres ? Math.round(tema.fuente * 1.9) : 0 }
@@ -432,8 +459,9 @@ Window {
 
     /// Abre el menú de una carpeta. Con `id` vacío, el del hueco del panel: solo
     /// crear, y en la raíz.
-    function abrirMenuBiblioteca(px, py) {
-        menuBiblioteca.abrir(px, py)
+    readonly property bool bibliotecaAbierta: menuBiblioteca.visible
+    function abrirMenuBiblioteca(nombre) {
+        menuBiblioteca.abrir(nombre)
     }
 
     function abrirMenuCarpeta(px, py, id, nombre) {
@@ -481,6 +509,29 @@ Window {
         }
     }
 
+    /// Deja lo del foco en una ventana encima de las demás (Flotante.qml). Lo
+    /// que se estuviera reproduciendo sigue allí por donde iba y aquí se para:
+    /// si no, sonaría dos veces.
+    function flotar() {
+        const i = modelo.actual
+        if (i < 0) return
+        const v = visorAbierto ? visor.version : null
+        const rep = visorAbierto ? visor.rep : inspector.rep
+        const suena = rep && rep.enMarcha
+        flotantes.abrir({
+            id: v ? v.id : modelo.idDe(i),
+            url: v ? nucleo.urlDeRuta(v.ruta) : modelo.urlDe(i),
+            nombre: modelo.nombreDe(i),
+            ext: modelo.extDe(i),
+            familia: modelo.familiaDe(i),
+            giro: modelo.giroDe(i),
+            ancho: v ? v.ancho : modelo.anchoDe(i),
+            alto: v ? v.alto : modelo.altoDe(i),
+            desde: suena ? rep.posicion : 0
+        })
+        if (suena) rep.alternar()
+    }
+
     function accionesElemento() {
         const varios = modelo.elegidos > 1
         // `corto`, si lo hay, es para los botones del panel de detalle, que
@@ -490,22 +541,25 @@ Window {
         const esWeb = modelo.actual >= 0 && modelo.familiaDe(modelo.actual) === Textos.WEB
         const web = webOriginal()
         let a = [
-            { texto: qsTr("ver"), valor: "ver", icono: "ojo", atajo: qsTr("Intro") },
+            { texto: qsTr("ver"), valor: "ver", icono: "ojo", atajo: atajos.rotulo("ver") },
             esWeb ? { texto: qsTr("abrir la copia guardada"), corto: qsTr("abrir copia"), valor: "fuera", icono: "externo" }
                   : { texto: qsTr("abrir fuera"), valor: "fuera", icono: "externo" },
-            { texto: qsTr("copiar"), valor: "copiar", icono: "copiar", atajo: "Ctrl+C" },
+            { texto: qsTr("copiar"), valor: "copiar", icono: "copiar", atajo: atajos.rotulo("copiar") },
             // Dónde está en el disco, como texto: para pegarlo en una
             // terminal, en «abrir» de otro programa o en un documento.
             { texto: varios ? qsTr("copiar las rutas") : qsTr("copiar la ruta"),
-              corto: qsTr("copiar ruta"), valor: "ruta", icono: "copiar", atajo: qsTr("Ctrl+Mayús+C") },
-            { texto: qsTr("exportar…"), valor: "exportar", icono: "exportar", atajo: "Ctrl+E" },
+              corto: qsTr("copiar ruta"), valor: "ruta", icono: "copiar", atajo: atajos.rotulo("ruta") },
+            { texto: qsTr("exportar…"), valor: "exportar", icono: "exportar", atajo: atajos.rotulo("exportar") },
             { separador: true },
             { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta" },
             { texto: varios ? qsTr("renombrar…") : qsTr("renombrar"),
-              valor: "renombrar", icono: "lapiz", atajo: "F2" }
+              valor: "renombrar", icono: "lapiz", atajo: atajos.rotulo("renombrar") }
         ]
+        if (!varios && modelo.actual >= 0)
+            a.splice(1, 0, { texto: qsTr("dejar flotando encima"), corto: qsTr("flotar"),
+                             valor: "flotar", icono: "flotar", atajo: atajos.rotulo("flotar") })
         if (!varios && web.length > 0) {
-            a.splice(2, 0, { texto: qsTr("abrir la web original"), corto: qsTr("web original"),
+            a.splice(a.findIndex(function (o) { return o.valor === "fuera" }) + 1, 0, { texto: qsTr("abrir la web original"), corto: qsTr("web original"),
                              valor: "web", icono: "externo" })
             // Detrás de «copiar la ruta», que es su pareja: dónde está aquí
             // y de dónde vino.
@@ -538,7 +592,7 @@ Window {
             if (recorte.hayPrograma && f === Textos.IMAGEN)
                 ed.push({ texto: qsTr("quitar el fondo"), corto: qsTr("sin fondo"), valor: "fondo", icono: "recorte" })
             if (!varios && editor.sabe(modelo.actual))
-                ed.push({ texto: qsTr("abrir en el editor (recortar)"), corto: qsTr("editor"), valor: "editor", icono: "lapiz", atajo: "E" })
+                ed.push({ texto: qsTr("abrir en el editor (recortar)"), corto: qsTr("editor"), valor: "editor", icono: "lapiz", atajo: atajos.rotulo("editor") })
             if (ed.length > 0) a = a.concat([{ separador: true }], ed)
         }
         a.push({ texto: modelo.adultoFoco ? qsTr("quitar +18") : qsTr("marcar +18"),
@@ -546,9 +600,9 @@ Window {
         a.push({ separador: true })
         if (enPapelera) {
             a.push({ texto: qsTr("recuperar"), valor: "recuperar", icono: "papelera" })
-            a.push({ texto: qsTr("borrar para siempre…"), valor: "papelera", icono: "papelera", atajo: qsTr("Supr") })
+            a.push({ texto: qsTr("borrar para siempre…"), valor: "papelera", icono: "papelera", atajo: atajos.rotulo("tirar") })
         } else {
-            a.push({ texto: qsTr("a la papelera"), valor: "papelera", icono: "papelera", atajo: qsTr("Supr") })
+            a.push({ texto: qsTr("a la papelera"), valor: "papelera", icono: "papelera", atajo: atajos.rotulo("tirar") })
         }
         return a
     }
@@ -560,6 +614,7 @@ Window {
         switch (accion) {
         case "ver": if (modelo.actual >= 0) visorAbierto = true; break
         case "fuera": nucleo.abrirFuera(modelo.seleccion[0]); break
+        case "flotar": flotar(); break
         case "web": Qt.openUrlExternally(webOriginal()); break
         case "copiar": copiarElegidos(); break
         case "ruta": copiarRutas(); break
@@ -889,9 +944,9 @@ Window {
         desplegable.abrir(anclaje, {
             opciones: [
                 { texto: qsTr("importar archivos…"), valor: "archivos", icono: "importar" },
-                { texto: qsTr("pegar"), valor: "pegar", icono: "pegar", atajo: "Ctrl+V" },
+                { texto: qsTr("pegar"), valor: "pegar", icono: "pegar", atajo: atajos.rotulo("pegar") },
                 { texto: qsTr("desde una dirección web…"), valor: "url", icono: "exportar" },
-                { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: qsTr("Ctrl+Mayús+X") },
+                { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: atajos.rotulo("capturar") },
                 { texto: qsTr("enlazar una carpeta del disco (sin copiar)…"), valor: "enlazar", icono: "vincular" },
                 { texto: qsTr("vincular una carpeta del disco…"), valor: "vigilar", icono: "vincular" }
             ],
@@ -1097,6 +1152,13 @@ Window {
         id: principal
         anchors.fill: parent
 
+        // Los huecos que no son de nadie —el aire entre paneles, el de detrás
+        // de las barras— también sueltan lo elegido.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: ventana.soltarElegido()
+        }
+
         Item {
             id: escena
             anchors.fill: parent
@@ -1113,16 +1175,28 @@ Window {
                 x: lienzo.x; y: lienzo.y; width: lienzo.width; height: lienzo.height
             }
 
-            // Con vidrio líquido, la malla pasa por debajo de la barra de
-            // arriba y de la de estado, que flotan encima; en reposo sus
-            // márgenes (`disposicion.arriba` y `abajo`) dejan la primera y la
-            // última fila a la vista. Sin él, va entre las dos, como siempre.
+            // La malla ocupa el lienzo entero: las dos barras son gotas que
+            // flotan encima cuando hacen falta. En lista empieza debajo de
+            // los títulos de las columnas, que no se mueven.
             Malla {
                 id: malla
                 x: lienzo.x
                 width: lienzo.width
-                y: tema.liquido ? lienzo.y : cabeceraLista.y + cabeceraLista.height
-                height: tema.liquido ? lienzo.height : estado.y - y
+                y: cabeceraLista.visible ? cabeceraLista.y + cabeceraLista.height : lienzo.y
+                height: lienzo.y + lienzo.height - y
+                onRodada: superior.recoger()
+            }
+
+            // Los títulos de las columnas en la vista en lista. Fuera de la malla
+            // para que no se vayan al desplazarse, y en la escena para que la
+            // barra de arriba, al abrirse, los desenfoque como a lo demás.
+            CabeceraLista {
+                id: cabeceraLista
+                x: lienzo.x
+                width: lienzo.width
+                y: lienzo.y + ventana.orillaMalla
+                visible: disposicion.modo === 2
+                height: visible ? implicitHeight : 0
             }
         }
 
@@ -1187,37 +1261,44 @@ Window {
                     opacity: inspector.opacity
                     x: inspector.x + inspector.apartado; y: inspector.y; width: inspector.width; height: inspector.height
                 }
-                // La barra de arriba y la de estado, de vidrio, flotando sobre
-                // la malla. Solo con vidrio líquido: si no, son parte del lienzo.
+                // Las dos gotas, la de arriba y la de abajo, flotando sobre la
+                // malla: de vidrio si el tema lo tiene; si no, del color de los
+                // paneles con su filo.
                 Cristal {
                     parte: pasada.modelData
                     fuente: escena
                     compartida: capturaDeEscena
-                    visible: tema.liquido
-                    radio: height / 2
+                    relleno: tema.panel
+                    marco: true
+                    visible: superior.opacity > 0
+                    opacity: superior.opacity
+                    radio: superior.redondez
                     altura: 0.6
                     escarcha: tema.fuente * 0.9
                     // Con el tinte de los menús y no el de los paneles: debajo
                     // pasan fotos de cualquier color y encima hay letra pequeña.
                     tinte: tema.vidrioDenso
-                    x: lienzo.x + tema.aire; y: lienzo.y + tema.aire / 2
-                    width: lienzo.width - tema.aire * 2
-                    height: ventana.altoBarra - tema.aire
+                    x: superior.x; y: superior.y
+                    width: superior.width
+                    height: superior.height
                 }
                 Cristal {
                     parte: pasada.modelData
                     fuente: escena
                     compartida: capturaDeEscena
-                    visible: tema.liquido
+                    relleno: tema.panel
+                    marco: true
+                    visible: estado.visible
+                    opacity: estado.opacity
                     radio: height / 2
                     altura: 0.6
                     escarcha: tema.fuente * 0.9
                     // Con el tinte de los menús y no el de los paneles: debajo
                     // pasan fotos de cualquier color y encima hay letra pequeña.
                     tinte: tema.vidrioDenso
-                    x: lienzo.x + tema.aire
+                    x: estado.x
                     y: estado.y
-                    width: lienzo.width - tema.aire * 2
+                    width: estado.width
                     height: estado.height
                 }
             }
@@ -1249,20 +1330,12 @@ Window {
 
         BarraSuperior {
             id: superior
-            anchors {
-                top: lienzo.top; left: lienzo.left; right: lienzo.right
-                leftMargin: tema.liquido ? tema.aire : 0
-                rightMargin: tema.liquido ? tema.aire : 0
-            }
-        }
-
-        // Los títulos de las columnas en la vista en lista. Fuera de la malla
-        // para que no se vayan al desplazarse.
-        CabeceraLista {
-            id: cabeceraLista
-            anchors { top: superior.bottom; left: lienzo.left; right: lienzo.right }
-            visible: disposicion.modo === 2
-            height: visible ? implicitHeight : 0
+            z: 3
+            sitio: Qt.rect(lienzo.x, lienzo.y, lienzo.width, lienzo.height)
+            // En lista la franja de arriba está siempre libre.
+            asoma: disposicion.modo === 2 || malla.contentY < ventana.orillaMalla * 0.5
+            fijada: tutorial.abierta
+            congelada: desplegable.abierto || ayudanteBusqueda.abierto
         }
 
         // Siempre puesto, con o sin nada elegido. Antes salía al elegir y se
@@ -1362,35 +1435,35 @@ Window {
 
         BarraEstado {
             id: estado
-            anchors {
-                bottom: lienzo.bottom; left: lienzo.left; right: lienzo.right
-                bottomMargin: tema.liquido ? tema.aire : 0
-                leftMargin: tema.liquido ? tema.aire * 2 : 0
-                rightMargin: tema.liquido ? tema.aire * 2 : 0
-            }
-            height: Math.round(tema.fuente * (tema.liquido ? 2.4 : 2.2))
-                }
+            z: 3
+            tope: lienzo.width - ventana.aireBarra * 2
+            x: lienzo.x + (lienzo.width - width) / 2
+            y: lienzo.y + lienzo.height - height - ventana.aireBarra
+        }
 
         SugerenciaPila {
             id: sugerencia
-            anchors { bottom: sugerenciaCristal.abierta ? sugerenciaCristal.top : estado.top; right: inspector.left; margins: tema.margen }
+            anchors { bottom: sugerenciaCristal.abierta ? sugerenciaCristal.top : lienzo.bottom; right: lienzo.right; margins: ventana.orillaMalla }
+            z: 4
         }
 
         // Encima de la de las pilas si salen las dos a la vez.
         SugerenciaExtension {
             id: sugerenciaExtension
             anchors {
-                bottom: sugerencia.abierta ? sugerencia.top : sugerenciaCristal.abierta ? sugerenciaCristal.top : estado.top
-                right: inspector.left
-                margins: tema.margen
+                bottom: sugerencia.abierta ? sugerencia.top : sugerenciaCristal.abierta ? sugerenciaCristal.top : lienzo.bottom
+                right: lienzo.right
+                margins: ventana.orillaMalla
             }
+            z: 4
             onInstrucciones: ventana.abrirAjustes("navegador")
         }
 
         // Sola en su esquina: si hay otra sugerencia, espera a que se vaya.
         SugerenciaCristal {
             id: sugerenciaCristal
-            anchors { bottom: estado.top; right: inspector.left; margins: tema.margen }
+            anchors { bottom: lienzo.bottom; right: lienzo.right; margins: ventana.orillaMalla }
+            z: 4
         }
         Timer {
             interval: 4000
@@ -1733,37 +1806,75 @@ Window {
         if (habia || modelo.versionesDe(i) > 0) nucleo.pedirFicha(id)
     }
 
-    Shortcut {
-        sequences: [StandardKey.Find]
+    // ------------------------------------------------------- los atajos
+    //
+    // Los que se pueden cambiar sacan su tecla de `Atajos.qml`.
+    Atajos { id: atajos }
+    readonly property QtObject teclado: atajos
+
+    /// « (Ctrl+F)», para el final de la pista de un botón.
+    function tecla(clave) {
+        const t = atajos.rotulo(clave)
+        return t.length > 0 ? " (" + t + ")" : ""
+    }
+
+    // Uno de los que se cambian. `puede` es cuándo tiene sentido; lo de no
+    // quitarle las letras a un campo lo pone él, según la tecla que tenga.
+    component Atajo: Shortcut {
+        property string clave: ""
+        property bool puede: true
+        sequences: atajos.de(clave)
+        enabled: puede && (!ventana.escribiendo || atajos.conMando(clave))
+    }
+
+    /// Suelta lo elegido y deja las teclas en la galería.
+    function soltarElegido() {
+        malla.forceActiveFocus()
+        modelo.limpiarSeleccion()
+    }
+
+    /// Reordenar a mano donde no se puede, dicho en vez de no hacer nada.
+    function avisarSinReorden() {
+        estado.avisar(enPapelera ? qsTr("en la papelera no se puede cambiar el orden")
+                                 : qsTr("para mover a mano, pon el orden en «a mano» y quita la búsqueda"), true)
+    }
+
+    Atajo {
+        clave: "buscar"
         onActivated: superior.enfocarBusqueda()
     }
-    Shortcut {
-        sequences: [StandardKey.Copy]
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+    Atajo {
+        clave: "copiar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: ventana.copiarElegidos()
     }
-    Shortcut {
-        sequence: "Ctrl+Shift+C"
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+    Atajo {
+        clave: "ruta"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: visorAbierto ? ventana.hacerEnVisor("ruta") : ventana.copiarRutas()
     }
-    Shortcut {
-        sequences: [StandardKey.Paste]
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "flotar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
+        onActivated: ventana.flotar()
+    }
+    Atajo {
+        clave: "pegar"
+        puede: !ventana.escribiendo
         onActivated: {
             // Lo pegado entra sin tirar: desde la papelera no se vería.
             if (ventana.enPapelera) ventana.verPapelera(false)
             traer.pegar(ventana.carpetaActual)
         }
     }
-    Shortcut {
-        sequence: "Ctrl+Shift+X"
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "capturar"
+        puede: !ventana.escribiendo
         onActivated: ventana.capturarPantalla()
     }
-    Shortcut {
-        sequences: [StandardKey.SelectAll]
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "todo"
+        puede: !ventana.escribiendo
         onActivated: modelo.elegirTodo()
     }
     Shortcut {
@@ -1776,6 +1887,8 @@ Window {
             else if (preguntaPila.abierto) preguntaPila.abierto = false
             else if (crearVersion.abierto) crearVersion.abierto = false
             else if (desplegable.abierto) desplegable.cerrar()
+            else if (menuCarpeta.abierto) menuCarpeta.cerrar()
+            else if (menuBiblioteca.abierto) menuBiblioteca.cerrar()
             else if (panelAjustes.abierto) panelAjustes.cerrar()
             else if (panelVinculos.abierto) panelVinculos.cerrar()
             else if (panelNovedades.abierto) panelNovedades.cerrar()
@@ -1789,15 +1902,15 @@ Window {
             else if (modelo.elegidos > 0) modelo.limpiarSeleccion()
         }
     }
-    Shortcut {
-        sequence: "Return"
-        enabled: modelo.actual >= 0 && !ventana.visorAbierto && !ventana.editorAbierto && !ventana.escribiendo
+    Atajo {
+        clave: "ver"
+        puede: modelo.elegidos > 0 && modelo.actual >= 0 && !ventana.visorAbierto && !ventana.editorAbierto && !ventana.escribiendo
                  && !confirmacion.abierto && !confirmarBorrado.abierto
         onActivated: ventana.visorAbierto = true
     }
-    Shortcut {
-        sequences: [StandardKey.Undo]
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "deshacer"
+        puede: !ventana.escribiendo
         onActivated: {
             // Deshacer la principal tirada desde el visor devuelve la heredera
             // a la pila, y el visor se quedaba en negro mirándola. Si es lo
@@ -1837,14 +1950,14 @@ Window {
     /// La última principal tirada desde el visor y la versión que la heredó,
     /// para que Ctrl+Z vuelva a enseñar la de antes (`Visor.tirarLoQueSeVe`).
     property var herencia: null
-    Shortcut {
-        sequences: [StandardKey.Redo]
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "rehacer"
+        puede: !ventana.escribiendo
         onActivated: nucleo.rehacer()
     }
-    Shortcut {
-        sequences: [StandardKey.Delete]
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo && !ventana.editorAbierto
+    Atajo {
+        clave: "tirar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo && !ventana.editorAbierto
         // En la papelera, Supr borra para siempre, pero siempre preguntando
         // antes: la tecla que se pulsa sin mirar no puede borrar sin más.
         // Con el visor abierto sobre una pila, lo que se tira es la versión
@@ -1856,52 +1969,68 @@ Window {
             ventana.tirar()
         }
     }
-    Shortcut {
-        sequence: "Ctrl+Shift+N"
-        enabled: !ventana.escribiendo
+    Atajo {
+        clave: "carpeta"
+        puede: !ventana.escribiendo
         onActivated: ventana.nuevaCarpeta("")
     }
     // F2 con uno, el nombre en el panel; con varios, el patrón.
-    Shortcut {
-        sequence: "F2"
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+    Atajo {
+        clave: "renombrar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: ventana.renombrar()
     }
-    Shortcut {
-        sequence: "Ctrl+E"
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+    Atajo {
+        clave: "exportar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: exportar.exportar(modelo.urlsElegidas())
     }
-    Shortcut {
-        sequence: "Ctrl+K"
-        enabled: modelo.elegidos > 0 && !ventana.escribiendo
+    Atajo {
+        clave: "etiquetar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: inspector.enfocarEtiquetas()
     }
-    // Ctrl+L pasa por las tres vistas: justificado, cuadrícula, lista.
-    Shortcut {
-        sequence: "Ctrl+L"
+    // Pasa por las tres vistas: justificado, cuadrícula, lista.
+    Atajo {
+        clave: "vistas"
         onActivated: disposicion.modo = disposicion.modo === 1 ? 0 : (disposicion.modo === 0 ? 2 : 1)
     }
-    // E abre el editor con lo del foco, desde la galería o desde el visor.
-    Shortcut {
-        sequence: "E"
-        enabled: modelo.actual >= 0 && !ventana.editorAbierto && !ventana.escribiendo
+    // El editor, con lo del foco, desde la galería o desde el visor.
+    Atajo {
+        clave: "editor"
+        puede: modelo.elegidos > 0 && modelo.actual >= 0 && !ventana.editorAbierto && !ventana.escribiendo
                  && editor.sabe(modelo.actual)
         onActivated: {
             ventana.visorAbierto = false
             editor.abrir(modelo.actual)
         }
     }
-    Shortcut {
-        sequence: "Ctrl+I"
+    Atajo {
+        clave: "inspector"
         onActivated: ajustes.verInspector = !ajustes.verInspector
     }
-    Shortcut {
-        sequence: "Ctrl+B"
+    // La ventana entera a pantalla completa. En el visor es la del visor, que
+    // además lleva lo que se mira de borde a borde.
+    property int visibilidadSinPantalla: Window.Windowed
+    Atajo {
+        clave: "pantalla"
+        onActivated: {
+            if (ventana.visorAbierto) {
+                visor.alternarPantallaCompleta()
+            } else if (ventana.visibility === Window.FullScreen) {
+                ventana.visibility = ventana.visibilidadSinPantalla
+            } else {
+                ventana.visibilidadSinPantalla = ventana.visibility
+                ventana.visibility = Window.FullScreen
+            }
+        }
+    }
+    Atajo {
+        clave: "lateral"
         onActivated: ajustes.verLateral = !ajustes.verLateral
     }
-    Shortcut {
-        sequence: "Ctrl+,"
+    Atajo {
+        clave: "ajustes"
         onActivated: panelAjustes.abierto ? panelAjustes.cerrar() : ventana.abrirAjustes()
     }
     // Ctrl y ± agrandan o achican la interfaz entera, como en un navegador,
@@ -1909,27 +2038,27 @@ Window {
     // rueda sobre la malla (`Malla.qml`). Con el visor abierto no: ahí + y −
     // acercan la foto, y la interfaz cambiando detrás sería una sorpresa al
     // salir.
-    Shortcut {
-        sequences: [StandardKey.ZoomIn, "Ctrl+=", "Ctrl++"]
-        enabled: !ventana.visorAbierto
+    Atajo {
+        clave: "agrandar"
+        puede: !ventana.visorAbierto
         onActivated: ventana.pasoEscala(1)
     }
-    Shortcut {
-        sequences: [StandardKey.ZoomOut, "Ctrl+-"]
-        enabled: !ventana.visorAbierto
+    Atajo {
+        clave: "achicar"
+        puede: !ventana.visorAbierto
         onActivated: ventana.pasoEscala(-1)
     }
     // El espacio para y sigue el vídeo del panel de detalle, como en el
     // visor. Solo encendido cuando hay uno: si no, el espacio no es de nadie
     // aquí y no hay por qué quitárselo a quien lo quiera.
-    Shortcut {
-        sequence: "Space"
-        enabled: !ventana.visorAbierto && !ventana.editorAbierto && !ventana.escribiendo && inspector.hayReproductor
+    Atajo {
+        clave: "reproducir"
+        puede: !ventana.visorAbierto && !ventana.editorAbierto && !ventana.escribiendo && inspector.hayReproductor
         onActivated: inspector.alternarReproduccion()
     }
-    Shortcut {
-        sequence: "Ctrl+0"
-        enabled: !ventana.visorAbierto
+    Atajo {
+        clave: "normal"
+        puede: !ventana.visorAbierto
         onActivated: ventana.pasoEscala(0)
     }
     // Las estrellas del 0 al 5, como en cualquier gestor de fotos.

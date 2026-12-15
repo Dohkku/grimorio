@@ -247,11 +247,22 @@ Rectangle {
     }
 
     Flickable {
+        id: rodillo
         anchors.fill: parent
         visible: inspector.cuantos > 0
         contentHeight: columna.height
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        // El hueco de debajo de la ficha suelta lo elegido, como el de la
+        // galería. Escribiendo una nota o una etiqueta, el primer clic solo
+        // la da por acabada.
+        MouseArea {
+            y: columna.height
+            width: rodillo.width
+            height: Math.max(0, rodillo.height - columna.height)
+            onClicked: if (ventana.escribiendo) malla.forceActiveFocus(); else ventana.soltarElegido()
+        }
 
         Column {
             id: columna

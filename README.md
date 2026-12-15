@@ -50,6 +50,10 @@ English · [Español](README.es.md)
   Blender.
 - **Keyboard first.** Ratings with the number keys, `Ctrl+K` to tag, `F2` to
   rename (also in batch, with a pattern), `Ctrl+Z` to undo anything.
+- **A reference always in sight.** `Ctrl+T` floats an image, a video, a PDF or a
+  3D model in a small window above the others, to draw or model next to it.
+- **Coming from Eagle?** Import your whole library, with its folders, tags,
+  ratings and notes.
 - **The same image, in several sizes.** The versions of an image are stacked
   and the grid shows just one. You can create lighter versions and remove the
   background without touching the original.
@@ -124,6 +128,19 @@ grim init $GRIMORIO_LIB
 grim import ~/Descargas/imagenes --tag inspiración
 grim search "#cartel estrellas:>=4 orientacion:vertical"
 grim stats
+grim eagle ~/Mine.library           # import an Eagle library
+```
+
+### With an assistant (MCP)
+
+`grim mcp` opens the library to Claude, Codex or any MCP client: it can search,
+look at images, tag, rate, write notes and sort into folders. It can't delete
+anything, and items marked as adult are left out unless you add `--con-adultos`.
+With Grimorio open, changes show up at once and Ctrl+Z undoes them. Images the
+assistant looks at are sent to its provider.
+
+```sh
+claude mcp add grimorio -- grim -L ~/Referencias.grimorio mcp
 ```
 
 ## Test and measure

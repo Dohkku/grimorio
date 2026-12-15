@@ -25,3 +25,6 @@ qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o color.frag.qsb color.frag
   24.04's `qsb` comes from `qt6-shader-baker` and `libqt6shadertools6`, with
   `libqt6core6t64`, `libqt6gui6t64`, `libqt6dbus6t64` and `libicu74` of the
   same release next to it.
+- `liquido.frag`: the body of a menu. It flows out of its button, fills its
+  place and stays in one piece with the button. Used by `Liquido.qml`. A newer
+  `qsb` also works if told to write the 6.4 format: `qsb --qsbversion 64 …`.

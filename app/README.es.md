@@ -44,6 +44,7 @@ Para una biblioteca de pruebas: `grim synth ~/bench.grimorio --items 100000`.
 | `Ctrl+C` | copiar lo elegido (archivos, y la imagen si es una) |
 | `Ctrl+V` | pegar: imagen, archivos o una dirección web |
 | `Ctrl+E` | exportar lo elegido a una carpeta |
+| `Ctrl+T` | dejar lo elegido flotando encima de las demás ventanas |
 | `Ctrl+Mayús+N` | carpeta nueva |
 | `Ctrl+Mayús+X` | capturar una zona de la pantalla |
 | `Ctrl+L` | pasar por las tres vistas: justificado, cuadrícula y lista |
@@ -681,7 +682,7 @@ El vídeo también se mueve fuera del visor:
 
 | Dónde | Cuándo |
 |---|---|
-| en la celda de la malla | al pasar el ratón por encima, y solo ese |
+| en la celda de la malla | al dejar el ratón encima un momento, y solo ese |
 | en el panel de la derecha | siempre que haya un vídeo elegido y el visor esté cerrado |
 | en el visor | al abrirlo |
 

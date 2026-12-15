@@ -40,6 +40,9 @@ Item {
     /// Lo que hace, dicho con palabras, y su atajo si lo tiene. Sale en una
     /// pista al quedarse encima medio segundo.
     property string pista: ""
+    /// Con su menú abierto son una sola pieza (Liquido.qml): sin marco ni fondo
+    /// propios, que se verían dentro de la otra.
+    property bool fundido: false
     signal pulsado()
 
     width: Math.max(altura, contenido.implicitWidth + (texto.length > 0 ? tema.hueco * 2 : 0))
@@ -75,10 +78,11 @@ Item {
 
         Rectangle {
             id: fondo
+            visible: !boton.fundido
             anchors.fill: parent
             radius: tema.radio
             color: boton.principal ? tema.seleccion
-                   : (boton.discreto && !boton.activo ? "transparent" : tema.panel)
+                   : (boton.discreto && (!boton.activo || boton.soloTinta) ? "transparent" : tema.panel)
             // En un grupo con marca propia no hay marco nunca: el de pasar por
             // encima se leía como una segunda pastilla al lado de la puesta.
             border.width: boton.soloTinta || (boton.discreto && !boton.encima && !boton.activo) ? 0 : 1
@@ -93,7 +97,7 @@ Item {
             anchors.margins: 1
             radius: tema.radio - 1
             color: tema.seleccion
-            opacity: boton.activo && !boton.principal && !boton.soloTinta ? (boton.encima ? 0.24 : 0.16) : 0
+            opacity: boton.fundido ? 0 : boton.activo && !boton.principal && !boton.soloTinta ? (boton.encima ? 0.24 : 0.16) : 0
             Behavior on opacity { NumberAnimation { duration: 90 } }
         }
 
@@ -103,7 +107,7 @@ Item {
             anchors.margins: 1
             radius: tema.radio - 1
             color: boton.principal ? tema.fondo : tema.texto
-            opacity: boton.soloTinta && tema.liquido ? 0
+            opacity: boton.fundido || boton.soloTinta && tema.liquido ? 0
                      : boton.activo && !boton.principal && !boton.soloTinta ? 0
                      : (boton.apretado ? tema.realce * 2 : (boton.encima ? tema.realce : 0))
             Behavior on opacity { NumberAnimation { duration: 90 } }

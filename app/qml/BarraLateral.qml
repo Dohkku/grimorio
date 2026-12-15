@@ -10,7 +10,9 @@
 //   * el nombre de la biblioteca, que es también la puerta a las demás. Vive
 //     aquí y no en la barra de arriba porque la barra de arriba es de lo que se
 //     mira, y esto es de dónde se mira.
-//   * las vistas fijas: «Todo», «Sin etiquetar», «Recientes» y la papelera.
+//   * las vistas fijas: «Todo», «Sin etiquetar», «Recientes» y la papelera,
+//     en una sola fila de iconos. Solo lleva su nombre la que se mira —o la
+//     que se tiene debajo del ratón—, que se estira para hacerle sitio.
 //     Son búsquedas escritas en el buscador como cualquier otra —el buscador
 //     sigue siendo lo único que decide qué se ve—, pero con sitio fijo porque
 //     son las cuatro que se usan todos los días. No parecen carpetas a
@@ -83,6 +85,17 @@ Rectangle {
     /// Las filas no van de borde a borde: con su margen y sus esquinas se leen
     /// como cosas que se pinchan, no como renglones de una tabla.
     readonly property real sangria: Math.round(tema.hueco * 0.6)
+    /// Del filo de una fila a lo que lleva dentro. Con la sangría, la columna
+    /// en la que empieza todo el panel —iconos, rótulos, el pie— y, en
+    /// espejo, la columna en la que acaba: las cuentas y los «+».
+    readonly property real relleno: Math.round(tema.hueco * 0.7)
+    readonly property real orilla: sangria + relleno
+    readonly property real anchoFila: width - sangria * 2
+    /// Del icono de una fila a su texto.
+    readonly property real ladoIcono: Math.round(tema.fuente * 1.15)
+    readonly property real inicioTexto: relleno * 2 + ladoIcono
+    /// Entre una sección y la siguiente. Dentro de una, las filas van seguidas.
+    readonly property real entreSecciones: Math.round(tema.hueco * 1.25)
 
     /// Soltar en «Todo» o en el hueco: una carpeta vuelve a la raíz, unos
     /// elementos salen de la carpeta que se está mirando sin entrar en ninguna.
@@ -118,7 +131,7 @@ Rectangle {
         signal menu(real px, real py)
 
         x: lateral.sangria
-        width: lateral.width - lateral.sangria * 2 - 1
+        width: lateral.anchoFila
         height: lateral.altoFila
         radius: tema.radio
         color: elegida ? tema.marcador : (encima ? tema.borde : "transparent")
@@ -136,8 +149,8 @@ Rectangle {
             id: iconoFila
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            anchors.leftMargin: tema.hueco * 0.7
-            width: Math.round(tema.fuente * 1.15)
+            anchors.leftMargin: lateral.relleno
+            width: lateral.ladoIcono
             height: width
             nombre: fila.icono
             color: fila.elegida ? tema.texto : tema.textoTenue
@@ -145,8 +158,8 @@ Rectangle {
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            anchors.left: iconoFila.right
-            anchors.leftMargin: tema.hueco * 0.7
+            anchors.left: parent.left
+            anchors.leftMargin: lateral.inicioTexto
             anchors.right: cuentaFila.left
             anchors.rightMargin: tema.hueco * 0.5
             elide: Text.ElideRight
@@ -159,7 +172,7 @@ Rectangle {
             id: cuentaFila
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            anchors.rightMargin: tema.hueco * 0.7
+            anchors.rightMargin: lateral.relleno
             text: fila.cuenta
             color: tema.textoTenue
             opacity: fila.cuentaTapada ? 0 : 1
@@ -189,20 +202,24 @@ Rectangle {
     }
 
     // Una cabecera de sección: rótulo en versalitas y, si se dice, un «+».
+    // Los dos centrados en la misma línea y del alto de una fila; el «+» acaba
+    // donde acaban las cuentas de las filas de debajo.
     component Cabecera: Item {
         id: cab
         property string texto: ""
         property string pista: ""
         property bool conMas: true
+        /// Lo que es la sección, para quien se quede encima del rótulo.
+        property string explicacion: ""
         signal mas()
         width: lateral.width
-        height: Math.round(tema.fuente * 2.5)
+        height: lateral.altoFila
 
         Text {
+            id: rotuloCab
             anchors.left: parent.left
-            anchors.leftMargin: lateral.sangria + tema.hueco * 0.7
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: tema.hueco * 0.45
+            anchors.leftMargin: lateral.orilla
+            anchors.verticalCenter: parent.verticalCenter
             text: cab.texto.toUpperCase()
             color: tema.textoTenue
             font.pixelSize: tema.fuente * 0.78
@@ -212,12 +229,90 @@ Rectangle {
         BotonIcono {
             visible: cab.conMas
             anchors.right: parent.right
-            anchors.rightMargin: lateral.sangria
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: tema.hueco * 0.1
+            // Se alinea el signo, no el botón: el trazo del «+» ocupa el
+            // centro de la caja y quedaba metido respecto a las cuentas.
+            anchors.rightMargin: lateral.orilla - Math.round(altura * 0.2 + altura * 0.6 * 5 / 24)
             icono: "mas"
             pista: cab.pista
             onPulsado: cab.mas()
+        }
+        HoverHandler { id: sobreCab; enabled: cab.explicacion.length > 0 }
+        Timer {
+            interval: 450
+            running: sobreCab.hovered
+            onTriggered: ventana.pistas.mostrar(rotuloCab, cab.explicacion)
+        }
+        Connections {
+            target: sobreCab
+            function onHoveredChanged() { if (!sobreCab.hovered) ventana.pistas.ocultar(rotuloCab) }
+        }
+    }
+
+    // Una de las vistas fijas: un icono, y su nombre cuando toca.
+    component Vista: Item {
+        id: vista
+        property string icono: ""
+        property string texto: ""
+        property string cuenta: ""
+        property bool elegida: false
+        /// Si es la que enseña su nombre ahora.
+        property bool extendida: false
+        property real ancho: 0
+        readonly property bool encima: sobreVista.containsMouse
+        signal pulsada()
+
+        width: ancho
+        height: lateral.altoFila
+        clip: true
+        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+        Icono {
+            id: iconoVista
+            anchors.verticalCenter: parent.verticalCenter
+            x: lateral.relleno
+            width: lateral.ladoIcono
+            height: width
+            nombre: vista.icono
+            color: vista.elegida || vista.encima ? tema.texto : tema.textoTenue
+            Behavior on color { ColorAnimation { duration: 120 } }
+            scale: sobreVista.pressed ? 0.88 : 1
+            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        }
+        Text {
+            id: nombreVista
+            anchors.verticalCenter: parent.verticalCenter
+            x: lateral.inicioTexto
+            // Al ancho que tendrá abierta, no al de ahora: recortando el
+            // texto mientras se estira, los puntos suspensivos parpadeaban.
+            width: Math.max(0, vistas.anchoExtendida - x - lateral.relleno
+                               - (cuentaVista.text.length > 0 ? cuentaVista.implicitWidth + lateral.relleno : 0))
+            elide: Text.ElideRight
+            text: vista.texto
+            color: tema.texto
+            opacity: vista.extendida ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            font.pixelSize: tema.fuente
+            font.weight: vista.elegida ? Font.DemiBold : Font.Normal
+        }
+        Text {
+            id: cuentaVista
+            anchors.verticalCenter: parent.verticalCenter
+            x: vistas.anchoExtendida - implicitWidth - lateral.relleno
+            text: vista.cuenta
+            color: tema.textoTenue
+            opacity: nombreVista.opacity
+            font.pixelSize: tema.fuente * 0.88
+        }
+        MouseArea {
+            id: sobreVista
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                // Como las filas: tocar el panel se lleva el foco de la malla.
+                lateral.forceActiveFocus()
+                vista.pulsada()
+            }
         }
     }
 
@@ -239,8 +334,8 @@ Rectangle {
             x: lateral.sangria
             altura: Math.round(tema.fuente * 2.6)
             icono: "engranaje"
-            pista: novedades.nueva.length > 0 ? qsTr("ajustes: hay una versión nueva (Ctrl+,)")
-                                               : qsTr("ajustes (Ctrl+,)")
+            pista: novedades.nueva.length > 0 ? qsTr("ajustes: hay una versión nueva") + ventana.tecla("ajustes")
+                                               : qsTr("ajustes") + ventana.tecla("ajustes")
             onPulsado: ventana.abrirAjustes()
 
             Rectangle {
@@ -262,13 +357,13 @@ Rectangle {
             // Al renombrar, todo el ancho que haya: el nombre nuevo puede ser
             // más largo que el de ahora.
             width: lateral.renombrando
-                   ? parent.width - x - lateral.sangria - 1
-                   : Math.min(parent.width - x - lateral.sangria - 1,
+                   ? parent.width - x - lateral.sangria
+                   : Math.min(parent.width - x - lateral.sangria,
                               rotuloBiblio.implicitWidth + flecha.width + tema.hueco * 2)
             height: Math.round(tema.fuente * 2.3)
             radius: tema.radio
             color: lateral.renombrando ? tema.fondo
-                                       : (sobreNombre.containsMouse ? tema.borde : "transparent")
+                                       : (sobreNombre.containsMouse && !ventana.bibliotecaAbierta ? tema.borde : "transparent")
             border.color: lateral.renombrando ? tema.seleccion : "transparent"
             border.width: lateral.renombrando ? 1 : 0
 
@@ -331,8 +426,7 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    const p = nombreBiblio.mapToItem(ventana.contentItem, 0, nombreBiblio.height)
-                    ventana.abrirMenuBiblioteca(p.x, p.y + tema.hueco * 0.3)
+                    ventana.abrirMenuBiblioteca(nombreBiblio)
                 }
             }
         }
@@ -345,52 +439,126 @@ Rectangle {
     }
 
     // ------------------------------------------------------ las vistas fijas
-    Column {
+    Item {
         id: vistas
         anchors { top: cabeza.bottom; left: parent.left; right: parent.right }
-        anchors.topMargin: tema.hueco * 0.6
-        spacing: 1
+        anchors.topMargin: lateral.sangria
+        anchors.leftMargin: lateral.sangria
+        anchors.rightMargin: lateral.sangria
+        height: lateral.altoFila
 
-        Fila {
-            id: todo
-            icono: "todo"
-            texto: qsTr("Todo")
-            cuenta: nucleo.total > 0 ? Textos.numero(nucleo.total) : ""
-            elegida: ventana.vistaFija === "todo"
-            // Desde una carpeta dinámica o una vista fija, «Todo» es quitar
-            // su búsqueda; desde una carpeta, salir de ella.
-            onPulsada: {
-                if (ventana.carpetaActual.length > 0) ventana.irACarpeta("")
-                else ventana.aplicarBusqueda("")
-            }
-            color: soltarTodo.containsDrag ? tema.borde
-                                           : (elegida ? tema.marcador : (encima ? tema.borde : "transparent"))
+        readonly property var piezas: [todo, sinEtiquetar, recientes, papelera]
+        /// La que se mira, o -1 dentro de una carpeta o de una búsqueda.
+        readonly property int puesta: {
+            for (let i = 0; i < piezas.length; i++) if (piezas[i].elegida) return i
+            return -1
+        }
+        readonly property int rozada: {
+            for (let i = 0; i < piezas.length; i++) if (piezas[i].encima) return i
+            return -1
+        }
+        /// La que está estirada. Cambia con un respiro: al estirarse una, las
+        /// demás se mueven, y cruzar la fila deprisa era una persecución.
+        property int extendida: puesta
+        onPuestaChanged: extendida = puesta
+        onRozadaChanged: cambio.restart()
+        Timer {
+            id: cambio
+            interval: vistas.rozada >= 0 ? 160 : 320
+            onTriggered: vistas.extendida = vistas.rozada >= 0 ? vistas.rozada : vistas.puesta
+        }
+        readonly property real anchoIcono: lateral.ladoIcono + lateral.relleno * 2
+        readonly property real anchoExtendida: width - anchoIcono * (piezas.length - 1)
+        // Sin ninguna estirada, los iconos se reparten la fila.
+        function anchoDe(i) { return extendida < 0 ? width / piezas.length : i === extendida ? anchoExtendida : anchoIcono }
 
-            DropArea {
-                id: soltarTodo
-                anchors.fill: parent
-                keys: ["application/x-grimorio-ids", "application/x-grimorio-carpeta"]
-                onDropped: function (caida) { lateral.soltarFuera(caida) }
+        // La marca de la puesta: una sola, que se desliza y se estira con ella.
+        Rectangle {
+            readonly property Item pieza: vistas.puesta >= 0 ? vistas.piezas[vistas.puesta] : null
+            visible: opacity > 0 && !tema.liquido
+            opacity: pieza ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            x: pieza ? pieza.x : 0
+            width: pieza ? pieza.width : vistas.anchoIcono
+            height: parent.height
+            radius: tema.radio
+            color: tema.marcador
+        }
+        Rectangle {
+            anchors.fill: filaVistas
+            radius: tema.radio
+            color: tema.borde
+            visible: soltarTodo.containsDrag
+        }
+
+        Row {
+            id: filaVistas
+            Vista {
+                id: todo
+                icono: "todo"
+                texto: qsTr("Todo")
+                cuenta: nucleo.total > 0 ? Textos.numero(nucleo.total) : ""
+                elegida: ventana.vistaFija === "todo"
+                extendida: vistas.extendida === 0
+                ancho: vistas.anchoDe(0)
+                // Desde una carpeta dinámica o una vista fija, «Todo» es quitar
+                // su búsqueda; desde una carpeta, salir de ella.
+                onPulsada: {
+                    if (ventana.carpetaActual.length > 0) ventana.irACarpeta("")
+                    else ventana.aplicarBusqueda("")
+                }
+            }
+            Vista {
+                id: sinEtiquetar
+                icono: "etiqueta"
+                texto: qsTr("Sin etiquetar")
+                elegida: ventana.vistaFija === "sinEtiquetar"
+                extendida: vistas.extendida === 1
+                ancho: vistas.anchoDe(1)
+                onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaSinEtiquetar)
+            }
+            Vista {
+                id: recientes
+                icono: "reloj"
+                texto: qsTr("Recientes")
+                elegida: ventana.vistaFija === "recientes"
+                extendida: vistas.extendida === 2
+                ancho: vistas.anchoDe(2)
+                onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaRecientes)
+            }
+            Vista {
+                id: papelera
+                icono: "papelera"
+                texto: qsTr("Papelera")
+                cuenta: nucleo.tirados > 0 ? Textos.numero(nucleo.tirados) : ""
+                elegida: ventana.enPapelera
+                extendida: vistas.extendida === 3
+                ancho: vistas.anchoDe(3)
+                onPulsada: ventana.verPapelera(!ventana.enPapelera)
             }
         }
-        Fila {
-            icono: "etiqueta"
-            texto: qsTr("Sin etiquetar")
-            elegida: ventana.vistaFija === "sinEtiquetar"
-            onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaSinEtiquetar)
+
+        Lente {
+            anchors.fill: filaVistas
+            fila: filaVistas
+            pieza: vistas.puesta >= 0 ? vistas.piezas[vistas.puesta] : null
+            velo: tema.marcador
+            // Igual que el cristal del panel (Ventana.qml).
+            detras: Vidrio {
+                fuente: ventana.luzCristal
+                radio: 0
+                refraccion: 0
+                dispersion: 0
+                brillo: 0
+            }
         }
-        Fila {
-            icono: "reloj"
-            texto: qsTr("Recientes")
-            elegida: ventana.vistaFija === "recientes"
-            onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaRecientes)
-        }
-        Fila {
-            icono: "papelera"
-            texto: qsTr("Papelera")
-            cuenta: nucleo.tirados > 0 ? Textos.numero(nucleo.tirados) : ""
-            elegida: ventana.enPapelera
-            onPulsada: ventana.verPapelera(!ventana.enPapelera)
+
+        // Soltar en la fila es soltar en «Todo».
+        DropArea {
+            id: soltarTodo
+            anchors.fill: parent
+            keys: ["application/x-grimorio-ids", "application/x-grimorio-carpeta"]
+            onDropped: function (caida) { lateral.soltarFuera(caida) }
         }
     }
 
@@ -431,7 +599,9 @@ Rectangle {
     Cabecera {
         id: cabeceraDinamicas
         anchors.top: vistas.bottom
+        anchors.topMargin: lateral.entreSecciones
         texto: qsTr("carpetas dinámicas")
+        explicacion: qsTr("Se llenan solas con lo que encaje en sus filtros. Pulsa + para crear una, o filtra algo y «guardar como carpeta».")
         // Sin nada escrito no hay qué guardar, y el botón lo dice en vez de no
         // hacer nada.
         pista: ventana.hayFiltroGuardable
@@ -466,7 +636,7 @@ Rectangle {
                     id: quitarB
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: parent.right
-                    anchors.rightMargin: tema.hueco * 0.2
+                    anchors.rightMargin: lateral.relleno - Math.round(altura * 0.2)
                     visible: filaB.encima || encima
                     icono: "cerrar"
                     pista: qsTr("borrar «%1» (no borra nada de dentro)").arg(filaB.modelData.nombre)
@@ -475,25 +645,11 @@ Rectangle {
             }
         }
 
-        // Vacía, la sección se explica sola: «carpetas dinámicas» a secas no
-        // dice que se llenan guardando un filtro.
-        Text {
-            visible: nucleo.busquedas.length === 0 && !lateral.guardando
-            x: lateral.sangria + tema.hueco * 0.7
-            width: lateral.width - x - lateral.sangria - tema.hueco
-            topPadding: tema.hueco * 0.2
-            bottomPadding: tema.hueco * 0.4
-            wrapMode: Text.Wrap
-            text: qsTr("Pulsa + o filtra algo y «guardar como carpeta»: se rellena sola con lo que vaya encajando, y sus filtros se cambian desde dentro.")
-            color: tema.textoTenue
-            font.pixelSize: tema.fuente * 0.85
-            lineHeight: 1.15
-        }
-
         FilaNueva {
             id: nombreBusqueda
             x: lateral.sangria
-            width: lateral.width - lateral.sangria * 2 - 1
+            width: lateral.anchoFila
+            icono: "dinamica"
             visible: lateral.guardando
             height: visible ? lateral.altoFila : 0
             seguir: false
@@ -512,8 +668,9 @@ Rectangle {
     Cabecera {
         id: cabecera
         anchors.top: dinamicas.bottom
+        anchors.topMargin: lateral.entreSecciones
         texto: qsTr("carpetas")
-        pista: qsTr("nueva carpeta  (Ctrl+Mayús+N)")
+        pista: qsTr("nueva carpeta") + ventana.tecla("carpeta")
         onMas: lateral.nuevaCarpeta("")
     }
 
@@ -546,7 +703,7 @@ Rectangle {
             FilaCarpeta {
                 id: fila
                 x: lateral.sangria
-                width: parent.width - lateral.sangria * 2 - 1
+                width: lateral.anchoFila
                 height: lateral.altoFila
                 nombre: ranura.modelData.nombre
                 cuenta: ranura.modelData.cuenta
@@ -576,7 +733,8 @@ Rectangle {
         id: editor
         visible: lateral.creando
         x: lateral.sangria
-        width: lateral.width - lateral.sangria * 2 - 1
+        width: lateral.anchoFila
+        height: lateral.altoFila
         padre: lateral.creandoDentro
         readonly property int indice: lateral.creandoDentro.length > 0
                                       ? lateral.indiceDe(lateral.creandoDentro) : -1
@@ -620,7 +778,9 @@ Rectangle {
                     lateral.nuevaCarpeta("")
                     return
                 }
-                ventana.irACarpeta("")
+                // Y, como cualquier hueco de la ventana, suelta lo elegido.
+                modelo.limpiarSeleccion()
+                if (ventana.carpetaActual.length > 0 || ventana.dinamicaActual.length > 0) ventana.irACarpeta("")
             }
         }
 
@@ -668,10 +828,11 @@ Rectangle {
         Text {
             id: rotuloPie
             anchors.left: parent.left
-            anchors.leftMargin: lateral.sangria + tema.hueco * 0.7
+            anchors.leftMargin: lateral.orilla
             anchors.right: parent.right
-            anchors.rightMargin: lateral.sangria + tema.hueco * 0.7
-            y: tema.hueco * 0.8
+            anchors.rightMargin: lateral.orilla
+            // El texto y la raya, juntos, en el centro del pie.
+            y: Math.round((pie.height - height - raya.height - raya.anchors.topMargin) / 2)
             elide: Text.ElideRight
             text: pie.bytes > 0 ? Textos.elementos(nucleo.total) + " · " + Textos.peso(pie.bytes)
                                 : Textos.elementos(nucleo.total)

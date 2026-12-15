@@ -6,6 +6,7 @@
 
 mod bench;
 mod fmt;
+mod mcp;
 mod nativo;
 mod synth;
 
@@ -68,6 +69,20 @@ enum Cmd {
         /// elemento importado y se busca con el texto
         #[arg(long, value_name = "URL")]
         origen: Option<String>,
+    },
+    /// Trae una biblioteca de Eagle: archivos, carpetas, etiquetas, estrellas,
+    /// notas y de qué web vino cada cosa. La de Eagle no se toca
+    Eagle {
+        /// La carpeta que acaba en .library
+        #[arg(value_name = "RUTA")]
+        ruta: PathBuf,
+    },
+    /// Abre la biblioteca a un asistente (Claude, Codex…) por MCP. Lo lanza el
+    /// asistente, no se usa a mano
+    Mcp {
+        /// Enseñar también lo marcado como +18
+        #[arg(long)]
+        con_adultos: bool,
     },
     /// Lista lo último importado
     Ls {
@@ -370,6 +385,38 @@ fn run(cli: &Cli) -> Result<(), Box<dyn std::error::Error>> {
             }
             Ok(())
         }
+
+        Cmd::Eagle { ruta } => {
+            let mut lib = open_lib_escritura(cli)?;
+            let inf = grimorio_core::eagle::importar(&mut lib, ruta, &|done, total| {
+                eprint!("\r  {}", fmt::progress_bar(done, total, 28));
+            })?;
+            eprintln!();
+            let r = &inf.importacion;
+            println!(
+                "{} {} elementos y {} carpetas · {}",
+                fmt::accent("traído de Eagle:"),
+                fmt::bold(&r.imported.to_string()),
+                inf.carpetas,
+                fmt::bytes(r.bytes)
+            );
+            for (n, que) in [
+                (r.duplicates, "repetidos, no se vuelven a traer"),
+                (inf.en_papelera, "estaban en la papelera de Eagle"),
+                (r.unsupported, "de un formato que Grimorio no guarda"),
+                (inf.ilegibles.len(), "sin ficha o sin archivo"),
+            ] {
+                if n > 0 {
+                    println!("{}", fmt::dim(&format!("  {n} {que}")));
+                }
+            }
+            for (path, err) in r.failed.iter().take(10) {
+                println!("  {} {}: {}", fmt::warn("falló"), path.display(), err);
+            }
+            Ok(())
+        }
+
+        Cmd::Mcp { con_adultos } => mcp::correr(cli, *con_adultos),
 
         Cmd::Ls { limit, sort } => {
             let lib = open_lib(cli)?;

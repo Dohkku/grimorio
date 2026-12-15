@@ -44,6 +44,7 @@ For a test library: `grim synth ~/bench.grimorio --items 100000`.
 | `Ctrl+C` | copy the selection (files, and the image if it is one) |
 | `Ctrl+V` | paste: image, files or a web address |
 | `Ctrl+E` | export the selection to a folder |
+| `Ctrl+T` | float the selected item on top of the other windows |
 | `Ctrl+Shift+N` | new folder |
 | `Ctrl+Shift+X` | capture an area of the screen |
 | `Ctrl+L` | cycle through the three views: justified, grid and list |
@@ -706,12 +707,12 @@ Video also plays outside the viewer:
 
 | Where | When |
 |---|---|
-| in the grid cell | on hover, and only that one |
+| in the grid cell | when the mouse rests on it for a moment, and only that one |
 | in the inspector | whenever a video is selected and the viewer is closed |
 | in the viewer | when it opens |
 
-In the grid it loops without sound (a grid that makes noise by itself is
-impossible to look at); in the inspector and in the viewer, with sound and
+In the grid it loops without sound unless you turn it on in settings (a grid that
+makes noise by itself is impossible to look at); in the inspector and in the viewer, with sound and
 controls.
 
 **One video, rather than all the visible ones.** There was a mode that played

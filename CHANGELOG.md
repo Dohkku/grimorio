@@ -7,6 +7,36 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.33
+
+- **Bring your Eagle library.** In the library menu, «import an Eagle
+  library…» brings the files with their folders, tags, stars, notes, dates and
+  the website each one came from. Your Eagle library is not touched, and
+  importing again only adds what is missing.
+- **Keep a reference in sight.** «Float on top» (Ctrl+T) opens what you picked in
+  a small window that stays above the others, to draw, animate or model next to
+  it. It works with images, GIFs, video, sound, PDF, 3D models and fonts. The
+  wheel changes its size and Ctrl+wheel its transparency; in videos, Space
+  pauses and «,» and «.» go frame by frame.
+- **Connect Claude, Codex or another assistant.** With `grim mcp` it can search
+  your library, look at the images, tag them and sort them into folders. It
+  can't delete anything, and it doesn't see what you marked as adult. The README
+  says how to set it up.
+- **An interface that steps aside.** The top and bottom bars tuck themselves
+  away and leave the screen to your images; move the mouse near the top and that
+  bar comes back. The fixed views in the sidebar are now a row of icons.
+- **Change the keyboard shortcuts.** In Settings → shortcuts, click one and press
+  the new key. F11 makes the window full screen.
+- **A calmer viewer.** It has a button to leave, a single click no longer skips
+  to the next photo, and photos and videos change without jumps or black gaps.
+- **Videos in the grid start muted** when you rest the mouse on them. If you want
+  sound, turn it on in Settings.
+- **Liquid glass menus and selectors.** Menus flow out of their button like a
+  drop and stay joined to it, and a lens slides to whatever you pick, in the
+  settings index too.
+- **A cleaner list.** In narrow windows it drops columns instead of covering the
+  names, and videos no longer start playing in the middle of a row.
+
 ## 0.1.32
 
 - **The glass theme, out of the box.** New installs start with it when the

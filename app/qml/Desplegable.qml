@@ -36,46 +36,55 @@ Item {
     /// alto se sabe un instante después de poner las opciones.
     property real pedidoX: 0
     property real pedidoY: 0
-    /// Lo que se pulsó para abrirlo, en coordenadas del menú. Con vidrio
-    /// líquido el menú brota de ahí: sale de su botón estirándose por un
-    /// cuello de gel y se queda unido a él mientras está abierto.
-    property rect ancla: Qt.rect(0, 0, 0, 0)
-    readonly property bool conGota: tema.liquido && ancla.width > 0 && cuadro.y > ancla.y
-    /// 0 recién pulsado, 1 abierto del todo (con un pequeño rebote).
-    property real brote: 1
-
+    /// De dónde sale, en coordenadas del menú: lo que se pulsó, o el punto del
+    /// clic derecho.
+    property rect ancla: Qt.rect(0, 0, 1, 1)
+    /// El botón del que cuelga, si lo hay: él y el menú son una sola pieza
+    /// mientras está abierto (Liquido.qml), así que se quita su marco.
+    property Item boton: null
+    onBotonChanged: {
+        if (fundido) fundido.fundido = false
+        fundido = boton && boton.fundido !== undefined ? boton : null
+        if (fundido) fundido.fundido = true
+    }
+    property var fundido: null
+    /// Cuánto ha llenado su sitio: 0 recién pulsado, 1 abierto del todo.
+    property real avance: 0
     NumberAnimation {
         id: brotar
-        target: menu; property: "brote"
-        from: 0; to: 1; duration: 460
-        easing.type: Easing.OutBack; easing.overshoot: 1.1
+        target: menu; property: "avance"
+        from: 0; to: 1; duration: 620
     }
-
-    // Al cerrar, el camino de vuelta, más corto que el de ida: con vidrio
-    // líquido el cuadro se recoge en el botón del que salió; sin él se
-    // desvanece subiendo un poco.
+    // Sale cuando ya se ha pintado una vez: montar una lista larga se lleva un
+    // fotograma largo, y la animación, que va por reloj, llegaba empezada.
+    FrameAnimation {
+        id: arranque
+        property bool esperando: false
+        property int cuenta: 0
+        running: esperando
+        onTriggered: {
+            cuenta += 1
+            if (cuenta < 3) return
+            esperando = false
+            if (menu.abierto) brotar.restart()
+        }
+    }
     SequentialAnimation {
         id: recoger
-        ParallelAnimation {
-            NumberAnimation {
-                target: menu; property: "brote"
-                to: menu.conGota ? 0 : menu.brote; duration: menu.conGota ? 210 : 0
-                easing.type: Easing.InOutQuad
-            }
-            NumberAnimation {
-                target: menu; property: "opacity"
-                to: menu.conGota ? 1 : 0; duration: menu.conGota ? 210 : 150
-                easing.type: Easing.OutQuad
-            }
+        NumberAnimation {
+            target: menu; property: "avance"
+            to: 0; duration: 380
         }
-        ScriptAction { script: { menu.visible = false; menu.opacity = 1; menu.brote = 1 } }
+        ScriptAction { script: { menu.visible = false; menu.boton = null } }
     }
 
     function abrir(anclaje, def) {
         const p = anclaje.mapToItem(menu, 0, 0)
-        abrirEn(p.x, p.y + anclaje.height + tema.hueco * 0.4, def)
+        // Un poco más a la izquierda que el botón: así el cuello tiene su curva
+        // a los dos lados, en vez de salir de una esquina.
+        abrirEn(p.x - tema.fuente * 1.4, p.y + anclaje.height + tema.fuente * 0.5, def)
         ancla = Qt.rect(p.x, p.y, anclaje.width, anclaje.height)
-        if (conGota) brotar.restart()
+        boton = anclaje
     }
 
     /// Abre con la esquina de arriba a la izquierda en (px, py), en
@@ -84,7 +93,6 @@ Item {
     /// para leerlo no es un menú.
     function abrirEn(px, py, def) {
         recoger.stop()
-        opacity = 1
         modo = def.modo || "lista"
         opciones = def.opciones || []
         actual = def.actual || ""
@@ -93,10 +101,14 @@ Item {
         alElegir = def.alElegir || null
         pedidoX = px
         pedidoY = py
-        ancla = Qt.rect(0, 0, 0, 0)
-        brote = 1
+        ancla = Qt.rect(px, py, 1, 1)
+        boton = null
         visible = true
         abierto = true
+        brotar.stop()
+        avance = 0
+        arranque.cuenta = 0
+        arranque.esperando = true
         if (modo === "texto") {
             campo.text = ""
             campo.forceActiveFocus()
@@ -118,6 +130,7 @@ Item {
         buscaEtiqueta.focus = false
         if (!abierto) return
         abierto = false
+        arranque.esperando = false
         brotar.stop()
         recoger.restart()
     }
@@ -134,49 +147,8 @@ Item {
         onPressed: menu.cerrar()
     }
 
-    // El vidrio que brota: el cuadro del menú fundido con el botón del que
-    // sale. Crece hacia abajo desde el botón; lo de dentro aparece al final.
-    Cristal {
-        parte: "sombra"
-        visible: menu.conGota
-        opacity: Math.min(1, menu.brote)
-        altura: 1.4
-        x: cuadro.x; y: cuadro.y; width: cuadro.width; height: cuadro.height * Math.min(1, menu.brote)
-    }
-    Vidrio {
-        id: brotado
-        visible: menu.conGota
-        readonly property real orilla: tema.hueco
-        x: Math.min(menu.ancla.x, cuadro.x) - orilla
-        y: menu.ancla.y - orilla
-        width: Math.max(menu.ancla.x + menu.ancla.width, cuadro.x + cuadro.width) - x + orilla
-        height: cuadro.y + cuadro.height - y + orilla * 2
-        fuente: visible ? ventana.fondoCristal : null
-        tinte: tema.vidrioDenso
-        escarcha: tema.fuente * 1.6
-        radio: cuadro.radius
-        caja: Qt.rect(cuadro.x - x, cuadro.y - y, cuadro.width,
-                      Math.max(1, cuadro.height * menu.brote))
-        gota: Qt.rect(menu.ancla.x - x, menu.ancla.y - y, menu.ancla.width, menu.ancla.height)
-        radioGota: menu.ancla.height / 2
-        blanduraGota: tema.fuente * 1.3
-        gotaClara: 1
-    }
-
     Rectangle {
         id: cuadro
-        // Brotando, lo de dentro llega al final, cuando ya tiene sitio.
-        opacity: menu.conGota ? Math.max(0, Math.min(1, (menu.brote - 0.55) / 0.35)) : 1
-        Cristal {
-            visible: !menu.conGota
-            anchors.fill: parent
-            radio: parent.radius
-            relleno: tema.panel
-            marco: true
-            altura: 1.4
-            entrada: true
-            desde: Item.Top
-        }
         x: Math.max(tema.hueco, Math.min(menu.pedidoX, menu.width - width - tema.hueco))
         y: menu.pedidoY + height + tema.hueco <= menu.height
            ? menu.pedidoY : Math.max(tema.hueco, menu.height - height - tema.hueco)
@@ -186,7 +158,7 @@ Item {
         width: menu.modo === "lista" ? tema.fuente * 21 : tema.fuente * 20
         height: contenido.height + tema.hueco
         radius: tema.radio
-        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
         border.color: tema.borde
         border.width: 0
@@ -195,6 +167,8 @@ Item {
 
         Column {
             id: contenido
+            // Mientras llega no se puede elegir.
+            enabled: menu.avance > 0.7
             y: tema.hueco * 0.5
             width: parent.width
 
@@ -580,5 +554,12 @@ Item {
                 }
             }
         }
+    }
+
+    Liquido {
+        cuadro: cuadro
+        avance: menu.avance
+        ancla: menu.ancla
+        boton: menu.boton
     }
 }

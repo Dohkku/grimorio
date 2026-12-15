@@ -72,7 +72,12 @@ Flickable {
         easing.type: Easing.OutCubic
     }
 
+    /// Alguien ha rodado la galería, con la rueda, el panel táctil o el dedo.
+    /// No se avisa al mover `contentY` por programa: buscar también la mueve.
+    signal rodada()
+
     function rodar(e) {
+        if (contentHeight > height) rodada()
         const tope = Math.max(0, contentHeight - height)
         // Un panel táctil manda la rueda por fases (empieza, sigue, acaba) y
         // en píxeles: esos se siguen uno a uno, sin animar ni acelerar, que el
@@ -209,7 +214,7 @@ Flickable {
         }
     }
 
-    onMovementStarted: deslizar.stop()
+    onMovementStarted: { deslizar.stop(); rodada() }
 
     /// Qué vídeo se mueve y dónde: `{indice, x, y, ancho, alto}`, o nada.
     ///
@@ -255,14 +260,65 @@ Flickable {
         function onVisorAbiertoChanged() { malla.repartirVideos() }
     }
 
+    /// El vídeo no arranca al pasar sino al quedarse: cruzando la galería, cada
+    /// celda del camino se ponía en marcha y el ojo se iba detrás.
+    property var candidato: undefined
+    Timer {
+        id: quedarse
+        interval: 700
+        onTriggered: {
+            malla.videoEncima = malla.candidato
+            malla.pedirReparto()
+        }
+    }
     function marcarPasada(dentro, indice, x, y, ancho, alto) {
         if (dentro) {
-            videoEncima = { "indice": indice, "x": x, "y": y,
-                            "ancho": ancho, "alto": alto }
-        } else if (videoEncima !== undefined && videoEncima.indice === indice) {
+            candidato = { "indice": indice, "x": x, "y": y,
+                          "ancho": ancho, "alto": alto }
+            quedarse.restart()
+        } else if (candidato !== undefined && candidato.indice === indice) {
+            quedarse.stop()
+            candidato = undefined
             videoEncima = undefined
+            pedirReparto()
         }
-        pedirReparto()
+    }
+
+    // ----------------------------------------------------------- insignias
+    //
+    // Cuánto dura un vídeo, de qué es un documento. Antes estaba en cada celda
+    // a todas horas; ahora sale al quedarse encima y aguanta un momento al
+    // salir, para poder leerla sin dejar el ratón clavado.
+    //
+    // Son dos para toda la malla, por encima de los vídeos: una para la celda
+    // de ahora y otra que se va despidiendo de la anterior.
+    property int turno: 0
+    property var pedida: undefined
+    // Las celdas que solo se cruzan no piden sitio: si no, le quitaban el suyo
+    // a la que se estaba despidiendo.
+    Timer {
+        id: esperaInsignia
+        interval: 220
+        onTriggered: {
+            malla.turno = 1 - malla.turno
+            insignias.itemAt(malla.turno).llegar(malla.pedida)
+        }
+    }
+    function insignia(dentro, indice, familia, x, y, ancho, alto) {
+        if (dentro) {
+            pedida = { indice: indice, familia: familia, x: x + ancho, y: y + alto, alto: alto }
+            esperaInsignia.restart()
+        } else {
+            if (pedida !== undefined && pedida.indice === indice) esperaInsignia.stop()
+            for (let k = 0; k < insignias.count; k++)
+                if (insignias.itemAt(k).indice === indice) insignias.itemAt(k).salir()
+        }
+    }
+    // Rodando, la celda de debajo del ratón es otra sin que nadie haya salido.
+    onRodada: { esperaInsignia.stop(); for (let k = 0; k < insignias.count; k++) insignias.itemAt(k).salir() }
+    function quitarInsignias() {
+        esperaInsignia.stop()
+        for (let k = 0; k < insignias.count; k++) insignias.itemAt(k).quitar()
     }
 
     Connections {
@@ -285,8 +341,11 @@ Flickable {
     Connections {
         target: modelo
         function onModelReset() {
+            quedarse.stop()
             videos.sitio = undefined
+            malla.candidato = undefined
             malla.videoEncima = undefined
+            malla.quitarInsignias()
             malla.pedirReparto()
         }
     }
@@ -309,6 +368,7 @@ Flickable {
     Connections {
         target: disposicion
         function onGeometriaCambio() {
+            malla.quitarInsignias()
             malla.actualizar()
             malla.situarFoco()
         }
@@ -387,7 +447,12 @@ Flickable {
                 malla.sembrarFoco(cx, cy, cancho, calto)
             }
             onPasada: function (dentro, indice, cx, cy, cancho, calto) {
-                if (familia === Textos.VIDEO && !censurado)
+                // Sin miniatura, la celda ya dice qué es; en lista hay columnas.
+                if (familia !== Textos.IMAGEN && !sinDibujo && !enLista)
+                    malla.insignia(dentro, indice, familia, cx, cy, cancho, calto)
+                // En lista no: la fila es casi toda texto, y el vídeo salía
+                // flotando en medio.
+                if (familia === Textos.VIDEO && !censurado && !enLista)
                     malla.marcarPasada(dentro, indice, cx, cy, cancho, calto)
             }
         }
@@ -397,6 +462,52 @@ Flickable {
     MallaVideos {
         id: videos
         anchors.fill: parent
+    }
+
+    Repeater {
+        id: insignias
+        model: 2
+        delegate: Rectangle {
+            id: insignia
+            property int indice: -1
+            property bool puesta: false
+            property real cx: 0
+            property real cy: 0
+
+            function llegar(p) {
+                despedida.stop()
+                indice = p.indice
+                cx = p.x
+                cy = p.y
+                rotulo.text = p.alto > tema.fuente * 3
+                    ? Textos.insignia(p.familia, modelo.extDe(p.indice), modelo.duracionDe(p.indice)) : ""
+                puesta = true
+            }
+            function salir() { if (puesta) despedida.restart() }
+            function quitar() {
+                despedida.stop()
+                puesta = false
+                indice = -1
+            }
+            Timer { id: despedida; interval: 1400; onTriggered: insignia.quitar() }
+
+            z: 5
+            x: cx - width - Math.round(tema.hueco * 0.5)
+            y: cy - height - Math.round(tema.hueco * 0.5)
+            width: rotulo.implicitWidth + tema.hueco * 0.8
+            height: rotulo.implicitHeight + tema.hueco * 0.3
+            radius: height / 2
+            color: tema.fondo
+            opacity: puesta && rotulo.text.length > 0 ? 0.82 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Text {
+                id: rotulo
+                anchors.centerIn: parent
+                color: tema.texto
+                font.pixelSize: tema.fuente * 0.8
+            }
+        }
     }
 
     // El anillo del foco, por encima de todo, incluidos los vídeos.
@@ -413,7 +524,10 @@ Flickable {
     // nodo. Es la misma razón por la que los vídeos van aquí arriba y no dentro.
     Item {
         id: foco
-        visible: malla.focoSitio !== undefined && !disposicion.reordenando
+        // Sin nada elegido, sin anillo: `modelo.actual` se queda donde estaba
+        // para que las flechas sigan desde ahí, pero eso no es una elección, y
+        // con el anillo puesto parecía que deseleccionar no hacía nada.
+        visible: malla.focoSitio !== undefined && modelo.elegidos > 0 && !disposicion.reordenando
         x: malla.focoSitio !== undefined ? malla.focoSitio.x : 0
         y: malla.focoSitio !== undefined ? malla.focoSitio.y : 0
         width: malla.focoSitio !== undefined ? malla.focoSitio.ancho : 0

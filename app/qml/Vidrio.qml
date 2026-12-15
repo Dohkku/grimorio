@@ -47,6 +47,10 @@ Item {
     /// sobre lo mismo (las dos barras, la gota de las vistas) leen así de una
     /// sola captura por fotograma en vez de volver a pintar la escena cada uno.
     property Item compartida: null
+    /// Si `fuente` solo existe para verse a través de este vidrio. Con
+    /// `visible: false` no vale: lo oculto no prepara sus trazos, y los iconos
+    /// salían vacíos.
+    property bool esconderFuente: false
 
     // Dónde cae este vidrio (con su margen) dentro de `fuente`, en px.
     // La posición de todos los antepasados, leída para que la zona se rehaga
@@ -77,7 +81,7 @@ Item {
         sourceItem: vidrio.compartida ? null : vidrio.fuente
         live: true
         recursive: false
-        hideSource: false
+        hideSource: vidrio.esconderFuente
         mipmap: true
         smooth: true
         sourceRect: vidrio.zona

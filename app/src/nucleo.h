@@ -163,6 +163,11 @@ public:
     /// usadas.
     Q_INVOKABLE void pedirEtiquetas(const QString &prefijo = QString());
     Q_INVOKABLE void pedirTodasEtiquetas();
+    /// Trae una biblioteca de Eagle entera.
+    void importarEagle(const QString &ruta);
+    /// Manda un comando hecho fuera —por un asistente— y devuelve su número,
+    /// o 0. Al acabar sale `terminado` con él.
+    quint64 mandarDeFuera(const QJsonObject &comando);
     void vigilar(const QString &ruta, const QString &carpeta, bool enlazar = false);
     Q_INVOKABLE void dejarDeVigilar(const QString &id);
     /// La ruta del disco que se vigila hacia esa carpeta, o "".
@@ -249,6 +254,8 @@ signals:
     /// Cómo acabó una importación con etiqueta: `{etiqueta, nuevos, repetidos,
     /// fallos}`, con `{id, nombre}` en las dos listas. Ver puerta.h.
     void importado(const QVariantMap &resultado);
+    /// Acabó el comando `numero`. `id` es lo que creó, si creó algo.
+    void terminado(quint64 numero, bool bien, const QString &mensaje, const QString &id);
     /// Un mensaje corto para la barra de estado: fin de una tarea o un error.
     void aviso(const QString &mensaje, bool esError);
 
@@ -257,7 +264,7 @@ private slots:
     void procesar(const QString &json);
 
 private:
-    void mandar(const QJsonObject &o);
+    quint64 mandar(const QJsonObject &o);
     void reconstruirCarpetas(const QJsonObject &ev);
     static void recibir(void *usuario, const uint8_t *json, uint32_t len);
 

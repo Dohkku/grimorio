@@ -11,6 +11,7 @@ pub mod audio;
 pub mod busquedas;
 pub mod derivado;
 pub mod diseno;
+pub mod eagle;
 pub mod error;
 pub mod externo;
 pub mod filtro;

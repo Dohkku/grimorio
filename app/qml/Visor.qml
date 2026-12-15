@@ -12,7 +12,7 @@ Item {
     id: visor
     signal cerrar()
     /// Clic derecho en (x, y) de la ventana: el menú de lo que se ve, en vez
-    /// de salir. Para salir quedan Esc y el doble clic.
+    /// de salir. Para salir están la cruz, Esc y el doble clic.
     signal menu(real x, real y)
 
     readonly property int foco: modelo.actual
@@ -79,8 +79,7 @@ Item {
             ventana.visibility = Window.FullScreen
             pantallaCompleta = true
         } else {
-            ventana.visibility = visibilidadAntes === Window.FullScreen ? Window.Windowed
-                                                                        : visibilidadAntes
+            ventana.visibility = visibilidadAntes
             pantallaCompleta = false
         }
         despertar()
@@ -203,6 +202,21 @@ Item {
         anchors.rightMargin: visor.reservaLados
         color: "transparent"
 
+        // La anterior y la siguiente, ya cargadas: al pasar con las flechas la
+        // foto está lista en el acto y no hay un fotograma vacío por medio.
+        Repeater {
+            model: visor.visible ? [-1, 1] : []
+            delegate: Image {
+                required property int modelData
+                readonly property int vecina: visor.foco + modelData
+                visible: false
+                asynchronous: true
+                cache: true
+                source: visor.foco >= 0 && vecina >= 0 && vecina < modelo.total
+                        ? "image://grim/previa/" + modelo.idDe(vecina) : ""
+            }
+        }
+
         // Donde cae el vídeo: con los mandos en su sitio, encima de ellos, y
         // la portada en el mismo sitio para que no salte al arrancar.
         Item {
@@ -225,8 +239,12 @@ Item {
 
             Image {
                 id: borrosa
-                anchors.fill: parent
-                visible: grande.status !== Image.Ready && !visorPropio.listo
+                anchors.centerIn: parent
+                // La de una foto, del tamaño que va a tener: estirada al hueco
+                // entero, una pequeña encogía de golpe al llegar la buena.
+                width: visor.esImagen && imagen.hayMedidas ? imagen.natW * imagen.encaje : parent.width
+                height: visor.esImagen && imagen.hayMedidas ? imagen.natH * imagen.encaje : parent.height
+                visible: visor.esImagen ? !imagen.pintada : grande.status !== Image.Ready && !visorPropio.listo
                 source: visor.visible && visor.idFoco.length > 0 ? "image://grim/" + visor.idFoco : ""
                 asynchronous: true
                 cache: true
@@ -262,18 +280,16 @@ Item {
         original: !visible || visor.foco < 0 ? ""
                   : visor.version ? nucleo.urlDeRuta(visor.version.ruta)
                   : modelo.urlDe(visor.foco)
-        anchoPista: visor.version ? visor.version.ancho
-                    : nucleo.ficha.id === visor.idFoco ? (nucleo.ficha.ancho || 0) : 0
-        altoPista: visor.version ? visor.version.alto
-                   : nucleo.ficha.id === visor.idFoco ? (nucleo.ficha.alto || 0) : 0
+        // De la vista y no de la ficha, que llega después: así la foto nace ya
+        // en su sitio.
+        anchoPista: visor.version ? visor.version.ancho : visor.foco >= 0 ? modelo.anchoDe(visor.foco) : 0
+        altoPista: visor.version ? visor.version.alto : visor.foco >= 0 ? modelo.altoDe(visor.foco) : 0
         giro: modelo.giroFoco
         margenArriba: visor.reservaArriba
         margenAbajo: visor.reservaAbajo
         margenLados: visor.reservaLados
         interfazFuera: visor.interfazFuera
         onPedirGiro: function (grados) { visor.guardarGiro(grados) }
-        onSiguiente: visor.mover(1)
-        onCerrar: visor.cerrar()
         onMenu: function (x, y) { visor.menu(x, y) }
     }
 
@@ -591,7 +607,8 @@ Item {
     // Lo que se hace con lo que se mira, arriba a la derecha: editar, quitar
     // el fondo, y dos formas de quitarse la interfaz de en medio. Con una
     // versión de la pila delante, editar y quitar el fondo no salen: harían
-    // su trabajo sobre la principal, que no es lo que se ve.
+    // su trabajo sobre la principal, que no es lo que se ve. La última, en la
+    // esquina y para cualquier cosa que se mire, la de salir.
     Row {
         id: acciones
         z: 3
@@ -599,7 +616,6 @@ Item {
         anchors.rightMargin: tema.margen
         anchors.verticalCenter: estrellas.verticalCenter
         spacing: tema.hueco * 0.5
-        visible: visor.esImagen || visor.esVideo
         opacity: visor.interfazFuera ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
         HoverHandler { id: sobreAcciones }
@@ -645,6 +661,7 @@ Item {
         }
         Boton {
             icono: "ojo"
+            visible: visor.esImagen || visor.esVideo
             activo: visor.limpio
             pista: visor.limpio ? qsTr("volver a la interfaz (H)")
                                 : qsTr("solo el elemento, de borde a borde (H)")
@@ -657,6 +674,11 @@ Item {
             visible: !visor.hayQueReproducir
             pista: qsTr("pantalla completa (F)")
             onPulsado: visor.alternarPantallaCompleta()
+        }
+        Boton {
+            icono: "cerrar"
+            pista: qsTr("salir (Esc)")
+            onPulsado: visor.cerrar()
         }
     }
 
@@ -872,14 +894,11 @@ Item {
         z: -1
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: function (evento) {
-            // Clic izquierdo avanza, como en cualquier visor de fotos; el
-            // derecho abre el menú de lo que se ve y el doble clic sale.
-            if (evento.button === Qt.RightButton) {
-                const p = mapToItem(null, evento.x, evento.y)
-                visor.menu(p.x, p.y)
-            } else {
-                visor.mover(1)
-            }
+            // El derecho abre el menú de lo que se ve y el doble clic sale. El
+            // izquierdo suelto, nada: pasar es de las flechas.
+            if (evento.button !== Qt.RightButton) return
+            const p = mapToItem(null, evento.x, evento.y)
+            visor.menu(p.x, p.y)
         }
         onDoubleClicked: visor.cerrar()
         // La rueda pasa de elemento, salvo donde el visor propio la usa: en un

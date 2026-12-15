@@ -20,6 +20,7 @@ var trazos = {
     "mas":         "M12 5 V19 M5 12 H19",
     "menos":       "M5 12 H19",
     "importar":    "M12 3.5 V14.5 M7.5 10 L12 14.5 L16.5 10 M4 15.5 V20 H20 V15.5",
+    "teclado":     "M3 6.5 H21 V17.5 H3 Z M6.5 10 H7.5 M10.2 10 H11.2 M13.8 10 H14.8 M17 10 H18 M8 14 H16",
     "captura":     "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15",
     "pegar":       "M8.5 5 H6 V21 H18 V5 H15.5 M9 3 H15 V7 H9 Z",
     "carpeta":     "M3 6 H9.5 L11.5 8 H21 V19 H3 Z",
@@ -43,9 +44,10 @@ var trazos = {
     "fotograma":   "M4 5 H20 V19 H4 Z M4 16 L9 11 L13 15 L15.5 12.5 L20 17 M15.5 8.5 A1.3 1.3 0 1 0 15.5 8.6",
     // Un imán de herradura: lo que se pega a los fotogramas clave.
     "iman":        "M5 4 H10 V12 A2 2 0 0 0 14 12 V4 H19 V12 A7 7 0 0 1 5 12 Z M5 8 H10 M14 8 H19",
-    // Un arco por encima con la punta al final: girar un cuarto.
-    "girarDer":    "M5.5 15 A7 7 0 1 1 18.5 15 M18.5 15 L15.4 14.3 M18.5 15 L19.7 12",
-    "girarIzq":    "M18.5 15 A7 7 0 1 0 5.5 15 M5.5 15 L8.6 14.3 M5.5 15 L4.3 12",
+    // Una foto y hacia dónde se tumba. Con la flecha sola se confundía con
+    // deshacer y rehacer.
+    "girarDer":    "M3.5 10 H13.5 V20.5 H3.5 Z M8.5 4.5 H14.5 A4.5 4.5 0 0 1 19 9 V14 M16 11 L19 14 L22 11",
+    "girarIzq":    "M10.5 10 H20.5 V20.5 H10.5 Z M15.5 4.5 H9.5 A4.5 4.5 0 0 0 5 9 V14 M2 11 L5 14 L8 11",
     "repetidos":   "M8.5 8.5 H20 V20 H8.5 Z M4 15.5 V4 H15.5",
     "cerrar":      "M6 6 L18 18 M18 6 L6 18",
     "lapiz":       "M4 20 H8 L19.5 8.5 L15.5 4.5 L4 16 Z M13.5 6.5 L17.5 10.5",
@@ -61,6 +63,8 @@ var trazos = {
     "biblioteca":  "M4 4.5 H8 V19.5 H4 Z M10 4.5 H14 V19.5 H10 Z M16.2 5.3 L19.8 4.4 L22.3 18.7 L18.7 19.6 Z",
     "copiar":      "M8.5 8.5 H20 V20 H8.5 Z M4 15.5 V4 H15.5",
     "exportar":    "M12 14.5 V3.5 M7.5 8 L12 3.5 L16.5 8 M4 15.5 V20 H20 V15.5",
+    // Una ventana pequeña delante de otra.
+    "flotar":      "M10 18 H3.5 V5 H20.5 V10 M12.5 12.5 H21.5 V20 H12.5 Z",
     "externo":     "M13.5 4 H20 V10.5 M20 4 L11 13 M17 14 V20 H4 V7 H10",
     "salir":       "M3 6 H9.5 L11.5 8 H21 V19 H3 Z M9 13.5 H15",
     "engranaje":   "M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9 M12 2.8 V5.3 M12 18.7 V21.2 M2.8 12 H5.3 M18.7 12 H21.2 M5.5 5.5 L7.3 7.3 M16.7 16.7 L18.5 18.5 M5.5 18.5 L7.3 16.7 M16.7 7.3 L18.5 5.5 M12 5.3 A6.7 6.7 0 1 0 12 18.7 A6.7 6.7 0 1 0 12 5.3",
@@ -69,6 +73,8 @@ var trazos = {
     "girarX":      "M18.6 9.5 A7 7 0 1 0 19 13.5 M19 4.8 V9.5 H14.3",
     "girarZ":      "M19.5 10.2 A8 3.6 0 1 1 15.2 8.4 M15.2 8.4 L12.6 6.2 M15.2 8.4 L12.8 10.9 M12 3.5 V20.5",
     "restablecer": "M9 5.5 L5 9.5 L9 13.5 M5 9.5 H14.5 A4.75 4.75 0 0 1 14.5 19 H10",
+    // El mismo trazo al revés: deshacer es `restablecer`.
+    "rehacer":     "M15 5.5 L19 9.5 L15 13.5 M19 9.5 H9.5 A4.75 4.75 0 0 0 9.5 19 H14",
     "info":        "M12 3.5 A8.5 8.5 0 1 0 12 20.5 A8.5 8.5 0 1 0 12 3.5 M12 11 V16.5"
 }
 

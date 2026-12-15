@@ -17,13 +17,18 @@ class Ajustes : public QObject {
     Q_OBJECT
     Q_PROPERTY(qreal anchoLateral READ anchoLateral WRITE setAnchoLateral NOTIFY cambio)
     Q_PROPERTY(qreal anchoInspector READ anchoInspector WRITE setAnchoInspector NOTIFY cambio)
-    /// Pasar por encima de un vídeo en la malla lo pone en marcha.
+    /// Dejar el ratón encima de un vídeo en la malla lo pone en marcha.
     ///
     /// Solo el de debajo del ratón, nunca varios. Moverlos todos a la vez se
     /// probó y se quitó: cada uno es una tubería de decodificación entera, y
     /// cinco costaban 0,88 GB y un tercio de un núcleo contra los 0,19 GB del
     /// programa sin vídeo. Ver app/README.md.
     Q_PROPERTY(bool videoAlPasar READ videoAlPasar WRITE setVideoAlPasar NOTIFY cambio)
+    /// Si ese vídeo de la galería suena. Callado de fábrica.
+    Q_PROPERTY(bool sonidoAlPasar READ sonidoAlPasar WRITE setSonidoAlPasar NOTIFY cambio)
+    /// Los atajos cambiados, como un JSON `{"buscar": "Ctrl+J"}`; vacío, los
+    /// de fábrica. Qué hay y cómo se entiende, en `Atajos.qml`.
+    Q_PROPERTY(QString atajos READ atajos WRITE setAtajos NOTIFY cambioAtajos)
     /// Si el vídeo del panel de detalle suena. Callado de fábrica: se pone en
     /// marcha solo al elegirlo, y un sonido que salta al pasar con las flechas
     /// por la galería sorprende. Se cambia con su botón o en ajustes.
@@ -100,6 +105,8 @@ public:
     qreal anchoLateral() const { return m_anchoLateral; }
     qreal anchoInspector() const { return m_anchoInspector; }
     bool videoAlPasar() const { return m_videoAlPasar; }
+    bool sonidoAlPasar() const { return m_sonidoAlPasar; }
+    QString atajos() const { return m_atajos; }
     bool sonidoPanel() const { return m_sonidoPanel; }
     bool arrancarPanel() const { return m_arrancarPanel; }
     qreal volumen() const { return m_volumen; }
@@ -129,6 +136,8 @@ public:
     void setAnchoLateral(qreal v);
     void setAnchoInspector(qreal v);
     void setVideoAlPasar(bool v);
+    void setSonidoAlPasar(bool v);
+    void setAtajos(const QString &v);
     void setSonidoPanel(bool v);
     void setArrancarPanel(bool v);
     void setVolumen(qreal v);
@@ -149,6 +158,10 @@ public:
     void setPasoIman(qreal v);
     void setIdioma(const QString &v);
 
+    /// El nombre de una combinación de teclas, como la entiende un `Shortcut`
+    /// («Ctrl+Shift+N»), o vacío si solo son modificadoras.
+    Q_INVOKABLE QString nombreDeTecla(int tecla, int modificadores) const;
+
     /// Cómo se endereza un modelo 3D concreto: `vueltasX + 4 * vueltasZ`, 0
     /// si nunca se tocó. Es de quien lo mira, como el resto de esto: no cambia
     /// el archivo ni la biblioteca.
@@ -157,6 +170,9 @@ public:
 
 signals:
     void cambio();
+    /// Aparte de `cambio`: rehacer todos los atajos cada vez que se mueve el
+    /// volumen no tiene sentido.
+    void cambioAtajos();
 
 private:
     void guardar(const char *clave, const QVariant &valor);
@@ -165,6 +181,8 @@ private:
     qreal m_anchoLateral = 0;
     qreal m_anchoInspector = 0;
     bool m_videoAlPasar = true;
+    bool m_sonidoAlPasar = false;
+    QString m_atajos;
     bool m_sonidoPanel = false;
     bool m_arrancarPanel = true;
     qreal m_volumen = 1;

@@ -49,7 +49,13 @@ class Recorrido:
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.procs.append(xvfb)
         time.sleep(1.0)
+        ejecucion = os.path.join(self.tmp, "run")
+        os.makedirs(ejecucion, mode=0o700, exist_ok=True)
         env = dict(os.environ, DISPLAY=PANTALLA, XDG_CONFIG_HOME=os.path.join(self.tmp, "config"), GRIMORIO_SIN_RED="1",
+                   # Con su propia carpeta de ejecución: ahí está el socket por el que
+                   # habla la extensión del navegador, y con la de la sesión lo que
+                   # se guardara mientras tanto caía en la copia de la prueba.
+                   XDG_RUNTIME_DIR=ejecucion,
                    # Sin bus de sesión: nada de portales ni diálogos que se abran fuera.
                    DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent", QT_QPA_PLATFORM="xcb")
         env.pop("WAYLAND_DISPLAY", None)

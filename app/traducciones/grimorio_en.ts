@@ -33,6 +33,153 @@
     </message>
 </context>
 <context>
+    <name>Atajos</name>
+    <message>
+        <source>buscar y mirar</source>
+        <translation>search and view</translation>
+    </message>
+    <message>
+        <source>buscar</source>
+        <translation>search</translation>
+    </message>
+    <message>
+        <source>ver en grande</source>
+        <translation>view full size</translation>
+    </message>
+    <message>
+        <source>abrir en el editor</source>
+        <translation>open in the editor</translation>
+    </message>
+    <message>
+        <source>parar y seguir el vídeo del panel</source>
+        <translation>pause and resume the panel&apos;s video</translation>
+    </message>
+    <message>
+        <source>cambiar de vista</source>
+        <translation>switch view</translation>
+    </message>
+    <message>
+        <source>lo elegido</source>
+        <translation>selection</translation>
+    </message>
+    <message>
+        <source>elegir todo</source>
+        <translation>select all</translation>
+    </message>
+    <message>
+        <source>copiar</source>
+        <translation>copy</translation>
+    </message>
+    <message>
+        <source>copiar la ruta</source>
+        <translation>copy the path</translation>
+    </message>
+    <message>
+        <source>dejar flotando encima</source>
+        <translation>float on top</translation>
+    </message>
+    <message>
+        <source>etiquetar</source>
+        <translation>tag</translation>
+    </message>
+    <message>
+        <source>renombrar</source>
+        <translation>rename</translation>
+    </message>
+    <message>
+        <source>exportar</source>
+        <translation>export</translation>
+    </message>
+    <message>
+        <source>a la papelera</source>
+        <translation>move to trash</translation>
+    </message>
+    <message>
+        <source>biblioteca</source>
+        <translation>library</translation>
+    </message>
+    <message>
+        <source>pegar</source>
+        <translation>paste</translation>
+    </message>
+    <message>
+        <source>capturar una zona</source>
+        <translation>capture an area</translation>
+    </message>
+    <message>
+        <source>nueva carpeta</source>
+        <translation>new folder</translation>
+    </message>
+    <message>
+        <source>deshacer</source>
+        <translation>undo</translation>
+    </message>
+    <message>
+        <source>rehacer</source>
+        <translation>redo</translation>
+    </message>
+    <message>
+        <source>ventana</source>
+        <translation>window</translation>
+    </message>
+    <message>
+        <source>pantalla completa</source>
+        <translation>full screen</translation>
+    </message>
+    <message>
+        <source>barra lateral</source>
+        <translation>sidebar</translation>
+    </message>
+    <message>
+        <source>panel de detalle</source>
+        <translation>inspector</translation>
+    </message>
+    <message>
+        <source>ajustes</source>
+        <translation>settings</translation>
+    </message>
+    <message>
+        <source>interfaz más grande</source>
+        <translation>larger interface</translation>
+    </message>
+    <message>
+        <source>interfaz más pequeña</source>
+        <translation>smaller interface</translation>
+    </message>
+    <message>
+        <source>interfaz a su tamaño</source>
+        <translation>normal interface size</translation>
+    </message>
+    <message>
+        <source>Mayús</source>
+        <translation>Shift</translation>
+    </message>
+    <message>
+        <source>Intro</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Espacio</source>
+        <translation>Space</translation>
+    </message>
+    <message>
+        <source>Supr</source>
+        <translation>Del</translation>
+    </message>
+    <message>
+        <source>esa tecla no se puede usar</source>
+        <translation>that key can&apos;t be used</translation>
+    </message>
+    <message>
+        <source>%1 ya la usa la galería</source>
+        <translation>%1 is already used by the grid</translation>
+    </message>
+    <message>
+        <source>%1 ya es «%2»</source>
+        <translation>%1 is already «%2»</translation>
+    </message>
+</context>
+<context>
     <name>AyudanteBusqueda</name>
     <message>
         <source>etiquetas</source>
@@ -94,12 +241,12 @@
         <translation>Grimorio %1 available · download</translation>
     </message>
     <message>
-        <source>↶ deshacer %1</source>
-        <translation>↶ undo %1</translation>
+        <source>deshacer %1</source>
+        <translation>undo %1</translation>
     </message>
     <message>
-        <source>↷ rehacer</source>
-        <translation>↷ redo</translation>
+        <source>rehacer</source>
+        <translation>redo</translation>
     </message>
     <message>
         <source>bajando el modelo para quitar fondos… %1 %</source>
@@ -109,12 +256,12 @@
 <context>
     <name>BarraLateral</name>
     <message>
-        <source>ajustes: hay una versión nueva (Ctrl+,)</source>
-        <translation>settings: a new version is out (Ctrl+,)</translation>
+        <source>ajustes: hay una versión nueva</source>
+        <translation>settings: a new version is available</translation>
     </message>
     <message>
-        <source>ajustes (Ctrl+,)</source>
-        <translation>settings (Ctrl+,)</translation>
+        <source>ajustes</source>
+        <translation>settings</translation>
     </message>
     <message>
         <source>sin biblioteca</source>
@@ -141,6 +288,10 @@
         <translation>smart folders</translation>
     </message>
     <message>
+        <source>Se llenan solas con lo que encaje en sus filtros. Pulsa + para crear una, o filtra algo y «guardar como carpeta».</source>
+        <translation>They fill themselves with whatever matches their filters. Press + to create one, or filter something and «save as folder».</translation>
+    </message>
+    <message>
         <source>nueva carpeta dinámica con lo que se ve</source>
         <translation>new smart folder with what is shown</translation>
     </message>
@@ -153,8 +304,8 @@
         <translation>delete «%1» (nothing inside is deleted)</translation>
     </message>
     <message>
-        <source>Pulsa + o filtra algo y «guardar como carpeta»: se rellena sola con lo que vaya encajando, y sus filtros se cambian desde dentro.</source>
-        <translation>Press + or filter something and «save as folder»: it fills itself with whatever matches, and its filters are changed from inside.</translation>
+        <source>nueva carpeta</source>
+        <translation>new folder</translation>
     </message>
     <message>
         <source>nombre de la carpeta…</source>
@@ -163,10 +314,6 @@
     <message>
         <source>carpetas</source>
         <translation>folders</translation>
-    </message>
-    <message>
-        <source>nueva carpeta  (Ctrl+Mayús+N)</source>
-        <translation>new folder  (Ctrl+Shift+N)</translation>
     </message>
 </context>
 <context>
@@ -190,18 +337,6 @@
     <message>
         <source>vaciar la búsqueda (Esc)</source>
         <translation>clear the search (Esc)</translation>
-    </message>
-    <message>
-        <source>justificado (Ctrl+L)</source>
-        <translation>justified (Ctrl+L)</translation>
-    </message>
-    <message>
-        <source>cuadrícula (Ctrl+L)</source>
-        <translation>grid (Ctrl+L)</translation>
-    </message>
-    <message>
-        <source>lista (Ctrl+L)</source>
-        <translation>list (Ctrl+L)</translation>
     </message>
     <message>
         <source>orden</source>
@@ -260,32 +395,20 @@
         <translation>uncensored: everything is shown</translation>
     </message>
     <message>
-        <source>vídeo al pasar el ratón</source>
-        <translation>play videos on hover</translation>
-    </message>
-    <message>
         <source>vídeo quieto</source>
         <translation>videos stay still</translation>
-    </message>
-    <message>
-        <source>plegar el panel de detalle (Ctrl+I)</source>
-        <translation>collapse the inspector (Ctrl+I)</translation>
-    </message>
-    <message>
-        <source>abrir el panel de detalle (Ctrl+I)</source>
-        <translation>open the inspector (Ctrl+I)</translation>
     </message>
     <message>
         <source>tipo</source>
         <translation>type</translation>
     </message>
     <message>
-        <source>abrir la barra lateral (Ctrl+B)</source>
-        <translation>open the sidebar (Ctrl+B)</translation>
+        <source>abrir la barra lateral</source>
+        <translation>open the sidebar</translation>
     </message>
     <message>
-        <source>buscar (Ctrl+F)</source>
-        <translation>search (Ctrl+F)</translation>
+        <source>buscar</source>
+        <translation>search</translation>
     </message>
     <message>
         <source>esconder los filtros</source>
@@ -294,6 +417,18 @@
     <message>
         <source>ver los filtros puestos, escritos</source>
         <translation>show the active filters as text</translation>
+    </message>
+    <message>
+        <source>justificado</source>
+        <translation>justified</translation>
+    </message>
+    <message>
+        <source>cuadrícula</source>
+        <translation>grid</translation>
+    </message>
+    <message>
+        <source>lista</source>
+        <translation>list</translation>
     </message>
     <message>
         <source>nombre, de la Z a la A</source>
@@ -318,6 +453,18 @@
     <message>
         <source>medidas, de menos a más</source>
         <translation>dimensions, smallest first</translation>
+    </message>
+    <message>
+        <source>vídeo al dejar el ratón encima</source>
+        <translation>play video when the mouse rests on it</translation>
+    </message>
+    <message>
+        <source>plegar el panel de detalle</source>
+        <translation>collapse the inspector</translation>
+    </message>
+    <message>
+        <source>abrir el panel de detalle</source>
+        <translation>open the inspector</translation>
     </message>
     <message>
         <source>todo</source>
@@ -805,6 +952,32 @@
     </message>
 </context>
 <context>
+    <name>Flotante</name>
+    <message>
+        <source>preparando una copia que se pueda reproducir…</source>
+        <translation>preparing a copy that can be played…</translation>
+    </message>
+    <message>
+        <source>no se pudo reproducir: %1</source>
+        <translation>could not play: %1</translation>
+    </message>
+    <message>
+        <source>no hay imagen que enseñar de «%1»</source>
+        <translation>there is no image to show for «%1»</translation>
+    </message>
+    <message>
+        <source>falta QtMultimedia para reproducir</source>
+        <translation>QtMultimedia is needed to play it</translation>
+    </message>
+</context>
+<context>
+    <name>Flotantes</name>
+    <message>
+        <source>no pude abrir la ventana flotante</source>
+        <translation>couldn&apos;t open the floating window</translation>
+    </message>
+</context>
+<context>
     <name>GestorEtiquetas</name>
     <message>
         <source>sin grupo</source>
@@ -1023,6 +1196,10 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <source>vincular una carpeta del disco…</source>
         <translation>link a folder from disk…</translation>
     </message>
+    <message>
+        <source>traer una biblioteca de Eagle…</source>
+        <translation>import an Eagle library…</translation>
+    </message>
 </context>
 <context>
     <name>MenuCarpeta</name>
@@ -1180,6 +1357,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>no light</translation>
     </message>
     <message>
+        <source>atajos</source>
+        <translation>shortcuts</translation>
+    </message>
+    <message>
+        <source>pincha una tecla para cambiarla por otra</source>
+        <translation>click a shortcut to change it</translation>
+    </message>
+    <message>
         <source>navegador</source>
         <translation>browser</translation>
     </message>
@@ -1226,6 +1411,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>ahora no</source>
         <translation>not now</translation>
+    </message>
+    <message>
+        <source>como venía</source>
+        <translation>restore default</translation>
+    </message>
+    <message>
+        <source>pulsa las teclas…</source>
+        <translation>press the keys…</translation>
     </message>
     <message>
         <source>apariencia</source>
@@ -1286,14 +1479,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>nombres bajo las celdas</source>
         <translation>names under the cells</translation>
-    </message>
-    <message>
-        <source>vídeo al pasar el ratón</source>
-        <translation>play videos on hover</translation>
-    </message>
-    <message>
-        <source>solo el de debajo del ratón se pone en marcha</source>
-        <translation>only the one under the pointer plays</translation>
     </message>
     <message>
         <source>sonido en el panel de detalle</source>
@@ -1404,16 +1589,16 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>what&apos;s new: what each version brings</translation>
     </message>
     <message>
-        <source>Qt</source>
-        <translation>Qt</translation>
-    </message>
-    <message>
         <source>colores</source>
         <translation>colors</translation>
     </message>
     <message>
         <source>la luz que se ve a través del vidrio y el color de la selección, los botones y los mandos de vídeo</source>
         <translation>the light seen through the glass, and the color of the selection, the buttons and the video controls</translation>
+    </message>
+    <message>
+        <source>también con %1, o arrastrando su borde hasta el filo</source>
+        <translation>also with %1, or by dragging its edge to the side</translation>
     </message>
     <message>
         <source>biblioteca</source>
@@ -1428,40 +1613,12 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>made by</translation>
     </message>
     <message>
-        <source>desde</source>
-        <translation>from</translation>
-    </message>
-    <message>
-        <source>España</source>
-        <translation>Spain</translation>
-    </message>
-    <message>
         <source>licencia</source>
         <translation>license</translation>
     </message>
     <message>
         <source>© 2026 · AGPL-3.0, software libre</source>
         <translation>© 2026 · AGPL-3.0, free software</translation>
-    </message>
-    <message>
-        <source>cuatro promesas</source>
-        <translation>four promises</translation>
-    </message>
-    <message>
-        <source>Tus datos son tuyos y se leen: un item.json por elemento.</source>
-        <translation>Your data is yours and readable: one item.json per item.</translation>
-    </message>
-    <message>
-        <source>Nada de webview: ni Electron, ni Tauri.</source>
-        <translation>No webview: no Electron, no Tauri.</translation>
-    </message>
-    <message>
-        <source>El núcleo no sabe qué es una ventana.</source>
-        <translation>The core does not know what a window is.</translation>
-    </message>
-    <message>
-        <source>El estilo es dato: todo sale de un tema.</source>
-        <translation>Style is data: everything comes from a theme.</translation>
     </message>
     <message>
         <source>cómo se ve Grimorio, en qué idioma y a qué tamaño</source>
@@ -1532,14 +1689,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>sidebar</translation>
     </message>
     <message>
-        <source>también con Ctrl+B, o arrastrando su borde hasta el filo</source>
-        <translation>also with Ctrl+B, or by dragging its edge to the side of the window</translation>
-    </message>
-    <message>
-        <source>también con Ctrl+I, o arrastrando su borde hasta el filo</source>
-        <translation>also with Ctrl+I, or by dragging its edge to the side of the window</translation>
-    </message>
-    <message>
         <source>los has movido tú; esto los deja como vienen en el tema</source>
         <translation>you moved them; this puts them back as the theme has them</translation>
     </message>
@@ -1568,6 +1717,22 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>none</translation>
     </message>
     <message>
+        <source>vídeo al dejar el ratón encima</source>
+        <translation>play video when the mouse rests on it</translation>
+    </message>
+    <message>
+        <source>se pone en marcha en la propia galería al quedarse un momento</source>
+        <translation>it starts right in the grid after a moment</translation>
+    </message>
+    <message>
+        <source>con sonido</source>
+        <translation>with sound</translation>
+    </message>
+    <message>
+        <source>el de la galería va callado mientras no lo enciendas aquí</source>
+        <translation>grid videos stay muted until you turn this on</translation>
+    </message>
+    <message>
         <source>reproducir solo en el panel de detalle</source>
         <translation>autoplay in the details panel</translation>
     </message>
@@ -1582,6 +1747,58 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>privacidad</source>
         <translation>privacy</translation>
+    </message>
+    <message>
+        <source>atajos de fábrica</source>
+        <translation>default shortcuts</translation>
+    </message>
+    <message>
+        <source>deja todos los atajos como venían</source>
+        <translation>restores every shortcut to its default</translation>
+    </message>
+    <message>
+        <source>no has cambiado ninguno</source>
+        <translation>you haven&apos;t changed any</translation>
+    </message>
+    <message>
+        <source>restablecer todos</source>
+        <translation>reset all</translation>
+    </message>
+    <message>
+        <source>los que no se cambian</source>
+        <translation>fixed shortcuts</translation>
+    </message>
+    <message>
+        <source>soltar lo elegido, cerrar</source>
+        <translation>clear the selection, close</translation>
+    </message>
+    <message>
+        <source>estrellas</source>
+        <translation>stars</translation>
+    </message>
+    <message>
+        <source>elegir un tramo</source>
+        <translation>select a range</translation>
+    </message>
+    <message>
+        <source>Mayús + clic</source>
+        <translation>Shift + click</translation>
+    </message>
+    <message>
+        <source>cambiar de sitio en la galería</source>
+        <translation>move around in the grid</translation>
+    </message>
+    <message>
+        <source>arrastrar con Mayús o con el botón central</source>
+        <translation>drag with Shift or the middle button</translation>
+    </message>
+    <message>
+        <source>tamaño de las miniaturas</source>
+        <translation>thumbnail size</translation>
+    </message>
+    <message>
+        <source>Ctrl + rueda</source>
+        <translation>Ctrl + wheel</translation>
     </message>
     <message>
         <source>la extensión todavía no ha hablado con Grimorio</source>
@@ -1864,6 +2081,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>no es JSON: %1</source>
         <translation>not JSON: %1</translation>
+    </message>
+    <message>
+        <source>esa biblioteca está en otra ventana de Grimorio; deja abierta solo esa</source>
+        <translation>that library is in another Grimorio window; keep only that one open</translation>
+    </message>
+    <message>
+        <source>no se entiende el cambio</source>
+        <translation>the change can&apos;t be understood</translation>
     </message>
     <message>
         <source>falta la dirección</source>
@@ -2353,10 +2578,6 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>copy path</translation>
     </message>
     <message>
-        <source>Ctrl+Mayús+C</source>
-        <translation>Ctrl+Shift+C</translation>
-    </message>
-    <message>
         <source>exportar…</source>
         <translation>export…</translation>
     </message>
@@ -2371,6 +2592,14 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>renombrar</source>
         <translation>rename</translation>
+    </message>
+    <message>
+        <source>dejar flotando encima</source>
+        <translation>float on top</translation>
+    </message>
+    <message>
+        <source>flotar</source>
+        <translation>float</translation>
     </message>
     <message>
         <source>abrir la web original</source>
@@ -2549,10 +2778,6 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>capture an area</translation>
     </message>
     <message>
-        <source>Ctrl+Mayús+X</source>
-        <translation>Ctrl+Shift+X</translation>
-    </message>
-    <message>
         <source>enlazar una carpeta del disco (sin copiar)…</source>
         <translation>reference a folder from disk (no copying)…</translation>
     </message>
@@ -2665,6 +2890,14 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>unreference</translation>
     </message>
     <message>
+        <source>en la papelera no se puede cambiar el orden</source>
+        <translation>items can&apos;t be reordered in the trash</translation>
+    </message>
+    <message>
+        <source>para mover a mano, pon el orden en «a mano» y quita la búsqueda</source>
+        <translation>to move items by hand, set the sort to «manual» and clear the search</translation>
+    </message>
+    <message>
         <source>sacando el fotograma…</source>
         <translation>extracting the frame…</translation>
     </message>
@@ -2679,14 +2912,6 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>banco de pruebas</source>
         <translation>test bench</translation>
-    </message>
-    <message>
-        <source>Intro</source>
-        <translation>Enter</translation>
-    </message>
-    <message>
-        <source>Supr</source>
-        <translation>Del</translation>
     </message>
     <message>
         <source>apilar</source>
@@ -2714,6 +2939,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>Carpeta del disco que enlazar</source>
         <translation>Folder from disk to reference</translation>
+    </message>
+    <message>
+        <source>Biblioteca de Eagle (la carpeta que acaba en .library)</source>
+        <translation>Eagle library (the folder ending in .library)</translation>
     </message>
 </context>
 <context>
@@ -2821,6 +3050,10 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>pantalla completa (F)</source>
         <translation>full screen (F)</translation>
+    </message>
+    <message>
+        <source>salir (Esc)</source>
+        <translation>close (Esc)</translation>
     </message>
     <message>
         <source>Mayús+R</source>

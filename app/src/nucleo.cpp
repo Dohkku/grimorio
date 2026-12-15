@@ -133,9 +133,12 @@ void Nucleo::procesar(const QString &json)
             m_ultimoAviso = m;
             emit aviso(m, false);
         }
+        emit terminado(quint64(ev.value(QStringLiteral("cmd")).toDouble()), true, m,
+                       ev.value(QStringLiteral("id")).toString());
     } else if (tipo == QLatin1String("error")) {
         m_ultimoAviso = ev.value(QStringLiteral("mensaje")).toString();
         emit aviso(m_ultimoAviso, true);
+        emit terminado(quint64(ev.value(QStringLiteral("cmd")).toDouble()), false, m_ultimoAviso, {});
     }
 }
 
@@ -216,12 +219,24 @@ void Nucleo::reconstruirCarpetas(const QJsonObject &ev)
 
 // ------------------------------------------------------------------ comandos
 
-void Nucleo::mandar(const QJsonObject &o)
+quint64 Nucleo::mandar(const QJsonObject &o)
 {
-    if (!m_n) return;
+    if (!m_n) return 0;
     const QByteArray bytes = QJsonDocument(o).toJson(QJsonDocument::Compact);
-    grim_mandar(m_n, reinterpret_cast<const uint8_t *>(bytes.constData()),
-                uint32_t(bytes.size()));
+    return grim_mandar(m_n, reinterpret_cast<const uint8_t *>(bytes.constData()),
+                       uint32_t(bytes.size()));
+}
+
+quint64 Nucleo::mandarDeFuera(const QJsonObject &comando)
+{
+    return mandar(comando);
+}
+
+void Nucleo::importarEagle(const QString &ruta)
+{
+    if (ruta.isEmpty()) return;
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("importar_eagle") },
+             { QStringLiteral("ruta"), ruta } });
 }
 
 namespace {

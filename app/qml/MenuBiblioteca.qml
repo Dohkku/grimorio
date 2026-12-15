@@ -12,14 +12,22 @@ Item {
     id: menu
     property bool abierto: false
     // Al cerrar se desvanece en vez de desaparecer de golpe.
-    visible: abierto || opacity > 0
+    visible: abierto || avance > 0
     enabled: abierto
-    opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
+    property real avance: abierto ? 1 : 0
+    Behavior on avance { NumberAnimation { duration: menu.abierto ? 620 : 380 } }
 
-    function abrir(px, py) {
-        cuadro.x = Math.min(px, menu.width - cuadro.width - tema.hueco)
-        cuadro.y = py
+    /// El nombre de la biblioteca, del que cuelga fundido (Liquido.qml).
+    property Item boton: null
+    property rect ancla: Qt.rect(0, 0, 1, 1)
+
+    function abrir(nombre) {
+        const p = nombre.mapToItem(menu, 0, 0)
+        boton = nombre
+        ancla = Qt.rect(p.x, p.y, nombre.width, nombre.height)
+        cuadro.x = Math.max(tema.hueco, Math.min(p.x - tema.fuente * 1.4, menu.width - cuadro.width - tema.hueco))
+        cuadro.y = p.y + nombre.height + tema.fuente * 0.5
         abierto = true
     }
 
@@ -33,18 +41,9 @@ Item {
 
     Rectangle {
         id: cuadro
-        Cristal {
-            anchors.fill: parent
-            radio: parent.radius
-            relleno: tema.panel
-            marco: true
-            altura: 1.4
-            entrada: true
-            desde: Item.Top
-        }
         width: Math.max(tema.fuente * 20, tema.lateral)
         height: columna.height + tema.hueco
-        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
         border.color: tema.borde
         border.width: 0
@@ -212,7 +211,8 @@ Item {
                         { "nueva": false, "aparte": true, "texto": qsTr("abrir otra en una ventana nueva…") },
                         { "nueva": true, "texto": qsTr("nueva biblioteca…") },
                         { "enlazar": true, "texto": qsTr("enlazar una carpeta del disco (sin copiar)…") },
-                        { "vigilar": true, "texto": qsTr("vincular una carpeta del disco…") }]
+                        { "vigilar": true, "texto": qsTr("vincular una carpeta del disco…") },
+                        { "eagle": true, "texto": qsTr("traer una biblioteca de Eagle…") }]
                 delegate: Rectangle {
                     id: accion
                     required property var modelData
@@ -248,11 +248,19 @@ Item {
                             if (accion.modelData.renombrar) ventana.renombrarBiblioteca()
                             else if (accion.modelData.enlazar) vigilancia.enlazar("")
                             else if (accion.modelData.vigilar) vigilancia.vigilar("")
+                            else if (accion.modelData.eagle) vigilancia.importarEagle()
                             else bibliotecas.elegir(accion.modelData.nueva, accion.modelData.aparte === true)
                         }
                     }
                 }
             }
         }
+    }
+
+    Liquido {
+        cuadro: cuadro
+        avance: menu.avance
+        ancla: menu.ancla
+        boton: menu.boton
     }
 }

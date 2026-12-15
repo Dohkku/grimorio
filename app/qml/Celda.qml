@@ -18,7 +18,6 @@ Item {
     required property int estrellas
     required property string idItem
     required property int familia
-    required property int duracion
     required property bool adulto
     /// Con qué giro se mira, en grados: 0, 90, 180 o 270.
     required property int giro
@@ -249,16 +248,11 @@ Item {
                 }
             }
 
-            // Todo lo que una foto no necesita, en un solo `Loader`.
-            //
-            // Van juntos y no separados por una razón medida: cada `Loader` es un
-            // objeto y unas ataduras por celda, y con trescientas ochenta y cuatro
-            // celdas eso se nota aunque nunca llegue a instanciar nada. Dos
-            // costaban un seis por ciento de fotogramas en una biblioteca que es
-            // toda fotos, que es el caso normal.
+            // Cuánto dura un vídeo o de qué es un documento no está aquí: sale
+            // al quedarse encima, y lo pinta la malla (`Malla.qml`, «insignias»).
             Loader {
                 anchors.fill: parent
-                active: celda.sinDibujo || celda.familia !== Textos.IMAGEN
+                active: celda.sinDibujo
                 sourceComponent: Item {
 
                     // Lo que todavía no sabemos dibujar no puede ser un rectángulo
@@ -267,7 +261,6 @@ Item {
                     Column {
                         anchors.centerIn: parent
                         spacing: tema.hueco * 0.3
-                        visible: celda.sinDibujo
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -286,35 +279,6 @@ Item {
                             font.pixelSize: Math.min(tema.fuente * 0.85,
                                                      Math.max(8, celda.celdaAlto * 0.1))
                             visible: celda.celdaAlto > tema.fuente * 4
-                        }
-                    }
-
-                    // La insignia: cuánto dura un vídeo, de qué es un documento.
-                    // Solo en lo que no es una foto, porque una malla con una
-                    // etiqueta en cada celda deja de dejar ver las fotos.
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: tema.hueco * 0.5
-                        width: texto.implicitWidth + tema.hueco * 0.8
-                        height: texto.implicitHeight + tema.hueco * 0.3
-                        radius: height / 2
-                        color: tema.fondo
-                        opacity: 0.82
-                        visible: texto.text.length > 0 && celda.celdaAlto > tema.fuente * 3
-
-                        Text {
-                            id: texto
-                            anchors.centerIn: parent
-                            // La extensión se pide aquí dentro y no como propiedad
-                            // de la celda: esto solo existe en lo que no es una
-                            // foto, así que la cadena se construye una vez de cada
-                            // veinte celdas en vez de en todas.
-                            text: Textos.insignia(celda.familia,
-                                                  celda.idItem.length >= 0 ? modelo.extDe(celda.celdaIndice) : "",
-                                                  celda.duracion)
-                            color: tema.texto
-                            font.pixelSize: tema.fuente * 0.8
                         }
                     }
                 }
@@ -518,9 +482,14 @@ Item {
             /// Se apretó con Mayús y todavía no se sabe si es un tramo (clic)
             /// o un reordenar (arrastre): se decide al soltar o al arrastrar.
             property bool mayusPendiente: false
+            /// Con el botón de en medio, arrastrar es reordenar sin tener que
+            /// apretar Mayús.
+            property bool medio: false
+            /// Si ya se dijo, en este arrastre, por qué no se puede reordenar.
+            property bool avisadoOrden: false
             anchors.fill: parent
             hoverEnabled: true
-            acceptedButtons: Qt.LeftButton
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             // La mano cerrada es la otra mitad del aviso de que se está
             // arrastrando: el fantasma dice qué va, el cursor dice que va.
             cursorShape: raton.drag.active ? Qt.ClosedHandCursor : Qt.ArrowCursor
@@ -531,7 +500,8 @@ Item {
             // hasta aquí: solo un clic sin arrastre es un tramo, porque
             // Mayús+arrastrar es reordenar.
             onClicked: function (evento) {
-                if (raton.mayusPendiente) modelo.elegirHasta(celda.celdaIndice)
+                if (raton.medio) modelo.elegir(celda.celdaIndice)
+                else if (raton.mayusPendiente) modelo.elegirHasta(celda.celdaIndice)
                 else if (!(evento.modifiers & Qt.ControlModifier))
                     modelo.elegir(celda.celdaIndice)
                 raton.mayusPendiente = false
@@ -539,7 +509,8 @@ Item {
             // Una página web guardada no se lee aquí (su captura es solo para
             // reconocerla): el doble clic va a la web de verdad. Intro sigue
             // abriendo el visor, con «leer la copia guardada».
-            onDoubleClicked: {
+            onDoubleClicked: function (evento) {
+                if (evento.button !== Qt.LeftButton) return
                 modelo.elegir(celda.celdaIndice)
                 if (celda.familia === Textos.WEB) ventana.abrirWeb(modelo.idDe(celda.celdaIndice))
                 else ventana.visorAbierto = true
@@ -555,11 +526,13 @@ Item {
                 // apretar; al soltar ya se ha movido todo.
                 celda.elegida(celda.celdaX, celda.celdaY, celda.celdaAncho, celda.celdaAlto)
                 raton.avisadoFuera = false
+                raton.avisadoOrden = false
+                raton.medio = evento.button === Qt.MiddleButton
                 // Ctrl decide aquí y no al soltar. Antes se elegía esta sola al
                 // apretar y luego Ctrl la alternaba al soltar: la quitaba, y
                 // Ctrl+clic dejaba la selección vacía. Mayús no toca nada hasta
                 // saber si es clic (tramo) o arrastre (reordenar).
-                raton.mayusPendiente = (evento.modifiers & Qt.ShiftModifier) !== 0
+                raton.mayusPendiente = raton.medio || (evento.modifiers & Qt.ShiftModifier) !== 0
                 if (!raton.mayusPendiente) {
                     if (evento.modifiers & Qt.ControlModifier) modelo.alternar(celda.celdaIndice)
                     else if (!celda.elegido) modelo.elegir(celda.celdaIndice)
@@ -584,13 +557,17 @@ Item {
                     ventana.arrastrarElementos(modelo.seleccion,
                                                ventana.enPapelera ? "" : ventana.carpetaActual)
                 }
-                // Con Mayús, dentro de la malla, arrastrar reordena: el hueco
+                // Con Mayús o el botón de en medio, dentro de la malla, arrastrar reordena: el hueco
                 // va donde caería y las demás se apartan. Sin Mayús no:
                 // arrastrar a secas es para sacarla a otra aplicación o a una
                 // carpeta, y que la malla se moviera por el camino estorbaba.
                 // Fuera de la malla, o al soltar Mayús a medias, el hueco
                 // vuelve a su sitio y el arrastre es el de siempre.
-                const conMayus = (evento.modifiers & Qt.ShiftModifier) !== 0
+                const conMayus = raton.medio || (evento.modifiers & Qt.ShiftModifier) !== 0
+                if (conMayus && !raton.avisadoOrden && !ventana.permiteReorden()) {
+                    raton.avisadoOrden = true
+                    ventana.avisarSinReorden()
+                }
                 if (conMayus && ventana.permiteReorden()) {
                     const enMalla = raton.mapToItem(malla, evento.x, evento.y)
                     const dentro = enMalla.x >= 0 && enMalla.y >= 0
@@ -614,7 +591,7 @@ Item {
                 // `Portapapeles::arrastrarFuera`.
                 const p = raton.mapToItem(null, evento.x, evento.y)
                 const fuera = p.x < 0 || p.y < 0 || p.x > ventana.width || p.y > ventana.height
-                if (!conMayus || fuera) {
+                if (!conMayus || (fuera && !raton.medio)) {
                     // Demasiados: el arrastre de dentro sigue, para que soltar
                     // en una carpeta funcione igual, y al salir de la ventana
                     // se avisa una vez por arrastre. Ver `maxArrastreFuera`.

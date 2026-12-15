@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 0.1.32 LANGUAGES CXX)
+project(grimorio VERSION 0.1.33 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -124,6 +124,7 @@ qt_add_executable(grimorio
     src/portal.cpp
     src/bibliotecas.cpp
     src/exportar.cpp
+    src/flotante.cpp
     src/vigilancia.cpp
     src/onda.cpp
     src/visor3d.cpp
@@ -191,7 +192,11 @@ qt_add_resources(grimorio "interfaz"
         qml/EjesVista.qml
         qml/Cristal.qml
         qml/Ambiente.qml
+        qml/Atajos.qml
         qml/Vidrio.qml
+        qml/Lente.qml
+        qml/Liquido.qml
+        qml/Flotante.qml
 )
 
 # Los temas que vienen dentro, para elegirlos en los ajustes sin saber dónde
@@ -218,6 +223,7 @@ qt_add_resources(grimorio "sombreadores"
     FILES
         sombreadores/color.frag.qsb
         sombreadores/vidrio.frag.qsb
+        sombreadores/liquido.frag.qsb
 )
 
 qt_add_resources(grimorio "temas"
@@ -398,6 +404,7 @@ if(QMLLINT)
     # qmllint no ve. Con ellos dentro, «Failed to import Grimorio» saltaba la
     # prueba entera y dejaba sin revisar todo lo demás.
     set(CON_TIPOS_PROPIOS "${CMAKE_CURRENT_SOURCE_DIR}/qml/VisorSonido.qml"
+                          "${CMAKE_CURRENT_SOURCE_DIR}/qml/Flotante.qml"
                           "${CMAKE_CURRENT_SOURCE_DIR}/qml/VisorModelo.qml")
     list(REMOVE_ITEM QMLS ${CON_TIPOS_PROPIOS})
 

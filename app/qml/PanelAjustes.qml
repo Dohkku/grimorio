@@ -32,7 +32,7 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
-    /// "general", "galeria", "edicion", "navegador", "versiones" o "acerca".
+    /// "general", "galeria", "atajos", "edicion", "navegador", "versiones" o "acerca".
     property string pagina: "general"
     /// La letra con la que arrancó la ventana. Los textos de Qt Quick toman la
     /// letra al crearse y no se enteran si cambia después, así que un tema con
@@ -64,6 +64,8 @@ Item {
           lema: qsTr("cómo se ve Grimorio, en qué idioma y a qué tamaño") },
         { clave: "galeria", texto: qsTr("galería"), icono: "cuadricula",
           lema: qsTr("las celdas, los vídeos y lo que se difumina") },
+        { clave: "atajos", texto: qsTr("atajos"), icono: "teclado",
+          lema: qsTr("pincha una tecla para cambiarla por otra") },
         { clave: "edicion", texto: qsTr("pilas y editor"), icono: "pila",
           lema: qsTr("qué pasa al tirar versiones y cómo se recorta un vídeo") },
         { clave: "navegador", texto: qsTr("navegador"), icono: "externo",
@@ -229,13 +231,20 @@ Item {
         Behavior on color { ColorAnimation { duration: 140 } }
 
         Rectangle {
-            width: parent.height - 6
-            height: width
-            radius: width / 2
+            // Como la lente: la cabeza sale antes y la cola la sigue, y por el
+            // camino la bola se estira y adelgaza como una gota.
+            readonly property real lado: parent.height - 6
+            readonly property real destino: llave.puesto ? llave.width - lado - 3 : 3
+            property real cabeza: destino
+            property real cola: destino
+            Behavior on cabeza { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            Behavior on cola { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            x: Math.min(cabeza, cola)
+            width: lado + Math.abs(cabeza - cola)
+            height: lado - Math.min(lado * 0.28, Math.abs(cabeza - cola) * 0.4)
+            radius: height / 2
             anchors.verticalCenter: parent.verticalCenter
-            x: llave.puesto ? parent.width - width - 3 : 3
             color: llave.puesto ? tema.fondo : tema.textoTenue
-            Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         }
     }
 
@@ -277,7 +286,7 @@ Item {
 
         Item {
             id: marca
-            visible: seg.piezaActiva !== null
+            visible: seg.piezaActiva !== null && !tema.liquido
             x: 3 + (seg.piezaActiva ? seg.piezaActiva.x : 0)
             y: 3
             width: seg.piezaActiva ? seg.piezaActiva.width : 0
@@ -312,6 +321,7 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool elegida: seg.activo === index
+                    readonly property bool encima: toque.containsMouse
                     width: Math.max(Math.round(tema.fuente * 2.6), rotulo.implicitWidth + panel.aire * 1.6)
                     height: seg.height - 6
 
@@ -319,7 +329,8 @@ Item {
                         anchors.fill: parent
                         radius: Math.max(0, panel.esquina - 2)
                         color: tema.texto
-                        opacity: !pieza.elegida && toque.containsMouse ? tema.realce : 0
+                        // Con la lente, quien avisa es ella, que se asoma.
+                        opacity: !pieza.elegida && toque.containsMouse && !tema.liquido ? tema.realce : 0
                         Behavior on opacity { NumberAnimation { duration: 90 } }
                     }
                     Text {
@@ -340,6 +351,20 @@ Item {
                     }
                 }
             }
+        }
+
+        Lente {
+            anchors.fill: filaSeg
+            fila: filaSeg
+            pieza: seg.piezaActiva
+            rozada: {
+                for (let i = 0; i < repetidor.count; i++) {
+                    const p = repetidor.itemAt(i)
+                    if (p && p.encima) return p
+                }
+                return null
+            }
+            detras: Rectangle { color: tema.panel }
         }
     }
 
@@ -466,17 +491,20 @@ Item {
         width: parent ? parent.width : 0
         height: Math.round(tema.fuente * 2.5)
 
+        readonly property bool encima: toqueEntrada.containsMouse
         Rectangle {
             anchors.fill: parent
             radius: panel.esquina
+            // Con vidrio líquido la elegida la marca la lente (Lente.qml).
             color: entradaIndice.activa ? tema.seleccion : tema.texto
-            opacity: entradaIndice.activa ? 0.13
+            opacity: entradaIndice.activa ? (tema.liquido ? 0 : 0.13)
                      : (toqueEntrada.pressed ? tema.realce * 1.6
                         : (toqueEntrada.containsMouse ? tema.realce : 0))
             Behavior on opacity { NumberAnimation { duration: 90 } }
         }
         // La raya de la elegida, en el borde.
         Rectangle {
+            visible: !tema.liquido
             anchors.verticalCenter: parent.verticalCenter
             x: 0
             width: Math.max(2, Math.round(tema.fuente * 0.22))
@@ -522,6 +550,69 @@ Item {
         }
     }
 
+    // Un atajo: se pincha su tecla, se pulsa la nueva y ya está. Esc lo deja
+    // como estaba.
+    component FilaAtajo: Fila {
+        id: fa
+        required property var modelData
+        property string queja: ""
+        titulo: modelData.texto
+        detalle: queja
+        pulsable: true
+        onPulsada: captor.forceActiveFocus()
+
+        Row {
+            spacing: Math.round(panel.aire * 0.5)
+            BotonIcono {
+                centrado: false
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ventana.teclado.cambiado(fa.modelData.clave) && !captor.activeFocus
+                icono: "restablecer"
+                pista: qsTr("como venía")
+                onPulsado: fa.queja = ventana.teclado.restablecer(fa.modelData.clave)
+            }
+            Rectangle {
+                id: captor
+                width: Math.max(Math.round(tema.fuente * 3), rotuloTecla.implicitWidth + panel.aire * 1.4)
+                height: Math.round(tema.fuente * 2)
+                radius: tema.radio
+                color: tema.panel
+                border.width: 1
+                border.color: activeFocus ? tema.seleccion : tema.borde
+                activeFocusOnTab: true
+                onActiveFocusChanged: if (activeFocus) fa.queja = ""
+
+                // Los atajos de la ventana se llevan la tecla antes que nadie,
+                // salvo que quien tiene el foco diga que es suya.
+                Keys.onShortcutOverride: function (e) { e.accepted = true }
+                Keys.onPressed: function (e) {
+                    e.accepted = true
+                    if (e.key === Qt.Key_Escape) { focus = false; return }
+                    const t = ajustes.nombreDeTecla(e.key, e.modifiers)
+                    // Solo Ctrl o Mayús: todavía está componiéndola.
+                    if (t.length === 0) return
+                    fa.queja = ventana.teclado.poner(fa.modelData.clave, t)
+                    if (fa.queja.length === 0) focus = false
+                }
+                Text {
+                    id: rotuloTecla
+                    anchors.centerIn: parent
+                    text: captor.activeFocus ? qsTr("pulsa las teclas…")
+                                             : ventana.teclado.rotulo(fa.modelData.clave)
+                    color: captor.activeFocus ? tema.seleccion
+                           : ventana.teclado.cambiado(fa.modelData.clave) ? tema.seleccion : tema.texto
+                    font.pixelSize: Math.round(tema.fuente * 0.92)
+                    font.weight: Font.Medium
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: captor.forceActiveFocus()
+                }
+            }
+        }
+    }
+
     // El valor de un dato, a la derecha de su fila.
     component Valor: Text {
         width: Math.min(implicitWidth, Math.round(tema.fuente * 22))
@@ -561,6 +652,7 @@ Item {
     Rectangle {
         id: tarjeta
         Cristal {
+            id: cristalTarjeta
             anchors.fill: parent
             radio: parent.radius
             relleno: tema.panel
@@ -590,6 +682,7 @@ Item {
 
             // Un velo apenas más oscuro que la hoja, y una raya que los separa.
             Rectangle {
+                id: veloIndice
                 anchors.fill: parent
                 anchors.margins: 1
                 radius: panel.esquina
@@ -602,24 +695,64 @@ Item {
                 color: tema.borde
             }
 
+            Text {
+                id: tituloIndice
+                x: Math.round(panel.aire * 1.9)
+                y: Math.round(panel.aire * 1.4)
+                bottomPadding: Math.round(panel.aire * 1.25)
+                text: qsTr("Ajustes")
+                color: tema.texto
+                font.pixelSize: Math.round(tema.fuente * 1.3)
+                font.weight: Font.DemiBold
+            }
             Column {
-                anchors { left: parent.left; right: parent.right; top: parent.top }
-                anchors.margins: panel.aire
-                anchors.topMargin: panel.aire * 1.4
+                id: entradas
+                anchors { left: parent.left; right: parent.right; top: tituloIndice.bottom }
+                anchors.leftMargin: Math.round(panel.aire)
+                anchors.rightMargin: Math.round(panel.aire)
                 spacing: Math.round(panel.aire * 0.25)
-
-                Text {
-                    leftPadding: Math.round(panel.aire * 0.9)
-                    bottomPadding: panel.aire
-                    text: qsTr("Ajustes")
-                    color: tema.texto
-                    font.pixelSize: Math.round(tema.fuente * 1.3)
-                    font.weight: Font.DemiBold
-                }
-
                 Repeater {
+                    id: repetidorPaginas
                     model: panel.paginas
                     delegate: Entrada {}
+                }
+            }
+            Lente {
+                id: lenteIndice
+                anchors.fill: entradas
+                vertical: true
+                esquina: panel.esquina
+                fila: entradas
+                velo: tema.marcador
+                // Por la página y no por cuál dice `activa`: al cambiar, la
+                // vieja deja de serlo antes de que lo sea la nueva, y en ese
+                // instante sin ninguna la lente se apagaba y saltaba.
+                pieza: {
+                    const i = panel.paginas.findIndex(function (p) { return p.clave === panel.pagina })
+                    return i >= 0 && i < repetidorPaginas.count ? repetidorPaginas.itemAt(i) : null
+                }
+                rozada: {
+                    for (let i = 0; i < repetidorPaginas.count; i++) {
+                        const p = repetidorPaginas.itemAt(i)
+                        if (p && p.encima) return p
+                    }
+                    return null
+                }
+                // El mismo cristal de la tarjeta, por el trozo que cae debajo:
+                // así la lente no se distingue de lo que tapa.
+                detras: Item {
+                    id: trasLente
+                    ShaderEffectSource {
+                        anchors.fill: parent
+                        sourceItem: lenteIndice.visible ? cristalTarjeta : null
+                        sourceRect: Qt.rect(entradas.x - lenteIndice.corto, entradas.y - lenteIndice.corto,
+                                            trasLente.width, trasLente.height)
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        color: veloIndice.color
+                        opacity: veloIndice.opacity
+                    }
                 }
             }
 
@@ -645,7 +778,7 @@ Item {
                         Text {
                             id: tecla
                             anchors.centerIn: parent
-                            text: "Ctrl+,"
+                            text: ventana.teclado.rotulo("ajustes")
                             color: tema.textoTenue
                             font.pixelSize: Math.round(tema.fuente * 0.78)
                         }
@@ -884,13 +1017,13 @@ Item {
                     }
                     Interruptor {
                         titulo: qsTr("barra lateral")
-                        detalle: qsTr("también con Ctrl+B, o arrastrando su borde hasta el filo")
+                        detalle: qsTr("también con %1, o arrastrando su borde hasta el filo").arg(ventana.teclado.rotulo("lateral"))
                         puesto: ajustes.verLateral
                         onCambiado: function (v) { ajustes.verLateral = v }
                     }
                     Interruptor {
                         titulo: qsTr("panel de detalle")
-                        detalle: qsTr("también con Ctrl+I, o arrastrando su borde hasta el filo")
+                        detalle: qsTr("también con %1, o arrastrando su borde hasta el filo").arg(ventana.teclado.rotulo("inspector"))
                         puesto: ajustes.verInspector
                         onCambiado: function (v) { ajustes.verInspector = v }
                     }
@@ -936,10 +1069,17 @@ Item {
                         onCambiado: function (v) { ajustes.verNombres = v }
                     }
                     Interruptor {
-                        titulo: qsTr("vídeo al pasar el ratón")
-                        detalle: qsTr("solo el de debajo del ratón se pone en marcha")
+                        titulo: qsTr("vídeo al dejar el ratón encima")
+                        detalle: qsTr("se pone en marcha en la propia galería al quedarse un momento")
                         puesto: ajustes.videoAlPasar
                         onCambiado: function (v) { ajustes.videoAlPasar = v }
+                    }
+                    Interruptor {
+                        visible: ajustes.videoAlPasar
+                        titulo: qsTr("con sonido")
+                        detalle: qsTr("el de la galería va callado mientras no lo enciendas aquí")
+                        puesto: ajustes.sonidoAlPasar
+                        onCambiado: function (v) { ajustes.sonidoAlPasar = v }
                     }
                     Interruptor {
                         titulo: qsTr("reproducir solo en el panel de detalle")
@@ -967,6 +1107,47 @@ Item {
                     }
                 }
 
+                // -------------------------------------------- atajos
+                // Arriba y siempre puesto: abajo del todo, y solo con algo
+                // cambiado, no lo encontraba nadie.
+                Grupo {
+                    visible: panel.pagina === "atajos"
+                    Fila {
+                        titulo: qsTr("atajos de fábrica")
+                        detalle: ajustes.atajos.length > 0
+                                 ? qsTr("deja todos los atajos como venían")
+                                 : qsTr("no has cambiado ninguno")
+                        Boton {
+                            centrado: false
+                            icono: "restablecer"
+                            texto: qsTr("restablecer todos")
+                            enabled: ajustes.atajos.length > 0
+                            opacity: enabled ? 1 : 0.4
+                            onPulsado: ventana.teclado.restablecerTodos()
+                        }
+                    }
+                }
+                Repeater {
+                    model: panel.pagina === "atajos" ? ventana.teclado.lista : []
+                    delegate: Grupo {
+                        id: grupoAtajos
+                        required property var modelData
+                        titulo: modelData.grupo
+                        Repeater {
+                            model: grupoAtajos.modelData.acciones
+                            delegate: FilaAtajo {}
+                        }
+                    }
+                }
+                Grupo {
+                    visible: panel.pagina === "atajos"
+                    titulo: qsTr("los que no se cambian")
+                    Fila { dato: true; titulo: qsTr("soltar lo elegido, cerrar"); Valor { text: "Esc" } }
+                    Fila { dato: true; titulo: qsTr("estrellas"); Valor { text: "0 – 5" } }
+                    Fila { dato: true; titulo: qsTr("elegir un tramo"); Valor { text: qsTr("Mayús + clic") } }
+                    Fila { dato: true; titulo: qsTr("cambiar de sitio en la galería"); Valor { text: qsTr("arrastrar con Mayús o con el botón central") } }
+                    Fila { dato: true; titulo: qsTr("tamaño de las miniaturas"); Valor { text: qsTr("Ctrl + rueda") } }
+                }
                 // -------------------------------------------- pilas y editor
                 // Lo que se contestó con «recordar» al tirar una principal con
                 // versiones. Aquí se cambia, y «preguntar» lo olvida.
@@ -1191,11 +1372,6 @@ Item {
                     }
                     Fila {
                         dato: true
-                        titulo: qsTr("Qt")
-                        Valor { text: versionQt }
-                    }
-                    Fila {
-                        dato: true
                         titulo: qsTr("biblioteca")
                         Valor { text: nucleo.nombre }
                     }
@@ -1218,72 +1394,24 @@ Item {
                     Fila {
                         dato: true
                         titulo: qsTr("creado por")
-                        Valor { text: "Frederick Andrade Pérez · dohkku" }
-                    }
-                    Fila {
-                        dato: true
-                        titulo: qsTr("desde")
-                        Valor { text: qsTr("España") }
+                        pulsable: true
+                        onPulsada: Qt.openUrlExternally("https://github.com/Dohkku")
+                        Row {
+                            spacing: Math.round(panel.aire * 0.5)
+                            Valor { text: "dohkku · github.com/Dohkku" }
+                            Icono {
+                                anchors.verticalCenter: parent.verticalCenter
+                                nombre: "externo"
+                                color: tema.textoTenue
+                                width: Math.round(tema.fuente * 1.1)
+                                height: width
+                            }
+                        }
                     }
                     Fila {
                         dato: true
                         titulo: qsTr("licencia")
                         Valor { text: qsTr("© 2026 · AGPL-3.0, software libre") }
-                    }
-                }
-
-                Grupo {
-                    visible: panel.pagina === "acerca"
-                    titulo: qsTr("cuatro promesas")
-                    Repeater {
-                        model: [
-                            qsTr("Tus datos son tuyos y se leen: un item.json por elemento."),
-                            qsTr("Nada de webview: ni Electron, ni Tauri."),
-                            qsTr("El núcleo no sabe qué es una ventana."),
-                            qsTr("El estilo es dato: todo sale de un tema.")
-                        ]
-                        delegate: Item {
-                            id: promesa
-                            required property string modelData
-                            required property int index
-                            width: parent ? parent.width : 0
-                            height: Math.max(textoPromesa.height, numero.height) + panel.aire * 2
-                            Rectangle {
-                                visible: promesa.index > 0
-                                anchors { left: parent.left; right: parent.right; top: parent.top }
-                                anchors.leftMargin: panel.aire * 1.2
-                                anchors.rightMargin: panel.aire * 1.2
-                                height: 1
-                                color: tema.borde
-                            }
-                            Rectangle {
-                                id: numero
-                                x: panel.aire * 1.2
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.round(tema.fuente * 1.7)
-                                height: width
-                                radius: width / 2
-                                color: "transparent"
-                                border.color: tema.seleccion
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: promesa.index + 1
-                                    color: tema.seleccion
-                                    font.pixelSize: Math.round(tema.fuente * 0.85)
-                                    font.weight: Font.DemiBold
-                                }
-                            }
-                            Text {
-                                id: textoPromesa
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: numero.x + numero.width + panel.aire
-                                width: parent.width - x - panel.aire * 1.2
-                                text: promesa.modelData
-                                color: tema.texto
-                                font.pixelSize: tema.fuente
-                                wrapMode: Text.Wrap
-                            }
-                        }
                     }
                 }
             }

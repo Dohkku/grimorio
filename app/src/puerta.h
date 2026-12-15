@@ -15,6 +15,9 @@
 //                           → {"ok":true,"estado":"guardada"|"repetida","id","nombre"}
 //                             o {"ok":false,"error":"…"}
 //   {"accion":"mostrar","id"} → {"ok":true}: enseña ese elemento en la ventana
+//   {"accion":"comando","biblioteca":"/ruta","comando":{"cmd":"etiquetar",…}}
+//                           → {"ok":true,"id":"…"}: un cambio pedido por un
+//                             asistente a través de `grim mcp`
 //
 // «traer» contesta cuando ha acabado de verdad —entró, ya estaba o falló—, no
 // cuando empieza: así el navegador puede decir lo que pasó. Si tarda más de
@@ -103,6 +106,7 @@ private:
     /// Lo que se trae esperando a que acabe, por su etiqueta.
     void acabado(const QVariantMap &resultado);
     void fallido(const QString &etiqueta, const QString &mensaje);
+    void terminado(quint64 numero, bool bien, const QString &mensaje, const QString &id);
     /// Apunta que la extensión habló, con su versión si la dijo.
     void apuntarVisita(const QString &version);
 
@@ -112,6 +116,8 @@ private:
     QLocalServer *m_servidor;
     QTimer *m_reintento = nullptr;
     QHash<QString, QPointer<QLocalSocket>> m_pendientes;
+    /// Los cambios de un asistente en marcha, por el número de su comando.
+    QHash<quint64, QPointer<QLocalSocket>> m_comandos;
     bool m_escucha;
     QSettings m_disco;
     QDateTime m_vista;

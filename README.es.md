@@ -48,6 +48,11 @@
 - **Con el teclado.** Estrellas con los números, `Ctrl+K` para etiquetar,
   `F2` para renombrar (también en lote, con patrón), `Ctrl+Z` para deshacer
   cualquier cosa.
+- **Una referencia siempre a la vista.** `Ctrl+T` deja una imagen, un vídeo, un
+  PDF o un modelo 3D flotando en una ventana pequeña por encima de las demás,
+  para dibujar o modelar al lado.
+- **¿Vienes de Eagle?** Trae tu biblioteca entera, con sus carpetas, etiquetas,
+  estrellas y notas.
 - **La misma imagen, en varios pesos.** Las versiones de una imagen se apilan
   y en la galería se ve una sola. Puedes crear versiones más ligeras y quitar
   el fondo, sin tocar el original.
@@ -122,6 +127,19 @@ grim init $GRIMORIO_LIB
 grim import ~/Descargas/imagenes --tag inspiración
 grim search "#cartel estrellas:>=4 orientacion:vertical"
 grim stats
+grim eagle ~/Mia.library            # traer una biblioteca de Eagle
+```
+
+### Con un asistente (MCP)
+
+`grim mcp` abre la biblioteca a Claude, Codex o cualquier cliente MCP: puede
+buscar, ver imágenes, etiquetar, poner estrellas, escribir notas y ordenar en
+carpetas. No puede borrar nada, y lo marcado como +18 queda fuera salvo que se
+añada `--con-adultos`. Con Grimorio abierto los cambios se ven al momento y
+Ctrl+Z los deshace. Las imágenes que mira el asistente van a su proveedor.
+
+```sh
+claude mcp add grimorio -- grim -L ~/Referencias.grimorio mcp
 ```
 
 ## Probar y medir

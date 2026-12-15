@@ -24,6 +24,6 @@ public:
     /// Empieza a contar los de un `QVideoSink`. Llamarlo dos veces con el
     /// mismo no cuenta doble.
     Q_INVOKABLE void vigilar(QObject *salida);
-    /// Los que han llegado desde que se vigila. 0 si no se vigila.
+    /// Los que han llegado, sin contar los vacíos, desde que se vigila. 0 si no se vigila.
     Q_INVOKABLE int cuenta(QObject *salida) const;
 };

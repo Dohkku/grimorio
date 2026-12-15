@@ -34,11 +34,14 @@ Rectangle {
     /// Solo el icono (y la flecha): para barras estrechas. El nombre y lo
     /// puesto salen en el menú al abrirlo.
     property bool soloIcono: false
+    /// Con su menú abierto son una sola pieza (Liquido.qml): sin marco ni fondo
+    /// propios, que se verían dentro de la otra.
+    property bool fundido: false
     height: Math.round(tema.fuente * 2)
     width: fila.implicitWidth + tema.hueco * 1.6
     radius: height / 2
-    color: puesto ? "transparent" : (sobre.containsMouse ? tema.borde : "transparent")
-    border.color: puesto ? tema.seleccion : (sobre.containsMouse ? tema.textoTenue : tema.borde)
+    color: puesto || fundido ? "transparent" : (sobre.containsMouse ? tema.borde : "transparent")
+    border.color: fundido ? "transparent" : puesto ? tema.seleccion : (sobre.containsMouse ? tema.textoTenue : tema.borde)
     border.width: 1
     Behavior on border.color { ColorAnimation { duration: 90 } }
 
@@ -47,7 +50,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: tema.seleccion
-        opacity: chip.puesto ? 0.14 : 0
+        opacity: chip.puesto && !chip.fundido ? 0.14 : 0
     }
 
     Row {

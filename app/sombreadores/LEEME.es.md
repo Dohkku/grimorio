@@ -23,3 +23,6 @@ qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o color.frag.qsb color.frag
   En un sistema sin Qt 6.4 a mano, `qsb` de Ubuntu 24.04 se saca de
   `qt6-shader-baker` y `libqt6shadertools6`, con `libqt6core6t64`,
   `libqt6gui6t64`, `libqt6dbus6t64` y `libicu74` de la misma versión al lado.
+- `liquido.frag`: el cuerpo de un menú. Sale de su botón, llena su sitio y se
+  queda en una pieza con él. Lo usa `Liquido.qml`. Un `qsb` más nuevo también
+  vale si se le pide el formato de 6.4: `qsb --qsbversion 64 …`.

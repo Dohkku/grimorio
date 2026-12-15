@@ -16,6 +16,7 @@
 #include "derivados.h"
 #include "disposicion.h"
 #include "exportar.h"
+#include "flotante.h"
 #include "fotogramas.h"
 #include "modelo.h"
 #include "novedades.h"
@@ -327,6 +328,9 @@ int main(int argc, char **argv)
     // Y lo que dice el núcleo (avisos, lo que se deshace), en el mismo.
     grim_idioma(ingles);
 
+    // Una imagen flotando es otro programa: sin biblioteca ni cerrojo.
+    if (esFlotante(app.arguments())) return correrFlotante(app);
+
     Args args;
     QString error;
     if (!parsear(app.arguments(), &args, &error)) {
@@ -533,6 +537,7 @@ int main(int argc, char **argv)
     Bibliotecas bibliotecas(args.lib, heredados);
     Exportar exportar;
     Vigilancia vigilancia(&nucleo);
+    Flotantes flotantes(QDir(args.lib).absolutePath());
     // Las pasadas automáticas no preguntan por versiones: no tienen que
     // depender de la red ni sacar un aviso en lo que capturan.
     // GRIMORIO_SIN_RED es para lo que arranca el programa normal desde fuera,
@@ -582,6 +587,7 @@ int main(int argc, char **argv)
     ctx->setContextProperty(QStringLiteral("bibliotecas"), &bibliotecas);
     ctx->setContextProperty(QStringLiteral("exportar"), &exportar);
     ctx->setContextProperty(QStringLiteral("vigilancia"), &vigilancia);
+    ctx->setContextProperty(QStringLiteral("flotantes"), &flotantes);
     ctx->setContextProperty(QStringLiteral("novedades"), &novedades);
     ctx->setContextProperty(QStringLiteral("banco"), &banco);
     ctx->setContextProperty(QStringLiteral("app"), &puente);

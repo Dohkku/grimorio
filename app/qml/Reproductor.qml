@@ -740,7 +740,7 @@ Item {
     Timer {
         interval: 40
         repeat: true
-        running: reproductor.conMandos && !reproductor.soloSonido
+        running: !reproductor.soloSonido
                  && !reproductor.hayFotograma && reproductor.enPantalla
                  && String(reproductor.efectiva).length > 0
         onTriggered: if (!cambio.running
@@ -785,7 +785,9 @@ Item {
                 // Escondido mientras llega la fuente nueva: en la malla el reproductor
                 // ya está en la celda nueva, y enseñaría el vídeo viejo encima. Debajo
                 // queda la portada.
-                visible: !reproductor.soloSonido && !cambio.running
+                // Y hasta su primer fotograma de verdad: entre soltar el viejo y
+                // recibirlo, la salida está vacía o aún con el último del otro.
+                visible: !reproductor.soloSonido && !cambio.running && reproductor.hayFotograma
                 fillMode: VideoOutput.PreserveAspectFit
                 smooth: reproductor.escalaReal < 2
                 transform: [

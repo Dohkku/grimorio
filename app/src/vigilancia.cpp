@@ -19,6 +19,13 @@ void Vigilancia::enlazar(const QString &carpeta)
         emit aviso(tr("no hay diálogo de carpetas: ni el portal del escritorio ni zenity"), true);
 }
 
+void Vigilancia::importarEagle()
+{
+    if (!elegirCarpeta(this, tr("Biblioteca de Eagle (la carpeta que acaba en .library)"),
+                       [this](const QString &ruta) { m_nucleo->importarEagle(ruta); }))
+        emit aviso(tr("no hay diálogo de carpetas: ni el portal del escritorio ni zenity"), true);
+}
+
 bool Vigilancia::existe(const QString &ruta) const
 {
     return QFileInfo(ruta).isDir();

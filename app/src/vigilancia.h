@@ -23,6 +23,9 @@ public:
     /// se leen donde están y sus subcarpetas se reflejan dentro de una
     /// carpeta nueva de la biblioteca (colgada de `carpeta`, si se dice).
     Q_INVOKABLE void enlazar(const QString &carpeta);
+    /// Pregunta qué biblioteca de Eagle traer, y la trae entera. La de Eagle
+    /// no se toca.
+    Q_INVOKABLE void importarEagle();
     /// Si la carpeta del disco sigue ahí. Una vinculada en un disco que no
     /// está montado no se pierde: se enseña como «no se encuentra».
     Q_INVOKABLE bool existe(const QString &ruta) const;

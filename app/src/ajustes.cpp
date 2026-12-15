@@ -1,5 +1,6 @@
 #include "ajustes.h"
 
+#include <QKeySequence>
 #include <QLocale>
 
 Ajustes::Ajustes(QObject *padre) : QObject(padre)
@@ -7,6 +8,8 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     m_anchoLateral = m_disco.value(QStringLiteral("paneles/lateral"), 0.0).toReal();
     m_anchoInspector = m_disco.value(QStringLiteral("paneles/inspector"), 0.0).toReal();
     m_videoAlPasar = m_disco.value(QStringLiteral("video/alPasar"), true).toBool();
+    m_sonidoAlPasar = m_disco.value(QStringLiteral("video/sonidoAlPasar"), false).toBool();
+    m_atajos = m_disco.value(QStringLiteral("atajos/cambiados")).toString();
     m_sonidoPanel = m_disco.value(QStringLiteral("video/sonidoPanel"), false).toBool();
     m_arrancarPanel = m_disco.value(QStringLiteral("video/arrancarPanel"), true).toBool();
     m_volumen = qBound(0.0, m_disco.value(QStringLiteral("video/volumen"), 1.0).toReal(), 1.0);
@@ -92,6 +95,44 @@ void Ajustes::setVideoAlPasar(bool v)
     guardar("video/alPasar", v);
 }
 
+void Ajustes::setSonidoAlPasar(bool v)
+{
+    if (m_sonidoAlPasar == v) return;
+    m_sonidoAlPasar = v;
+    guardar("video/sonidoAlPasar", v);
+}
+
+void Ajustes::setAtajos(const QString &v)
+{
+    if (m_atajos == v) return;
+    m_atajos = v;
+    guardar("atajos/cambiados", v);
+    emit cambioAtajos();
+}
+
+QString Ajustes::nombreDeTecla(int tecla, int modificadores) const
+{
+    switch (tecla) {
+    case 0:
+    case Qt::Key_unknown:
+    case Qt::Key_Control:
+    case Qt::Key_Shift:
+    case Qt::Key_Alt:
+    case Qt::Key_AltGr:
+    case Qt::Key_Meta:
+    case Qt::Key_Super_L:
+    case Qt::Key_Super_R:
+    case Qt::Key_CapsLock:
+    case Qt::Key_NumLock:
+        return {};
+    default:
+        break;
+    }
+    // El teclado numérico no se distingue: Ctrl+1 es Ctrl+1 en los dos sitios.
+    const auto mods = Qt::KeyboardModifiers(modificadores)
+                      & (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier | Qt::MetaModifier);
+    return QKeySequence(QKeyCombination(mods, Qt::Key(tecla))).toString(QKeySequence::PortableText);
+}
 
 void Ajustes::setSonidoPanel(bool v)
 {

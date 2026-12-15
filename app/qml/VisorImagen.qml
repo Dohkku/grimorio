@@ -7,6 +7,9 @@
 //   C                 copiar el color del píxel bajo el ratón
 //   R  ·  Mayús+R     girar a la derecha · a la izquierda
 //
+// Un clic suelto no hace nada: pasar de foto es de las flechas. Al ir a pinchar
+// o a agarrar, que la foto cambiara de golpe era una sorpresa.
+//
 // Ajustada a la ventana se ve como antes: la previsualización de 1024 px, centrada. En
 // cuanto se acerca más allá de lo que esa previsualización da de sí, se carga
 // el original a resolución completa, y de 2× en adelante se pinta sin suavizar
@@ -34,8 +37,6 @@ Item {
     property real anchoPista: 0
     property real altoPista: 0
 
-    signal siguiente()
-    signal cerrar()
     /// Clic derecho en (x, y) de la ventana: el menú de lo que se ve.
     signal menu(real x, real y)
 
@@ -116,12 +117,19 @@ Item {
     property real escala: 1
     property real tx: 0
     property real ty: 0
-    readonly property real escalaReal: ajustada ? encaje : escala
+    /// De qué elemento son la escala y el sitio de arriba. Recién cambiado de
+    /// foto son aún los de la anterior, y pintar con ellos un fotograma la
+    /// sacaba de su sitio: hasta que se empiece con ella, va encajada.
+    property string colocadaPara: ""
+    readonly property bool encajada: ajustada || colocadaPara !== idElemento
+    readonly property real escalaReal: encajada ? encaje : escala
+    /// Si ya hay foto que enseñar; mientras no, el visor pone la miniatura.
+    readonly property bool pintada: hayAlta || hayPrevia
 
     readonly property real dibW: natW * escalaReal
     readonly property real dibH: natH * escalaReal
-    readonly property real posX: (marco.width - dibW) / 2 + (ajustada ? 0 : tx)
-    readonly property real posY: (marco.height - dibH) / 2 + (ajustada ? 0 : ty)
+    readonly property real posX: (marco.width - dibW) / 2 + (encajada ? 0 : tx)
+    readonly property real posY: (marco.height - dibH) / 2 + (encajada ? 0 : ty)
 
     function limitar() {
         const mx = Math.max(0, (dibW - marco.width) / 2)
@@ -199,6 +207,7 @@ Item {
     function empezar() {
         encajar()
         pedirAlta = false
+        colocadaPara = idElemento
         quieto.restart()
         // Una previa que ya estaba en caché no pasa por «cargando»: sigue
         // lista y no avisa.
@@ -251,7 +260,9 @@ Item {
                     : vi.idElemento.length > 0 ? "image://grim/previa/" + vi.idElemento : ""
             asynchronous: true
             cache: true
-            visible: !vi.hayAlta
+            // Solo con sus medidas apuntadas: se apuntan una vuelta después de
+            // cargar, y entretanto se pintaba a tamaño natural, descentrada.
+            visible: vi.hayPrevia && !vi.hayAlta
             smooth: vi.dibW < vi.previaW * 2
             mipmap: true
             onStatusChanged: medirLuego.restart()
@@ -265,7 +276,8 @@ Item {
             scale: vi.hayAlta ? vi.dibW / vi.altaW : 1
             // Por el proveedor y no con la ruta: Qt no sabe abrir WebP en esta
             // máquina, y el proveedor cae al núcleo cuando Qt no sabe.
-            source: !vi.pedirAlta || !vi.conOriginal || vi.idElemento.length === 0 ? ""
+            visible: vi.hayAlta
+            source: !vi.pedirAlta || vi.colocadaPara !== vi.idElemento || !vi.conOriginal || vi.idElemento.length === 0 ? ""
                     : vi.fuenteArchivo.length > 0 ? vi.fuenteArchivo
                     : "image://grim/original/" + vi.idElemento
             asynchronous: true
@@ -273,7 +285,10 @@ Item {
             // caché de Qt: se lleva la memoria y no se vuelve a mirar.
             cache: false
             smooth: vi.escalaReal < 2
-            mipmap: vi.escalaReal < 1
+            // Siempre, aunque solo sirva para encoger: cambiarlo hace que Qt
+            // vuelva a cargar el original entero, y al pasar del 100 % la foto
+            // desaparecía unos fotogramas.
+            mipmap: true
             onStatusChanged: medirLuego.restart()
         }
 
@@ -344,34 +359,16 @@ Item {
             }
             onClicked: function (e) {
                 if (movido) return
-                if (e.button === Qt.RightButton) {
-                    const p = raton.mapToItem(null, e.x, e.y)
-                    vi.menu(p.x, p.y)
-                    return
-                }
-                // El clic suelto espera un momento por si es doble: si no, el
-                // primer clic del doble pasaba a la siguiente foto y se acercaba
-                // a esa.
-                clicSolo.restart()
+                if (e.button !== Qt.RightButton) return
+                const p = raton.mapToItem(null, e.x, e.y)
+                vi.menu(p.x, p.y)
             }
-            onDoubleClicked: function (e) {
-                clicSolo.stop()
-                vi.alternar(e.x, e.y)
-            }
+            onDoubleClicked: function (e) { if (e.button === Qt.LeftButton) vi.alternar(e.x, e.y) }
             onWheel: function (r) {
                 const d = r.angleDelta.y !== 0 ? r.angleDelta.y : r.angleDelta.x
                 vi.zoomA(vi.escalaReal * Math.pow(1.0015, d), r.x, r.y)
             }
         }
-    }
-
-    // Encajada, un clic pasa a la siguiente como siempre. Acercada no: ahí el
-    // clic es para agarrar y mover, y soltar sin moverse no tiene que cambiar
-    // de foto por sorpresa.
-    Timer {
-        id: clicSolo
-        interval: 260
-        onTriggered: if (vi.ajustada) vi.siguiente()
     }
 
     // ----------------------------------------------------- lo que se sabe

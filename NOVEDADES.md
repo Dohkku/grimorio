@@ -8,6 +8,36 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.33
+
+- **Trae tu biblioteca de Eagle.** En el menú de la biblioteca, «traer una
+  biblioteca de Eagle…»: entran los archivos con sus carpetas, etiquetas,
+  estrellas, notas, fechas y la web de la que vino cada cosa. La de Eagle no se
+  toca, y si lo repites solo entra lo que falte.
+- **Una referencia siempre a la vista.** «Dejar flotando encima» (Ctrl+T) abre
+  lo elegido en una ventana pequeña que se queda por encima de las demás, para
+  dibujar, animar o modelar al lado. Vale para imágenes, GIF, vídeo, sonido,
+  PDF, modelos 3D y tipografías. La rueda cambia el tamaño y Ctrl+rueda, la
+  transparencia; en los vídeos, Espacio para y «,» y «.» van fotograma a
+  fotograma.
+- **Conecta Claude, Codex u otro asistente.** Con `grim mcp` puede buscar en tu
+  biblioteca, ver las imágenes, etiquetar y ordenar en carpetas. No puede borrar
+  nada y lo marcado como +18 no lo ve. Cómo se pone, en el README.
+- **La interfaz se aparta.** Las barras de arriba y de abajo se recogen solas y
+  dejan la pantalla a tus imágenes; acerca el ratón y la de arriba vuelve. Las
+  vistas fijas de la barra lateral son ahora una fila de iconos.
+- **Cambia los atajos de teclado.** En Ajustes → atajos, pincha uno y pulsa la
+  tecla nueva. F11 pone la ventana a pantalla completa.
+- **Un visor más tranquilo.** Tiene un botón para salir, un clic suelto ya no
+  pasa de foto, y las fotos y los vídeos cambian sin saltos ni huecos negros.
+- **El vídeo de la galería arranca en silencio** cuando dejas el ratón encima.
+  Si lo quieres con sonido, actívalo en Ajustes.
+- **Menús y selectores de vidrio líquido.** Los menús salen de su botón como una
+  gota y quedan unidos a él, y una lente se desliza hasta lo que eliges, también
+  en el índice de Ajustes.
+- **La lista, sin estorbos.** En ventanas estrechas quita columnas en vez de
+  taparte los nombres, y los vídeos ya no se ponen en marcha en medio de la fila.
+
 ## 0.1.32
 
 - **El tema cristal, de entrada.** Las instalaciones nuevas salen con él si el

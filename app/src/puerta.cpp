@@ -65,6 +65,7 @@ Puerta::Puerta(Nucleo *nucleo, Traer *traer, const QString &version, bool escuch
     m_versionExtension = m_disco.value(QStringLiteral("navegador/version")).toString();
     m_sugerida = m_disco.value(QStringLiteral("navegador/sugerida"), false).toBool();
     connect(m_nucleo, &Nucleo::importado, this, &Puerta::acabado);
+    connect(m_nucleo, &Nucleo::terminado, this, &Puerta::terminado);
     connect(m_traer, &Traer::falloTraer, this, &Puerta::fallido);
     if (!escuchar) return;
     m_servidor->setSocketOptions(QLocalServer::UserAccessOption);
@@ -242,14 +243,46 @@ void Puerta::fallido(const QString &etiqueta, const QString &mensaje)
     if (s) contestar(s, error(mensaje));
 }
 
+void Puerta::terminado(quint64 numero, bool bien, const QString &mensaje, const QString &id)
+{
+    const QPointer<QLocalSocket> s = m_comandos.take(numero);
+    if (!s) return;
+    if (!bien) {
+        contestar(s, error(mensaje));
+        return;
+    }
+    contestar(s, QJsonDocument(QJsonObject { { QStringLiteral("ok"), true }, { QStringLiteral("id"), id } })
+                     .toJson(QJsonDocument::Compact));
+}
+
 QByteArray Puerta::responder(const QByteArray &linea, QLocalSocket *s)
 {
     QJsonParseError e;
     const QJsonObject p = QJsonDocument::fromJson(linea, &e).object();
     if (e.error != QJsonParseError::NoError) return error(tr("no es JSON: %1").arg(e.errorString()));
     const QString accion = p.value(QStringLiteral("accion")).toString();
-    // Lo único que habla por aquí es `grim`, y a `grim` solo lo lanza la
-    // extensión: si llega algo, la extensión está puesta.
+    // Un cambio de un asistente (`grim mcp`). Solo los de esta lista: nada que
+    // borre, tire o importe entra por aquí.
+    if (accion == QLatin1String("comando")) {
+        static const QStringList VALEN { QStringLiteral("etiquetar"), QStringLiteral("estrellas"),
+                                         QStringLiteral("nota"), QStringLiteral("crear_carpeta"),
+                                         QStringLiteral("carpetas_de_elementos") };
+        const QJsonObject c = p.value(QStringLiteral("comando")).toObject();
+        if (!VALEN.contains(c.value(QStringLiteral("cmd")).toString()))
+            return error(tr("no sé hacer «%1»").arg(c.value(QStringLiteral("cmd")).toString()));
+        // Con dos ventanas abiertas, la puerta es de una: puede no ser la de
+        // la biblioteca que se quiere cambiar.
+        if (QDir(p.value(QStringLiteral("biblioteca")).toString()).canonicalPath()
+            != QDir(m_nucleo->raiz()).canonicalPath())
+            return error(tr("esa biblioteca está en otra ventana de Grimorio; deja abierta solo esa"));
+        const quint64 numero = m_nucleo->mandarDeFuera(c);
+        if (numero == 0) return error(tr("no se entiende el cambio"));
+        m_comandos.insert(numero, s);
+        return {};
+    }
+
+    // Lo demás es de la extensión, a través de `grim`: si llega algo, está
+    // puesta.
     apuntarVisita(p.value(QStringLiteral("extension")).toString());
 
     if (accion == QLatin1String("hola")) {

@@ -19,6 +19,9 @@ Rectangle {
     /// De quién colgará, o "" para la raíz.
     property string padre: ""
     property int nivel: 0
+    /// El icono que tendrá la fila cuando exista; sin él, el aro de una
+    /// carpeta sin color.
+    property string icono: ""
     /// Lo que se ve en el campo vacío.
     property string pista: padre.length > 0 ? qsTr("nombre de la subcarpeta…")
                                             : qsTr("nombre de la carpeta…")
@@ -49,21 +52,45 @@ Rectangle {
     }
 
     Rectangle {
+        // La caja es la fila entera y el texto cae donde caerá el nombre: al
+        // dar Intro no se mueve nada de sitio.
         anchors.fill: parent
-        anchors.leftMargin: tema.hueco * 0.5 + nueva.nivel * tema.hueco * 1.4
-        anchors.rightMargin: tema.hueco * 0.5
-        anchors.topMargin: tema.hueco * 0.3
-        anchors.bottomMargin: tema.hueco * 0.3
         radius: tema.radio
         color: tema.fondo
         border.color: tema.seleccion
         border.width: 1
 
+        readonly property real relleno: Math.round(tema.hueco * 0.7)
+        Icono {
+            id: dibujo
+            visible: nueva.icono.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            x: parent.relleno
+            width: Math.round(tema.fuente * 1.15)
+            height: width
+            nombre: nueva.icono
+            color: tema.textoTenue
+        }
+        // Como el de `FilaCarpeta`.
+        Rectangle {
+            id: aro
+            visible: nueva.icono.length === 0
+            anchors.verticalCenter: parent.verticalCenter
+            x: tema.hueco * 0.9 + nueva.nivel * tema.hueco * 1.4
+            width: Math.round(tema.fuente * 0.62)
+            height: width
+            radius: width / 2
+            color: "transparent"
+            border.color: tema.textoTenue
+            border.width: 1
+        }
+
         TextInput {
             id: campo
             anchors.fill: parent
-            anchors.leftMargin: tema.hueco * 0.5
-            anchors.rightMargin: tema.hueco * 0.5
+            anchors.leftMargin: nueva.icono.length > 0 ? dibujo.x + dibujo.width + parent.relleno
+                                                       : aro.x + aro.width + tema.hueco * 0.8
+            anchors.rightMargin: parent.relleno
             verticalAlignment: TextInput.AlignVCenter
             clip: true
             color: tema.texto
@@ -85,6 +112,8 @@ Rectangle {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                elide: Text.ElideRight
                 visible: campo.text.length === 0
                 text: nueva.pista
                 color: tema.textoTenue

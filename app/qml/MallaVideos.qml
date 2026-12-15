@@ -45,10 +45,10 @@ Item {
 
         enPantalla: sitio !== undefined
         conMandos: false
-        // Callado y además sin volumen: en la malla no tiene que sonar nunca,
-        // y no se fía todo a una sola propiedad del motor de multimedia.
-        silencio: true
-        volumen: 0
+        // Callado salvo que se pida en los ajustes, y además sin volumen: no
+        // se fía el silencio a una sola propiedad del motor de multimedia.
+        silencio: !ajustes.sonidoAlPasar
+        volumen: ajustes.sonidoAlPasar ? ajustes.volumen : 0
         bucle: true
     }
 }

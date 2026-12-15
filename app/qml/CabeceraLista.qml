@@ -62,7 +62,7 @@ Rectangle {
     // El sitio de la miniatura, y el nombre a continuación hasta las columnas.
     Titulo {
         // Las mismas cuentas que la fila (Celda.qml): sangría, miniatura y aire.
-        x: tema.margen + Math.round(tema.hueco * 0.4) + Math.round(ventana.ladoMiniaturaLista * 1.3)
+        x: ventana.orillaMalla + Math.round(tema.hueco * 0.4) + Math.round(ventana.ladoMiniaturaLista * 1.3)
            + Math.round(tema.hueco * 1.2)
         width: columnas.x - x - tema.hueco
         clave: "nombre"
@@ -72,7 +72,7 @@ Rectangle {
     Row {
         id: columnas
         anchors.right: parent.right
-        anchors.rightMargin: tema.margen + tema.hueco
+        anchors.rightMargin: ventana.orillaMalla + tema.hueco
         height: parent.height
 
         Repeater {

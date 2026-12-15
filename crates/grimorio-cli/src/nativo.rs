@@ -111,7 +111,7 @@ fn atender(peticion: &Value) -> Value {
 }
 
 /// Una petición a la puerta y su respuesta.
-fn preguntar(linea: &str) -> io::Result<Value> {
+pub fn preguntar(linea: &str) -> io::Result<Value> {
     let mut canal = conectar()?;
     canal.write_all(linea.as_bytes())?;
     canal.write_all(b"\n")?;

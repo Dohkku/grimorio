@@ -1,5 +1,7 @@
 #include "fotogramas.h"
 
+#include <QSize>
+#include <QVariant>
 #include <atomic>
 
 namespace {
@@ -14,7 +16,15 @@ public:
     using QObject::QObject;
     std::atomic<int> n{0};
 public slots:
-    void uno() { n.fetch_add(1, std::memory_order_relaxed); }
+    void uno()
+    {
+        // Al cambiar de fuente, Qt vacía la salida mandando un fotograma sin
+        // nada dentro. Contado como uno de verdad, el vídeo se daba por
+        // visible antes de tiempo y entre dos vídeos se veía un negro. El
+        // tamaño se pregunta por propiedad para no enlazar QtMultimedia.
+        if (parent()->property("videoSize").toSize().isEmpty()) return;
+        n.fetch_add(1, std::memory_order_relaxed);
+    }
 };
 
 } // namespace

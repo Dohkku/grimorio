@@ -18,10 +18,11 @@ Item {
     id: menu
     property bool abierto: false
     // Al cerrar se desvanece en vez de desaparecer de golpe.
-    visible: abierto || opacity > 0
+    visible: abierto || avance > 0
     enabled: abierto
-    opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
+    property real avance: abierto ? 1 : 0
+    Behavior on avance { NumberAnimation { duration: menu.abierto ? 620 : 380 } }
 
     /// La carpeta sobre la que se abrió, o "" si se abrió sobre el hueco del
     /// panel: entonces lo único que se puede hacer es crear en la raíz.
@@ -34,6 +35,9 @@ Item {
     /// carpeta de verdad.
     property bool dinamica: false
 
+    /// Dónde se pinchó.
+    property rect ancla: Qt.rect(0, 0, 1, 1)
+
     function abrir(px, py, id, nombre, esDinamica) {
         idCarpeta = id
         nombreCarpeta = nombre
@@ -43,6 +47,7 @@ Item {
         // mover la ventana para leerlo no es un menú.
         cuadro.x = Math.min(px, menu.width - cuadro.width - tema.hueco)
         cuadro.y = Math.min(py, menu.height - cuadro.height - tema.hueco)
+        ancla = Qt.rect(px, py, 1, 1)
         abierto = true
         if (modo === "nueva") empezarAEscribir("")
     }
@@ -79,18 +84,9 @@ Item {
 
     Rectangle {
         id: cuadro
-        Cristal {
-            anchors.fill: parent
-            radio: parent.radius
-            relleno: tema.panel
-            marco: true
-            altura: 1.4
-            entrada: true
-            desde: Item.Top
-        }
         width: Math.max(tema.fuente * 12, tema.lateral)
         height: columna.height + tema.hueco
-        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
         border.color: tema.borde
         border.width: 0
@@ -296,5 +292,11 @@ Item {
                 }
             }
         }
+    }
+
+    Liquido {
+        cuadro: cuadro
+        avance: menu.avance
+        ancla: menu.ancla
     }
 }

@@ -32,10 +32,11 @@ Item {
                                     && filas.length > 0
     // Al cerrar se desvanece en vez de desaparecer de golpe. Cerrándose ya no
     // atiende a nada.
-    visible: abierto || opacity > 0
+    visible: abierto || avance > 0
     enabled: abierto
-    opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
+    property real avance: abierto ? 1 : 0
+    Behavior on avance { NumberAnimation { duration: ayudante.abierto ? 620 : 380 } }
 
     /// La palabra que se escribe ahora.
     readonly property string palabra: campo ? Consulta.ultimaPalabra(campo.text) : ""
@@ -202,15 +203,6 @@ Item {
     // ------------------------------------------------------------- el cuadro
     Rectangle {
         id: cuadro
-        Cristal {
-            anchors.fill: parent
-            radio: parent.radius
-            relleno: tema.panel
-            marco: true
-            altura: 1.4
-            entrada: true
-            desde: Item.Top
-        }
         // Se lee la geometría del buscador para que esto se recalcule cuando
         // se mueve: `mapToItem` no avisa de nada por sí solo, y se quedaba con
         // la posición del arranque, cuando el buscador aún no estaba en su sitio.
@@ -221,19 +213,21 @@ Item {
         x: {
             if (!ayudante.caja) return 0
             void (ayudante.caja.x + ayudante.caja.width + ayudante.width
-                  + (ayudante.caja.parent ? ayudante.caja.parent.x : 0))
+                  + (ayudante.caja.parent ? ayudante.caja.parent.x : 0)
+                  + superior.x + superior.width)
             const x0 = ayudante.caja.mapToItem(ayudante, 0, 0).x
             return Math.max(tema.hueco, Math.min(x0, ayudante.width - width - tema.hueco))
         }
         y: {
             if (!ayudante.caja) return 0
-            void (ayudante.caja.y + ayudante.caja.height)
+            // Y la barra entera, que baja mientras se abre.
+            void (ayudante.caja.y + ayudante.caja.height + superior.y)
             return ayudante.caja.mapToItem(ayudante, 0, ayudante.caja.height).y + tema.hueco * 0.4
         }
         width: ayudante.caja ? Math.max(ayudante.caja.width, tema.fuente * 28) : 0
         height: Math.min(lista.contentHeight, ayudante.height * 0.6) + pie.height + tema.hueco
         radius: tema.radio * 1.5
-        // El relleno, el filo y la sombra los pone el cristal de dentro.
+        // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
         border.color: tema.borde
         border.width: 0
@@ -481,5 +475,11 @@ Item {
                 }
             }
         }
+    }
+
+    Liquido {
+        cuadro: cuadro
+        avance: ayudante.avance
+        ancla: Qt.rect(cuadro.x, cuadro.y - 1, ayudante.caja ? ayudante.caja.width : 1, 1)
     }
 }
