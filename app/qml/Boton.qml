@@ -22,6 +22,9 @@ Item {
     /// Un icono de `iconos.js`. Solo, el botón es cuadrado; con texto, va
     /// delante.
     property string icono: ""
+    /// En vez de `icono`, un dibujo propio, del mismo tamaño: para los que se
+    /// mueven (el altavoz, reproducir y pausa).
+    property Component dibujo: null
     property bool activo: false
     /// Sin borde ni fondo hasta pasar por encima: para lo que va dentro de
     /// otra cosa y no tiene que pesar (el «+» de las carpetas, por ejemplo).
@@ -118,6 +121,13 @@ Item {
                 nombre: boton.icono
                 color: contenido.tinta
                 width: Math.round(boton.altura * 0.6)
+                height: width
+            }
+            Loader {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: boton.dibujo !== null
+                sourceComponent: boton.dibujo
+                width: Math.round(boton.altura * 0.7)
                 height: width
             }
             Text {

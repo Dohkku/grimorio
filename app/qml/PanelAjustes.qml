@@ -24,7 +24,12 @@ import "textos.js" as Textos
 Item {
     id: panel
     anchors.fill: parent
-    visible: abierto
+    // Al cerrar se desvanece en vez de desaparecer de golpe. Cerrándose ya no
+    // atiende a nada.
+    visible: abierto || opacity > 0
+    enabled: abierto
+    opacity: abierto ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
     /// "general", "galeria", "edicion", "navegador", "versiones" o "acerca".
@@ -732,8 +737,8 @@ Item {
                     // traiga varias; cada una con sus tres colores en pequeño.
                     Fila {
                         visible: tema.ambientes.length > 0
-                        titulo: qsTr("luz de fondo")
-                        detalle: qsTr("el color que se ve a través del vidrio; lo elegido lo tiñe igual")
+                        titulo: qsTr("colores")
+                        detalle: qsTr("la luz que se ve a través del vidrio y el color de la selección, los botones y los mandos de vídeo")
                         Row {
                             spacing: Math.round(tema.fuente * 0.35)
                             Repeater {
@@ -777,6 +782,14 @@ Item {
                                 }
                             }
                         }
+                    }
+
+                    Interruptor {
+                        visible: tema.tieneLiquido
+                        titulo: qsTr("vidrio líquido")
+                        detalle: qsTr("los paneles doblan y desenfocan lo que tienen detrás; si Grimorio va a tirones, apágalo")
+                        puesto: ajustes.vidrio
+                        onCambiado: function (v) { ajustes.vidrio = v }
                     }
 
                     // Los nombres de los idiomas, cada uno en el suyo: quien

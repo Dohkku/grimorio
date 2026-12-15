@@ -681,7 +681,9 @@ Item {
             spacing: tema.hueco * 0.6
 
             Boton {
-                texto: editor.rep && editor.rep.enMarcha ? "❚❚" : "▶"
+                dibujo: Component {
+                    IconoReproducir { enMarcha: editor.rep !== null && editor.rep !== undefined && editor.rep.enMarcha }
+                }
                 pista: qsTr("reproducir el tramo (Espacio)")
                 onPulsado: editor.reproducir()
             }

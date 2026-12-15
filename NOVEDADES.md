@@ -8,6 +8,28 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.32
+
+- **El tema cristal, de entrada.** Las instalaciones nuevas salen con él si el
+  ordenador lo mueve bien: Grimorio lo mide la primera vez y, si va justo, pone
+  una versión más ligera. Si ya usabas otro tema no cambia nada; te ofrece
+  probarlo una vez y vuelves al tuyo con un clic. El efecto se apaga en
+  Ajustes → general → «vidrio líquido».
+- **Cambiar de colores cambia también la selección, los botones y los mandos de
+  vídeo**, que antes seguían azules. Y la letra de las barras de vidrio se lee
+  encima de cualquier foto.
+- **Los puntos A y B se arrastran en la barra del vídeo.** El vídeo los sigue.
+  Súbelos y suelta para quitarlos.
+- **Mandos de vídeo más cuidados.** Un altavoz que enseña cuánto suena, un
+  botón de reproducir que no cambia de tamaño y ningún icono en medio de la
+  imagen al parar.
+- **Un buscador más limpio.** Los filtros puestos con los botones ya no se
+  escriben en la caja; el embudo de dentro los enseña cuando quieras. La
+  papelera se abre siempre sin filtros.
+- **Los paneles se pliegan antes** al estrecharlos, y mientras arrastras se ve
+  cómo quedaría la galería.
+- **Los menús y las ventanas se cierran con una transición**, como se abren.
+
 ## 0.1.31
 
 - **La galería, sin separación.** Las celdas van pegadas y con esquinas

@@ -28,7 +28,7 @@ Item {
     /// queda congelado en su último fotograma parece roto.
     property bool bucle: false
     property bool silencio: false
-    /// Los mandos de abajo y el triángulo de en medio. En una celda de la malla
+    /// Los mandos de abajo. En una celda de la malla
     /// no caben ni hacen falta: ahí el vídeo es una miniatura que se mueve.
     property bool conMandos: true
     /// Si lo que llega se pone en marcha solo. El panel de detalle lo apaga
@@ -256,6 +256,22 @@ Item {
 
     function quitarTramo() { puntoA = -1; puntoB = -1 }
 
+    /// Quita uno de los dos y deja el otro.
+    function quitarPunto(cual) {
+        if (cual === "a") puntoA = -1
+        else puntoB = -1
+    }
+
+    /// Lleva un punto a `ms` sin pasarse del otro: arrastrando, darles la
+    /// vuelta como en `marcar` cambiaría de asa en la mano. Queda siempre una
+    /// décima entre los dos.
+    readonly property real tramoMinimo: 100
+    function moverPunto(cual, ms) {
+        if (cual === "a")
+            puntoA = Math.max(0, Math.min(puntoB >= 0 ? puntoB - tramoMinimo : duracion, ms))
+        else
+            puntoB = Math.min(duracion, Math.max(puntoA >= 0 ? puntoA + tramoMinimo : 0, ms))
+    }
 
     /// Adelantar o atrasar. Se pide en segundos porque es lo que piensa quien
     /// mira: «un poco atrás» son diez segundos, no cinco mil milisegundos.
@@ -855,20 +871,6 @@ Item {
             const p = mapToItem(marcoVideo, r.x, r.y)
             reproductor.zoomA(reproductor.zoom * Math.pow(1.0015, d), p.x, p.y)
         }
-    }
-
-    // Un triángulo en medio cuando está parado. Es la única señal de que eso
-    // que se ve quieto se puede poner en marcha.
-    Text {
-        anchors.centerIn: parent
-        visible: reproductor.conMandos && !reproductor.enMarcha && !reproductor.roto
-                 && !reproductor.soloSonido && !reproductor.preparando
-        text: "▶"
-        color: tema.texto
-        opacity: 0.75
-        font.pixelSize: tema.fuente * 4
-        style: Text.Outline
-        styleColor: tema.fondo
     }
 
     Text {

@@ -7,6 +7,27 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.32
+
+- **The glass theme, out of the box.** New installs start with it when the
+  computer runs it well: Grimorio measures that on first launch and picks a
+  lighter version if it is a close call. If you already use another theme
+  nothing changes; you are offered a try once, and one click brings yours back.
+  Turn the effect off in Settings → general → «liquid glass».
+- **Changing colors now also changes the selection, the buttons and the video
+  controls**, which used to stay blue. Text on the glass bars is readable over
+  any picture.
+- **Drag the A and B points on the video timeline.** The video follows. Drag
+  one up and release to remove it.
+- **Better video controls.** A speaker that shows how loud it is, a play button
+  that keeps its size, and no icon over the picture when paused.
+- **A cleaner search box.** Filters set with the buttons are no longer written
+  in it; the funnel inside shows them when you want. The trash always opens
+  without filters.
+- **Panels fold sooner** as you narrow them, and while dragging you see how the
+  grid would end up.
+- **Menus and dialogs close with a transition**, the way they open.
+
 ## 0.1.31
 
 - **A borderless grid.** Cells now sit edge to edge with square corners, like

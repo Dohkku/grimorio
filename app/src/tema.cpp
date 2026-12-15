@@ -76,13 +76,14 @@ bool Tema::cargar(const QString &ruta, QString *error)
         for (const auto &k : amb.keys()) if (!orden.contains(k)) orden << k;
         for (const auto &k : orden) {
             const QJsonArray cs = amb.value(k).toArray();
-            if (cs.size() != 3) continue;
+            if (cs.size() != 3 && cs.size() != 4) continue;
             QVariantList colores;
-            for (const auto &cv : cs) {
-                const QColor col(cv.toString());
+            for (int i = 0; i < 3; ++i) {
+                const QColor col(cs.at(i).toString());
                 colores << (col.isValid() ? col : QColor(Qt::transparent));
             }
-            m_ambientes << QVariantMap { { QStringLiteral("nombre"), k }, { QStringLiteral("colores"), colores } };
+            m_ambientes << QVariantMap { { QStringLiteral("nombre"), k }, { QStringLiteral("colores"), colores },
+                                        { QStringLiteral("acento"), QColor(cs.at(3).toString()) } };
         }
     }
     if (o.value(QLatin1String("liquido")).isBool())
@@ -156,6 +157,32 @@ void Tema::setEscala(qreal e)
     if (qFuzzyCompare(m_escala, e)) return;
     m_escala = e;
     emit cambio();
+}
+
+void Tema::setAmbiente(const QString &nombre)
+{
+    if (m_ambiente == nombre) return;
+    m_ambiente = nombre;
+    emit cambio();
+}
+
+void Tema::setPlano(bool v)
+{
+    if (m_plano == v) return;
+    m_plano = v;
+    emit cambio();
+}
+
+QColor Tema::seleccion() const
+{
+    if (m_ambientes.isEmpty()) return m_seleccion;
+    // Sin elegir, o con una que este tema no trae, vale la primera, que es la
+    // que sale marcada en los ajustes.
+    QVariantMap puesta = m_ambientes.first().toMap();
+    for (const auto &v : m_ambientes)
+        if (v.toMap().value(QStringLiteral("nombre")).toString() == m_ambiente) puesta = v.toMap();
+    const QColor acento = puesta.value(QStringLiteral("acento")).value<QColor>();
+    return acento.isValid() ? acento : m_seleccion;
 }
 
 void Tema::vigilar()

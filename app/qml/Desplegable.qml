@@ -17,7 +17,10 @@ import "consulta.js" as Consulta
 Item {
     id: menu
     anchors.fill: parent
+    /// Abierto de verdad. `visible` dura un poco más: lo que tarda en irse.
+    property bool abierto: false
     visible: false
+    enabled: abierto
 
     property string modo: "lista"
     /// `[{texto, valor, icono?, atajo?}]`, y `{separador: true}` para una raya
@@ -48,6 +51,26 @@ Item {
         easing.type: Easing.OutBack; easing.overshoot: 1.1
     }
 
+    // Al cerrar, el camino de vuelta, más corto que el de ida: con vidrio
+    // líquido el cuadro se recoge en el botón del que salió; sin él se
+    // desvanece subiendo un poco.
+    SequentialAnimation {
+        id: recoger
+        ParallelAnimation {
+            NumberAnimation {
+                target: menu; property: "brote"
+                to: menu.conGota ? 0 : menu.brote; duration: menu.conGota ? 210 : 0
+                easing.type: Easing.InOutQuad
+            }
+            NumberAnimation {
+                target: menu; property: "opacity"
+                to: menu.conGota ? 1 : 0; duration: menu.conGota ? 210 : 150
+                easing.type: Easing.OutQuad
+            }
+        }
+        ScriptAction { script: { menu.visible = false; menu.opacity = 1; menu.brote = 1 } }
+    }
+
     function abrir(anclaje, def) {
         const p = anclaje.mapToItem(menu, 0, 0)
         abrirEn(p.x, p.y + anclaje.height + tema.hueco * 0.4, def)
@@ -60,6 +83,8 @@ Item {
     /// derecha, se va a la izquierda: un menú al que hay que mover la ventana
     /// para leerlo no es un menú.
     function abrirEn(px, py, def) {
+        recoger.stop()
+        opacity = 1
         modo = def.modo || "lista"
         opciones = def.opciones || []
         actual = def.actual || ""
@@ -71,6 +96,7 @@ Item {
         ancla = Qt.rect(0, 0, 0, 0)
         brote = 1
         visible = true
+        abierto = true
         if (modo === "texto") {
             campo.text = ""
             campo.forceActiveFocus()
@@ -90,7 +116,10 @@ Item {
         campo.focus = false
         hex.focus = false
         buscaEtiqueta.focus = false
-        visible = false
+        if (!abierto) return
+        abierto = false
+        brotar.stop()
+        recoger.restart()
     }
 
     function elegir(valor) {

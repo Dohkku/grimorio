@@ -10,7 +10,12 @@ import QtQuick
 Item {
     id: visita
     anchors.fill: parent
-    visible: abierta
+    // Al cerrar se desvanece en vez de desaparecer de golpe. Cerrándose ya no
+    // atiende a nada.
+    visible: abierta || opacity > 0
+    enabled: abierta
+    opacity: abierta ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
     z: 90
 
     property bool abierta: false

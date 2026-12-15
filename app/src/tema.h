@@ -18,7 +18,10 @@ class Tema : public QObject {
     Q_PROPERTY(QColor panel MEMBER m_panel NOTIFY cambio)
     Q_PROPERTY(QColor texto MEMBER m_texto NOTIFY cambio)
     Q_PROPERTY(QColor textoTenue MEMBER m_textoTenue NOTIFY cambio)
-    Q_PROPERTY(QColor seleccion MEMBER m_seleccion NOTIFY cambio)
+    /// El acento. Con una luz de fondo elegida que traiga el suyo, ese; si no,
+    /// el del tema. Así cambiar de colores cambia también la selección, los
+    /// botones y los mandos, que antes seguían siempre del mismo azul.
+    Q_PROPERTY(QColor seleccion READ seleccion NOTIFY cambio)
     Q_PROPERTY(QColor marcador MEMBER m_marcador NOTIFY cambio)
     Q_PROPERTY(QColor borde MEMBER m_borde NOTIFY cambio)
     /// Los ejes del visor 3D. Rojo, verde y azul para X, Y y Z es lo que
@@ -61,10 +64,14 @@ class Tema : public QObject {
     /// Vidrio líquido: los cristales doblan y esmerilan lo que tienen detrás
     /// de verdad (sombreadores/vidrio.frag) en vez de ser un relleno
     /// translúcido. `vidrio` pasa a ser su tinte, con la cantidad en el alfa.
-    Q_PROPERTY(bool liquido MEMBER m_liquido NOTIFY cambio)
+    /// Con `setPlano`, no: los paneles se quedan en translúcidos.
+    Q_PROPERTY(bool liquido READ liquido NOTIFY cambio)
+    /// Si el tema trae vidrio líquido, esté puesto o no.
+    Q_PROPERTY(bool tieneLiquido MEMBER m_liquido NOTIFY cambio)
     /// Otras luces de fondo para elegir en los ajustes: nombre → tres colores
-    /// (los de `ambiente1..3`). En el orden del archivo, como lista de
-    /// `{nombre, colores}`.
+    /// (los de `ambiente1..3`) y, si se quiere, un cuarto, que es el acento
+    /// (`seleccion`) que va con ella. En el orden del archivo, como lista de
+    /// `{nombre, colores, acento}`.
     Q_PROPERTY(QVariantList ambientes MEMBER m_ambientes NOTIFY cambio)
     /// La luz de ambiente toma el color de lo elegido.
     Q_PROPERTY(bool ambienteVivo MEMBER m_ambienteVivo NOTIFY cambio)
@@ -111,6 +118,12 @@ public:
     QColor vidrioDenso() const { return m_vidrioDenso.isValid() ? m_vidrioDenso : vidrio(); }
     QString letra() const { return m_letra; }
     void setEscala(qreal e);
+    /// La luz elegida en los ajustes; vacía, la primera del tema.
+    void setAmbiente(const QString &nombre);
+    QColor seleccion() const;
+    bool liquido() const { return m_liquido && !m_plano; }
+    /// Sin vidrio líquido aunque el tema lo traiga (`Ajustes::vidrio`).
+    void setPlano(bool v);
     QColor fondo() const { return m_fondo; }
 
 signals:
@@ -123,6 +136,8 @@ private:
     QFileSystemWatcher *m_vigia = nullptr;
     // No es del archivo: aplicarDefectos() no lo toca.
     qreal m_escala = 1.0;
+    QString m_ambiente;
+    bool m_plano = false;
 
     QColor m_fondo { QStringLiteral("#12100f") };
     QColor m_panel { QStringLiteral("#1a1817") };

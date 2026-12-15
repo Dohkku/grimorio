@@ -26,6 +26,7 @@
 #include "proveedor.h"
 #include "salida.h"
 #include "tema.h"
+#include "grafica.h"
 #include "traer.h"
 #include "vigilancia.h"
 #include "visor3d.h"
@@ -56,6 +57,7 @@ using Aplicacion = QGuiApplication;
 #include <QQmlEngine>
 #include <QSGRendererInterface>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QSurfaceFormat>
 #include <QTextStream>
 #include <QThreadPool>
@@ -376,8 +378,43 @@ int main(int argc, char **argv)
     // usaba aquí y este arranque puede ser una actualización (las novedades).
     const bool yaSeUsaba = QSettings().contains(QStringLiteral("bibliotecas/recientes"));
     Ajustes ajustes;
+    // Qué puede este ordenador. GRIMORIO_VIDRIO lo fija a mano («liquido»,
+    // «plano» o «noche»), para probar cada caso sin tener la tarjeta.
+    const auto medirTarjeta = [] {
+        const QString fijo = qEnvironmentVariable("GRIMORIO_VIDRIO");
+        if (fijo == QLatin1String("liquido")) return grafica::Nivel::Liquido;
+        if (fijo == QLatin1String("plano")) return grafica::Nivel::Plano;
+        if (fijo == QLatin1String("noche")) return grafica::Nivel::Noche;
+        const QScreen *p = QGuiApplication::primaryScreen();
+        const QSize px = p ? (QSizeF(p->size()) * p->devicePixelRatio()).toSize() : QSize(1920, 1080);
+        const grafica::Medida m = grafica::medir(px);
+        const grafica::Nivel n = grafica::decidir(m);
+        QTextStream(stderr) << "cristal: " << (m.tarjeta.isEmpty() ? QStringLiteral("sin OpenGL") : m.tarjeta)
+                            << ", " << QString::number(m.ms, 'f', 2) << " ms → "
+                            << (n == grafica::Nivel::Liquido ? "vidrio" : n == grafica::Nivel::Plano ? "plano" : "noche")
+                            << "\n";
+        return n;
+    };
+    // Estrenar Grimorio es estrenarlo con el cristal, si el ordenador puede. A
+    // quien ya lo usaba no se le cambia el aspecto: se le ofrece probarlo
+    // (SugerenciaCristal.qml).
+    if (!yaSeUsaba && !automatica && args.tema.isEmpty()
+        && !QSettings().contains(QStringLiteral("interfaz/tema"))) {
+        // Apuntado antes de medir: si el controlador se cae haciéndolo, el
+        // siguiente arranque ya no lo intenta.
+        QSettings().setValue(QStringLiteral("interfaz/tema"), QStringLiteral("oscuro"));
+        QSettings().sync();
+        const grafica::Nivel n = medirTarjeta();
+        ajustes.setVidrio(n == grafica::Nivel::Liquido);
+        if (n != grafica::Nivel::Noche) {
+            ajustes.setTema(QStringLiteral("cristal"));
+            ajustes.setCristalOfrecido(true);
+        }
+    }
     Tema tema;
+    tema.setPlano(!ajustes.vidrio());
     tema.setEscala(ajustes.escala());
+    tema.setAmbiente(ajustes.ambiente());
     // `--tema` manda al arrancar; si no, el elegido en los ajustes, de los que
     // vienen dentro.
     const auto temaDeDentro = [&tema](const QString &nombre) {
@@ -421,8 +458,13 @@ int main(int argc, char **argv)
     QObject::connect(&ajustes, &Ajustes::cambio, &tema, [&] {
         if (ajustes.tema() != temaPuesto) {
             temaPuesto = ajustes.tema();
+            // La primera vez que alguien pone el cristal se mira con cuál.
+            if (temaPuesto == QLatin1String("cristal") && !ajustes.vidrioDecidido())
+                ajustes.setVidrio(medirTarjeta() == grafica::Nivel::Liquido);
             temaDeDentro(temaPuesto);
         }
+        tema.setAmbiente(ajustes.ambiente());
+        tema.setPlano(!ajustes.vidrio());
         if (!qFuzzyCompare(ajustes.escala(), escalaPuesta)) {
             escalaPuesta = ajustes.escala();
             tema.setEscala(escalaPuesta);

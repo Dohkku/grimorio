@@ -50,7 +50,8 @@ Item {
         height: divisor.vivo ? Math.round(tema.fuente * (raton.pressed ? 5 : 3.6)) : Math.round(tema.fuente * 2.2)
         radius: width / 2
         color: raton.pressed ? tema.seleccion : tema.texto
-        opacity: raton.pressed ? 1 : divisor.vivo ? 0.55 : 0
+        // Arrastrando, quien va con el ratón es el borde del fantasma.
+        opacity: raton.pressed ? (Math.abs(raton.total) > 2 ? 0 : 1) : divisor.vivo ? 0.55 : 0
         Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
         Behavior on opacity { NumberAnimation { duration: 140 } }
         Behavior on color { ColorAnimation { duration: 120 } }

@@ -13,7 +13,9 @@
 // Los filtros van plegados en una segunda fila. Antes estaban siempre a la
 // vista, y el razonamiento era bueno —lo que no se ve no se usa—, así que el
 // botón que los abre dice cuántos hay puestos: plegados no esconden nada que
-// esté actuando. Cada chip escribe en la misma línea del buscador.
+// esté actuando. Cada chip escribe en la misma línea
+// que el buscador, pero en la caja no sale: ya lo enseña el chip. La caja es
+// para lo que se añade a mano, y un botón en ella enseña la línea entera.
 import QtQuick
 import "textos.js" as Textos
 import "consulta.js" as Consulta
@@ -45,6 +47,65 @@ Rectangle {
         if (Consulta.cuantasEtiquetas(t) > 0) n += 1
         return n
     }
+
+    // La línea entera vive en `ventana.textoBusqueda`, que es lo que se busca.
+    // Aquí se parte en dos: lo de la caja y lo que ya se ve en otro sitio.
+
+    /// Los filtros puestos que no salen en la caja.
+    property string ocultos: ""
+    /// Enseñar la línea entera en la caja, con esos filtros escritos. Dura
+    /// mientras se esté en ella.
+    property bool revelado: false
+    /// Lo que había tecleado al revelar, para que se quede al volver.
+    property var tecleados: []
+
+    /// Reparte la línea de la ventana entre la caja y lo escondido.
+    function repartir(suyos) {
+        rebote.stop()
+        const p = revelado ? { ocultos: "", libre: ventana.textoBusqueda }
+                           : Consulta.repartir(ventana.textoBusqueda, suyos)
+        ocultos = p.ocultos
+        if (campo.text !== p.libre) campo.text = p.libre
+    }
+    /// Busca con lo que hay en la caja más lo escondido.
+    function buscar() {
+        rebote.stop()
+        ventana.textoBusqueda = Consulta.juntar(ocultos, campo.text)
+        ventana.consultar()
+        ventana.guardarEnDinamica()
+    }
+    function escribir(t) {
+        campo.text = t
+        buscar()
+    }
+    function revelar(si) {
+        if (si === revelado) return
+        if (rebote.running) buscar()
+        if (si) {
+            tecleados = Consulta.trozos(campo.text)
+            revelado = true
+            repartir([])
+            campo.forceActiveFocus()
+            campo.cursorPosition = campo.text.length
+            ventana.ayudante.cerrado = true
+        } else {
+            revelado = false
+            repartir(tecleados)
+        }
+    }
+    /// La cruz y Esc: primero se va lo escrito y los filtros se quedan, que
+    /// cada uno tiene su cruz; sin nada escrito se va todo. Dentro de una
+    /// carpeta dinámica salen de ella sin tocarle los filtros.
+    function vaciarCaja() {
+        const soloEscrito = !revelado && campo.text.length > 0 && ventana.dinamicaActual.length === 0
+        revelado = false
+        if (soloEscrito) escribir("")
+        else {
+            campo.text = ""
+            ventana.aplicarBusqueda("")
+        }
+    }
+    Component.onCompleted: repartir([])
 
     function enfocarBusqueda() {
         campo.forceActiveFocus()
@@ -225,12 +286,9 @@ Rectangle {
 
             TextInput {
                 id: campo
-                // El campo y el filtro son la misma cosa: si se dejan sueltos,
-                // se puede acabar con la malla filtrada y la caja vacía.
-                text: ventana.textoBusqueda
                 anchors.left: lupa.right
                 anchors.leftMargin: tema.hueco * 0.5
-                anchors.right: vaciar.visible ? vaciar.left : parent.right
+                anchors.right: revelar.visible ? revelar.left : vaciar.visible ? vaciar.left : parent.right
                 anchors.rightMargin: tema.hueco * 0.5
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -253,10 +311,7 @@ Rectangle {
                         cursorPosition = text.length
                         return
                     }
-                    rebote.stop()
-                    ventana.textoBusqueda = campo.text
-                    ventana.consultar()
-                    ventana.guardarEnDinamica()
+                    barra.buscar()
                     ventana.ayudante.cerrado = true
                 }
                 Keys.onEscapePressed: {
@@ -265,32 +320,26 @@ Rectangle {
                         ventana.ayudante.cerrado = true
                         return
                     }
-                    ventana.aplicarBusqueda("")
+                    barra.vaciarCaja()
                     focus = false
                 }
+                // Al irse, la caja vuelve a lo suyo.
+                onActiveFocusChanged: if (!activeFocus) barra.revelar(false)
 
                 Timer {
                     id: rebote
                     interval: 140
-                    onTriggered: {
-                        ventana.textoBusqueda = campo.text
-                        ventana.consultar()
-                        ventana.guardarEnDinamica()
-                    }
+                    onTriggered: barra.buscar()
                 }
 
-                // El `text: ventana.textoBusqueda` de arriba se rompe en cuanto
-                // alguien escribe `campo.text = …` (el ayudante lo hace al
-                // elegir una etiqueta), y desde ahí vaciar la búsqueda quitaba
-                // el filtro pero dejaba el `#` escrito. Esto lo vuelve a juntar
-                // siempre que la búsqueda cambia por otro lado.
+                // La búsqueda cambia también por otros lados: un filtro, una
+                // carpeta dinámica, la papelera. Se vuelve a repartir, dejando
+                // en la caja lo que ya estaba tecleado en ella.
                 Connections {
                     target: ventana
                     function onTextoBusquedaChanged() {
-                        if (campo.text !== ventana.textoBusqueda) {
-                            rebote.stop()
-                            campo.text = ventana.textoBusqueda
-                        }
+                        if (Consulta.juntar(barra.ocultos, campo.text) !== ventana.textoBusqueda)
+                            barra.repartir(Consulta.trozos(campo.text))
                     }
                 }
             }
@@ -305,18 +354,31 @@ Rectangle {
                 font.pixelSize: tema.fuente
             }
 
+            // Los filtros que están actuando, escritos en la caja mientras se
+            // mira: para copiarlos, corregirlos o saber qué hay puesto.
+            BotonIcono {
+                id: revelar
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: vaciar.visible ? vaciar.left : parent.right
+                anchors.rightMargin: vaciar.visible ? 0 : tema.hueco * 0.3
+                visible: barra.ocultos.length > 0 || barra.revelado
+                icono: "filtro"
+                activo: barra.revelado
+                soloTinta: true
+                pista: barra.revelado ? qsTr("esconder los filtros") : qsTr("ver los filtros puestos, escritos")
+                onPulsado: barra.revelar(!barra.revelado)
+            }
+
             BotonIcono {
                 id: vaciar
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 anchors.rightMargin: tema.hueco * 0.3
-                visible: campo.text.length > 0
+                visible: campo.text.length > 0 || ventana.dinamicaActual.length > 0
                 icono: "cerrar"
                 pista: ventana.dinamicaActual.length > 0 ? qsTr("salir de la carpeta (Esc)")
                                                          : qsTr("vaciar la búsqueda (Esc)")
-                // Dentro de una carpeta dinámica, la cruz sale de ella y no le
-                // borra los filtros: para eso se quitan uno a uno.
-                onPulsado: ventana.aplicarBusqueda("")
+                onPulsado: barra.vaciarCaja()
             }
         }
 

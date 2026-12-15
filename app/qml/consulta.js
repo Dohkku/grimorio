@@ -265,6 +265,72 @@ function cambiarUltima(texto, nuevo) {
     return s.length > 0 ? s + " " : ""
 }
 
+/// Un trozo como se escribe: entre comillas si lleva espacios.
+function escrito(trozo) {
+    return trozo.indexOf(" ") >= 0 ? '"' + trozo + '"' : trozo
+}
+
+/// Los campos que tienen su botón en la barra de arriba, que ya enseña lo
+/// puesto: escribirlo también en el buscador era decirlo dos veces.
+var CON_BOTON = ["tipo", "color", "fecha", "estrellas", "orientacion", "repetidos", "orden"]
+
+/// Con qué campo con botón casa un trozo, o "".
+function campoConBoton(trozo) {
+    for (var i = 0; i < CON_BOTON.length; ++i)
+        if (esCampo(trozo, CON_BOTON[i]) && valorDe(trozo).length > 0) return CON_BOTON[i]
+    return ""
+}
+
+/// Reparte la línea entera en lo que se ve en la caja del buscador (`libre`)
+/// y lo que no, porque ya lo enseña otra cosa (`ocultos`): los filtros con
+/// botón, las etiquetas sueltas, la papelera y «Sin etiquetar».
+///
+/// `tecleados` son los trozos que ya estaban en la caja. Esos se quedan en
+/// ella aunque tengan botón: lo que alguien escribe no se le quita de delante.
+/// Un campo repetido tampoco se esconde, que el botón solo enseña el primero.
+function repartir(texto, tecleados) {
+    var t = trozos(texto)
+    var suyos = (tecleados || []).slice()
+    var vistos = {}
+    var ocultos = [], libre = []
+    for (var i = 0; i < t.length; ++i) {
+        var campo = campoConBoton(t[i])
+        var repetido = campo.length > 0 && vistos[campo] === true
+        if (campo.length > 0) vistos[campo] = true
+        var k = suyos.indexOf(t[i])
+        if (k >= 0) {
+            suyos.splice(k, 1)
+            libre.push(escrito(t[i]))
+            continue
+        }
+        var seVe = (campo.length > 0 && !repetido) || etiquetaDe(t[i]) !== null
+                   || (esCampo(t[i], "papelera") && leer(t[i], "papelera") === "si")
+                   || (t.length === 1 && esCampo(t[i], "etiquetado"))
+        if (seVe) ocultos.push(escrito(t[i]))
+        else libre.push(escrito(t[i]))
+    }
+    return { ocultos: ocultos.join(" "), libre: libre.join(" ") }
+}
+
+/// La línea entera otra vez: lo escondido y lo que hay en la caja. Si se
+/// teclea un campo que también está escondido, manda lo tecleado.
+function juntar(ocultos, libre) {
+    var tecleados = {}
+    var l = trozos(libre)
+    for (var i = 0; i < l.length; ++i) {
+        var c = campoConBoton(l[i])
+        if (c.length > 0) tecleados[c] = true
+    }
+    var o = trozos(ocultos)
+    var salida = []
+    for (var k = 0; k < o.length; ++k) {
+        var campo = campoConBoton(o[k])
+        if (campo.length === 0 || tecleados[campo] !== true) salida.push(escrito(o[k]))
+    }
+    if (salida.length === 0) return libre
+    return libre.trim().length === 0 ? salida.join(" ") : salida.join(" ") + " " + libre
+}
+
 /// Un nombre para una carpeta dinámica hecho con sus filtros: «comida · sin
 /// picante · vídeos». Se pone de partida; quien quiera otro, la renombra.
 function nombreDe(texto) {

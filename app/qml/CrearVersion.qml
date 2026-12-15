@@ -9,7 +9,12 @@ import "textos.js" as Textos
 Item {
     id: raiz
     anchors.fill: parent
-    visible: abierto
+    // Al cerrar se desvanece en vez de desaparecer de golpe. Cerrándose ya no
+    // atiende a nada.
+    visible: abierto || opacity > 0
+    enabled: abierto
+    opacity: abierto ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
     property string idElemento: ""

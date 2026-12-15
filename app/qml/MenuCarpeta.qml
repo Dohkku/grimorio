@@ -16,7 +16,12 @@ import "consulta.js" as Consulta
 
 Item {
     id: menu
-    visible: false
+    property bool abierto: false
+    // Al cerrar se desvanece en vez de desaparecer de golpe.
+    visible: abierto || opacity > 0
+    enabled: abierto
+    opacity: abierto ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
     /// La carpeta sobre la que se abrió, o "" si se abrió sobre el hueco del
     /// panel: entonces lo único que se puede hacer es crear en la raíz.
@@ -38,13 +43,12 @@ Item {
         // mover la ventana para leerlo no es un menú.
         cuadro.x = Math.min(px, menu.width - cuadro.width - tema.hueco)
         cuadro.y = Math.min(py, menu.height - cuadro.height - tema.hueco)
-        visible = true
+        abierto = true
         if (modo === "nueva") empezarAEscribir("")
     }
 
     function cerrar() {
-        visible = false
-        modo = "acciones"
+        abierto = false
         campo.focus = false
     }
 

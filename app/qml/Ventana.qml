@@ -272,7 +272,7 @@ Window {
     // y lo que haya decidido quien está delante en cuanto los mueva. Los topes
     // salen del tamaño de letra, no de números redondos: con una letra grande
     // un panel de 160 px no cabe ni el nombre de una carpeta.
-    readonly property real anchoLateralMin: tema.fuente * 9
+    readonly property real anchoLateralMin: tema.fuente * 11
     readonly property real anchoLateralMax: Math.min(width * 0.4, tema.fuente * 30)
     /// El color que tiñe la luz de ambiente en los temas de cristal: el más
     /// vivo de la paleta de lo elegido, pesando cuánto ocupa. El dominante a
@@ -321,9 +321,22 @@ Window {
     readonly property real anchoInspectorPedido:
         (ajustes.verInspector ? anchoInspector : 0) - (isNaN(arrastreInspector) ? 0 : arrastreInspector)
 
-    /// Por debajo de esto, soltar pliega: un buen tramo más allá del mínimo,
-    /// para que no se cierre por pasarse un poco.
-    function plegaria(pedido, minimo) { return pedido < minimo * 0.55 }
+    /// Por debajo de esto, soltar pliega. Un poco más allá del mínimo: lo
+    /// justo para no cerrarse por rozarlo, y lo bastante cerca para que se
+    /// descubra estrechando. Estaba en la mitad del mínimo, y en la barra
+    /// lateral, que es estrecha, eso era llegar casi al filo de la ventana.
+    function plegaria(pedido, minimo) { return pedido < minimo * 0.85 }
+    readonly property bool plegandoLateral: !isNaN(arrastreLateral) && plegaria(anchoLateralPedido, anchoLateralMin)
+    readonly property bool plegandoInspector: !isNaN(arrastreInspector) && plegaria(anchoInspectorPedido, anchoInspectorMin)
+
+    /// Cuánto lleva recogido cada panel mientras se arrastra su borde: 0, en
+    /// su sitio; 1, plegado. Va y vuelve animado al pasar el punto en el que
+    /// soltar lo pliega, y con él se apartan el panel y el fantasma: se ve
+    /// cómo quedaría antes de soltar.
+    property real recogidoLateral: plegandoLateral ? 1 : 0
+    property real recogidoInspector: plegandoInspector ? 1 : 0
+    Behavior on recogidoLateral { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Behavior on recogidoInspector { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
     function soltarLateral(total) {
         arrastreLateral = total
@@ -932,6 +945,11 @@ Window {
     }
 
     function irACarpeta(id) {
+        // Los filtros de una carpeta dinámica, de «Recientes» o de «Sin
+        // etiquetar» son suyos y se quedan en ellas. Los que se han puesto a
+        // mano sí vienen: filtrar y pasar de carpeta en carpeta es normal.
+        if (id.length > 0 && (dinamicaAbierta !== "" || vistaFija === "recientes" || vistaFija === "sinEtiquetar"))
+            textoBusqueda = ""
         dinamicaActual = ""
         carpetaActual = id
         // Elegir una carpeta saca de la papelera: mirar dentro de una carpeta
@@ -953,9 +971,17 @@ Window {
         superior.enfocarBusqueda()
     }
 
+    /// Pone `t` en la caja del buscador como si se hubiera tecleado: se suma a
+    /// los filtros puestos con los botones, que no se ven en ella.
+    function escribirBusqueda(t) {
+        superior.escribir(t)
+    }
+
     function verPapelera(si) {
         if (si) { carpetaActual = ""; dinamicaActual = "" }
-        textoBusqueda = Consulta.poner(textoBusqueda, "papelera", si ? "si" : "")
+        // Se entra sin filtros de antes: una papelera que sale vacía por un
+        // color puesto hace un rato parece que ha perdido lo tirado.
+        textoBusqueda = Consulta.poner(si ? "" : textoBusqueda, "papelera", si ? "si" : "")
         consultar()
     }
 
@@ -1151,13 +1177,15 @@ Window {
                     parte: pasada.modelData
                     fuente: luzDeFondo
                     visible: lateral.visible
-                    x: lateral.x; y: lateral.y; width: lateral.width; height: lateral.height
+                    opacity: lateral.opacity
+                    x: lateral.x + lateral.apartado; y: lateral.y; width: lateral.width; height: lateral.height
                 }
                 Cristal {
                     parte: pasada.modelData
                     fuente: luzDeFondo
                     visible: inspector.visible
-                    x: inspector.x; y: inspector.y; width: inspector.width; height: inspector.height
+                    opacity: inspector.opacity
+                    x: inspector.x + inspector.apartado; y: inspector.y; width: inspector.width; height: inspector.height
                 }
                 // La barra de arriba y la de estado, de vidrio, flotando sobre
                 // la malla. Solo con vidrio líquido: si no, son parte del lienzo.
@@ -1168,7 +1196,10 @@ Window {
                     visible: tema.liquido
                     radio: height / 2
                     altura: 0.6
-                    escarcha: tema.fuente * 0.55
+                    escarcha: tema.fuente * 0.9
+                    // Con el tinte de los menús y no el de los paneles: debajo
+                    // pasan fotos de cualquier color y encima hay letra pequeña.
+                    tinte: tema.vidrioDenso
                     x: lienzo.x + tema.aire; y: lienzo.y + tema.aire / 2
                     width: lienzo.width - tema.aire * 2
                     height: ventana.altoBarra - tema.aire
@@ -1180,7 +1211,10 @@ Window {
                     visible: tema.liquido
                     radio: height / 2
                     altura: 0.6
-                    escarcha: tema.fuente * 0.55
+                    escarcha: tema.fuente * 0.9
+                    // Con el tinte de los menús y no el de los paneles: debajo
+                    // pasan fotos de cualquier color y encima hay letra pequeña.
+                    tinte: tema.vidrioDenso
                     x: lienzo.x + tema.aire
                     y: estado.y
                     width: lienzo.width - tema.aire * 2
@@ -1194,6 +1228,11 @@ Window {
             anchors { top: parent.top; bottom: parent.bottom; left: parent.left; margins: tema.aire }
             width: ajustes.verLateral ? ventana.anchoLateral : 0
             visible: width > 0
+            // Se aparta con una traslación y no con el ancho: cambiar el ancho
+            // recoloca la galería entera en cada fotograma.
+            readonly property real apartado: -width * 0.5 * ventana.recogidoLateral
+            opacity: 1 - ventana.recogidoLateral
+            transform: Translate { x: lateral.apartado }
         }
 
         Divisor {
@@ -1236,6 +1275,9 @@ Window {
             width: ajustes.verInspector ? ventana.anchoInspector : 0
             x: parent.width - width - (visible ? tema.aire : 0)
             visible: width > 0
+            readonly property real apartado: width * 0.5 * ventana.recogidoInspector
+            opacity: 1 - ventana.recogidoInspector
+            transform: Translate { x: inspector.apartado }
         }
 
         // Visible también con el panel plegado, pegado al filo: de ahí se saca.
@@ -1249,9 +1291,13 @@ Window {
             onRestablecido: { ajustes.anchoInspector = 0; ajustes.verInspector = true }
         }
 
-        // El fantasma del borde que se arrastra: dónde quedaría al soltar, y
-        // si soltar pliega el panel. Un velo sobre lo que ocuparía el panel y
-        // una raya en su borde; nada de lo de debajo se mueve hasta soltar.
+        // El fantasma del borde que se arrastra: hasta dónde llegaría lo del
+        // centro al soltar. Es un marco del tamaño que tendría la galería; nada
+        // de lo de debajo cambia de sitio hasta soltar.
+        //
+        // El borde va pegado al ratón. Por debajo del ancho mínimo se resiste,
+        // como si tirara de vuelta, y pasado el punto de plegar corre solo hasta
+        // el filo mientras el panel se aparta.
         Item {
             id: fantasmaBorde
             anchors.fill: parent
@@ -1259,47 +1305,50 @@ Window {
             readonly property bool deLateral: !isNaN(ventana.arrastreLateral)
             readonly property bool deInspector: !isNaN(ventana.arrastreInspector)
             visible: deLateral || deInspector
-            readonly property bool plegando: deLateral
-                ? ventana.plegaria(ventana.anchoLateralPedido, ventana.anchoLateralMin)
-                : ventana.plegaria(ventana.anchoInspectorPedido, ventana.anchoInspectorMin)
-            /// El ancho que tendría el panel al soltar (0 si se pliega).
-            readonly property real ancho: plegando ? 0
-                : deLateral ? Math.max(ventana.anchoLateralMin, Math.min(ventana.anchoLateralMax, ventana.anchoLateralPedido))
-                            : Math.max(ventana.anchoInspectorMin, Math.min(ventana.anchoInspectorMax, ventana.anchoInspectorPedido))
-            readonly property real borde: deLateral ? ancho : width - ancho
+            readonly property real recogido: deLateral ? ventana.recogidoLateral : ventana.recogidoInspector
+            readonly property real pedido: deLateral ? ventana.anchoLateralPedido : ventana.anchoInspectorPedido
+            readonly property real minimo: deLateral ? ventana.anchoLateralMin : ventana.anchoInspectorMin
+            readonly property real maximo: deLateral ? ventana.anchoLateralMax : ventana.anchoInspectorMax
+            /// El ancho del panel que se enseña, sin contar lo recogido.
+            readonly property real seguido: pedido >= minimo ? Math.min(maximo, pedido)
+                                                             : minimo - (minimo - pedido) * 0.35
+            readonly property real ancho: Math.max(0, seguido * (1 - recogido))
 
-            // Lo que se va a plegar, apagado: se ve qué desaparece al soltar.
             Rectangle {
-                visible: fantasmaBorde.plegando
-                x: fantasmaBorde.deLateral ? 0 : fantasmaBorde.width - inspector.width
-                width: fantasmaBorde.deLateral ? lateral.width : inspector.width
-                height: parent.height
-                color: tema.fondo
-                opacity: 0.65
+                id: marcoCentro
+                readonly property real izq: fantasmaBorde.deLateral
+                    ? fantasmaBorde.ancho + (fantasmaBorde.ancho > 0 ? Math.min(tema.aire * 2, fantasmaBorde.ancho) : 0)
+                    : lienzo.x
+                readonly property real der: fantasmaBorde.deInspector
+                    ? fantasmaBorde.width - fantasmaBorde.ancho - Math.min(tema.aire * 2, fantasmaBorde.ancho)
+                    : lienzo.x + lienzo.width
+                x: Math.max(tema.aire, izq)
+                width: Math.min(fantasmaBorde.width - tema.aire, der) - x
+                y: lienzo.y
+                height: lienzo.height
+                radius: tema.radioPanel
+                color: "transparent"
+                border.color: tema.seleccion
+                border.width: 2
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: tema.seleccion
+                    opacity: 0.05 + 0.05 * fantasmaBorde.recogido
+                }
             }
+
+            // Qué pasa al soltar, en el hueco que deja el panel.
             Rectangle {
-                x: fantasmaBorde.deLateral ? 0 : fantasmaBorde.borde
-                width: fantasmaBorde.deLateral ? fantasmaBorde.borde : fantasmaBorde.width - fantasmaBorde.borde
-                height: parent.height
-                color: tema.seleccion
-                opacity: 0.08
-            }
-            Rectangle {
-                x: Math.round(fantasmaBorde.borde - width / 2)
-                width: Math.max(2, Math.round(tema.hueco * 0.3))
-                height: parent.height
-                color: tema.seleccion
-                opacity: fantasmaBorde.plegando ? 0.5 : 0.9
-            }
-            Rectangle {
-                visible: fantasmaBorde.plegando
+                visible: opacity > 0
+                opacity: fantasmaBorde.recogido
                 anchors.verticalCenter: parent.verticalCenter
-                x: fantasmaBorde.deLateral ? tema.hueco : parent.width - width - tema.hueco
+                x: (fantasmaBorde.deLateral ? tema.margen : parent.width - width - tema.margen)
                 width: aviso.implicitWidth + tema.hueco * 1.4
                 height: aviso.implicitHeight + tema.hueco * 0.8
                 radius: tema.radio
                 color: tema.panel
-                border.color: tema.seleccion
+                border.color: tema.borde
                 Text {
                     id: aviso
                     anchors.centerIn: parent
@@ -1324,18 +1373,32 @@ Window {
 
         SugerenciaPila {
             id: sugerencia
-            anchors { bottom: estado.top; right: inspector.left; margins: tema.margen }
+            anchors { bottom: sugerenciaCristal.abierta ? sugerenciaCristal.top : estado.top; right: inspector.left; margins: tema.margen }
         }
 
         // Encima de la de las pilas si salen las dos a la vez.
         SugerenciaExtension {
             id: sugerenciaExtension
             anchors {
-                bottom: sugerencia.abierta ? sugerencia.top : estado.top
+                bottom: sugerencia.abierta ? sugerencia.top : sugerenciaCristal.abierta ? sugerenciaCristal.top : estado.top
                 right: inspector.left
                 margins: tema.margen
             }
             onInstrucciones: ventana.abrirAjustes("navegador")
+        }
+
+        // Sola en su esquina: si hay otra sugerencia, espera a que se vaya.
+        SugerenciaCristal {
+            id: sugerenciaCristal
+            anchors { bottom: estado.top; right: inspector.left; margins: tema.margen }
+        }
+        Timer {
+            interval: 4000
+            running: !ajustes.cristalOfrecido && ajustes.tema !== "cristal" && !sugerenciaCristal.abierta
+                     && !sugerencia.abierta && !sugerenciaExtension.abierta && !ventana.visorAbierto
+                     && !tutorial.abierta && !panelNovedades.abierto && !panelAjustes.abierto
+                     && !novedades.cambiosPendientes && (ajustes.tutorialVisto || !novedades.primeraVez)
+            onTriggered: sugerenciaCristal.ofrecer()
         }
     }
 
@@ -1427,7 +1490,9 @@ Window {
               texto: qsTr("Lo elegido: etiquetas, estrellas, notas y de dónde vino. Se pliega con <b>Ctrl+I</b> o arrastrando su borde hasta el filo; la barra de la izquierda igual, con <b>Ctrl+B</b>.") },
             { objetivo: function () { return lateral.botonDeAjustes },
               titulo: qsTr("Ajustes"),
-              texto: qsTr("Tema, idioma, tamaño, la extensión del navegador y más. Desde aquí puedes volver a ver esta visita cuando quieras.") }
+              texto: ajustes.tema === "cristal"
+                     ? qsTr("Ahora ves el tema <b>cristal</b>: aquí se cambian sus colores, o se pone <b>noche</b> o <b>papel</b>, que son más sobrios. También el idioma, el tamaño y la extensión del navegador, y esta visita otra vez.")
+                     : qsTr("Tema, idioma, tamaño, la extensión del navegador y más. Desde aquí puedes volver a ver esta visita cuando quieras.") }
         ]
     }
 
@@ -1710,7 +1775,7 @@ Window {
             else if (confirmarModelo.abierto) confirmarModelo.abierto = false
             else if (preguntaPila.abierto) preguntaPila.abierto = false
             else if (crearVersion.abierto) crearVersion.abierto = false
-            else if (desplegable.visible) desplegable.cerrar()
+            else if (desplegable.abierto) desplegable.cerrar()
             else if (panelAjustes.abierto) panelAjustes.cerrar()
             else if (panelVinculos.abierto) panelVinculos.cerrar()
             else if (panelNovedades.abierto) panelNovedades.cerrar()

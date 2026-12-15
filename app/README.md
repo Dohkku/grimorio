@@ -65,6 +65,7 @@ For a test library: `grim synth ~/bench.grimorio --items 100000`.
 | `[` / `]` | in the viewer: slower or faster, from 0.1× to 2× |
 | `I` / `O` | in the viewer: start and end of the looped range |
 | `X` | in the viewer: clear the range |
+| drag A or B | on the video timeline: move the start or end of the range; drag up and release to remove it |
 | `L` / `M` | in the viewer: loop and mute |
 | `PgUp` / `PgDn` | in a PDF: previous and next page |
 | arrows | move around the grid, with `Shift` to extend the selection |

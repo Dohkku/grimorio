@@ -168,10 +168,6 @@
         <source>nueva carpeta  (Ctrl+Mayús+N)</source>
         <translation>new folder  (Ctrl+Shift+N)</translation>
     </message>
-    <message>
-        <source>«+» arriba o Ctrl+Mayús+N para crear una carpeta</source>
-        <translation>«+» above or Ctrl+Shift+N to create a folder</translation>
-    </message>
 </context>
 <context>
     <name>BarraSuperior</name>
@@ -290,6 +286,14 @@
     <message>
         <source>buscar (Ctrl+F)</source>
         <translation>search (Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>esconder los filtros</source>
+        <translation>hide the filters</translation>
+    </message>
+    <message>
+        <source>ver los filtros puestos, escritos</source>
+        <translation>show the active filters as text</translation>
     </message>
     <message>
         <source>nombre, de la Z a la A</source>
@@ -705,7 +709,7 @@
     </message>
     <message>
         <source>entra en la pila del original, que no se toca (Intro)</source>
-        <translation>goes into the original's stack, which is not touched (Enter)</translation>
+        <translation>goes into the original&apos;s stack, which is not touched (Enter)</translation>
     </message>
 </context>
 <context>
@@ -1252,10 +1256,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>glass</translation>
     </message>
     <message>
-        <source>cristal claro</source>
-        <translation type="vanished">light glass</translation>
-    </message>
-    <message>
         <source>idioma</source>
         <translation>language</translation>
     </message>
@@ -1310,14 +1310,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>paneles</source>
         <translation>panels</translation>
-    </message>
-    <message>
-        <source>luz de fondo</source>
-        <translation>background light</translation>
-    </message>
-    <message>
-        <source>el color que se ve a través del vidrio; lo elegido lo tiñe igual</source>
-        <translation>the color you see through the glass; what you select still tints it</translation>
     </message>
     <message>
         <source>panel de detalle</source>
@@ -1409,11 +1401,19 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>novedades: qué trae cada versión</source>
-        <translation>what's new: what each version brings</translation>
+        <translation>what&apos;s new: what each version brings</translation>
     </message>
     <message>
         <source>Qt</source>
         <translation>Qt</translation>
+    </message>
+    <message>
+        <source>colores</source>
+        <translation>colors</translation>
+    </message>
+    <message>
+        <source>la luz que se ve a través del vidrio y el color de la selección, los botones y los mandos de vídeo</source>
+        <translation>the light seen through the glass, and the color of the selection, the buttons and the video controls</translation>
     </message>
     <message>
         <source>biblioteca</source>
@@ -1488,8 +1488,12 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>opens and closes</translation>
     </message>
     <message>
-        <source>noche, oscuro y con aire; papel, claro y con las celdas juntas</source>
-        <translation type="vanished">night: dark and roomy; paper: light, with the cells close together</translation>
+        <source>vidrio líquido</source>
+        <translation>liquid glass</translation>
+    </message>
+    <message>
+        <source>los paneles doblan y desenfocan lo que tienen detrás; si Grimorio va a tirones, apágalo</source>
+        <translation>panels bend and blur what is behind them; if Grimorio feels choppy, turn it off</translation>
     </message>
     <message>
         <source>volver al tamaño normal</source>
@@ -1581,7 +1585,7 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>la extensión todavía no ha hablado con Grimorio</source>
-        <translation>the extension hasn't talked to Grimorio yet</translation>
+        <translation>the extension hasn&apos;t talked to Grimorio yet</translation>
     </message>
     <message>
         <source>hay una versión nueva de la extensión</source>
@@ -1665,7 +1669,7 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
     <message>
         <source>novedades</source>
-        <translation>what's new</translation>
+        <translation>what&apos;s new</translation>
     </message>
     <message>
         <source>qué trae cada versión, de la última a la primera</source>
@@ -1676,11 +1680,11 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <name>PanelNovedades</name>
     <message>
         <source>Novedades de Grimorio</source>
-        <translation>What's new in Grimorio</translation>
+        <translation>What&apos;s new in Grimorio</translation>
     </message>
     <message>
         <source>Qué hay de nuevo en Grimorio %1</source>
-        <translation>What's new in Grimorio %1</translation>
+        <translation>What&apos;s new in Grimorio %1</translation>
     </message>
     <message>
         <source>Se ha actualizado. Esto es lo que cambia:</source>
@@ -1969,6 +1973,41 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
 </context>
 <context>
+    <name>SugerenciaCristal</name>
+    <message>
+        <source>Así se ve el tema cristal</source>
+        <translation>This is the glass theme</translation>
+    </message>
+    <message>
+        <source>Prueba el tema cristal</source>
+        <translation>Try the glass theme</translation>
+    </message>
+    <message>
+        <source>Sus colores se eligen en Ajustes → general, y ahí puedes cambiar de tema cuando quieras.</source>
+        <translation>Pick its colors in Settings → general, where you can also change the theme at any time.</translation>
+    </message>
+    <message>
+        <source>Paneles de vidrio que flotan sobre una luz de color. Si no te convence, vuelves al tuyo con un clic.</source>
+        <translation>Glass panels floating over colored light. If you do not like it, one click brings yours back.</translation>
+    </message>
+    <message>
+        <source>volver al de antes</source>
+        <translation>go back</translation>
+    </message>
+    <message>
+        <source>no, gracias</source>
+        <translation>no, thanks</translation>
+    </message>
+    <message>
+        <source>quedármelo</source>
+        <translation>keep it</translation>
+    </message>
+    <message>
+        <source>probarlo</source>
+        <translation>try it</translation>
+    </message>
+</context>
+<context>
     <name>SugerenciaExtension</name>
     <message>
         <source>Guarda desde el navegador con un clic</source>
@@ -1976,7 +2015,7 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
     <message>
         <source>Con la extensión de Grimorio no hace falta copiar direcciones: clic derecho en cualquier web → «Guardar en Grimorio», y en Instagram, TikTok, X, 4chan y Pinterest un botón encima de cada foto o vídeo que se lleva el original. Funciona en Brave, Chrome, Edge y Vivaldi.</source>
-        <translation>With the Grimorio extension there's no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X, 4chan and Pinterest a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
+        <translation>With the Grimorio extension there&apos;s no need to copy addresses: right-click on any website → «Save to Grimorio», and on Instagram, TikTok, X, 4chan and Pinterest a button over every photo or video that keeps the original. It works in Brave, Chrome, Edge and Vivaldi.</translation>
     </message>
     <message>
         <source>no, gracias</source>
@@ -2111,6 +2150,14 @@ preparing a copy to watch it (only the first time)…</translation>
 </context>
 <context>
     <name>Transporte</name>
+    <message>
+        <source>arrastra para mover %1 · hacia arriba, lo quita</source>
+        <translation>drag to move %1 · drag up to remove it</translation>
+    </message>
+    <message>
+        <source>suelta para quitar %1</source>
+        <translation>release to remove %1</translation>
+    </message>
     <message>
         <source>10 segundos atrás (Mayús+←)</source>
         <translation>back 10 seconds (Shift+←)</translation>
@@ -2426,6 +2473,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>The copies Grimorio keeps are deleted. Referenced items only leave the library: their files on disk stay where they were. This cannot be undone, and the rest of the history is lost too.</translation>
     </message>
     <message>
+        <source>Ahora ves el tema &lt;b&gt;cristal&lt;/b&gt;: aquí se cambian sus colores, o se pone &lt;b&gt;noche&lt;/b&gt; o &lt;b&gt;papel&lt;/b&gt;, que son más sobrios. También el idioma, el tamaño y la extensión del navegador, y esta visita otra vez.</source>
+        <translation>You are looking at the &lt;b&gt;glass&lt;/b&gt; theme: change its colors here, or switch to &lt;b&gt;night&lt;/b&gt; or &lt;b&gt;paper&lt;/b&gt;, which are plainer. Language, size and the browser extension are here too, and this tour again.</translation>
+    </message>
+    <message>
         <source>Sus elementos van a la papelera y sus carpetas se quitan. Los archivos del disco no se tocan: si la vuelves a enlazar, vuelven.</source>
         <translation>Its items go to the trash and its folders are removed. The files on disk are not touched: reference the folder again and they come back.</translation>
     </message>
@@ -2447,7 +2498,7 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
     <message>
         <source>no volver a mostrar</source>
-        <translation>don't show again</translation>
+        <translation>don&apos;t show again</translation>
     </message>
     <message>
         <source>interfaz al %1 %</source>

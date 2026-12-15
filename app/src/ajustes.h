@@ -63,11 +63,18 @@ class Ajustes : public QObject {
     /// paneles—, como un factor sobre lo que diga el tema. 1 es el tema tal
     /// cual. Las miniaturas no: esas ya tienen su tamaño con Ctrl+±.
     Q_PROPERTY(qreal escala READ escala WRITE setEscala NOTIFY cambio)
-    /// El tema de los que vienen dentro: "oscuro" o "papel".
+    /// El tema de los que vienen dentro: "oscuro", "papel" o "cristal". En una
+    /// instalación nueva lo elige `grafica.h` según el ordenador.
     Q_PROPERTY(QString tema READ tema WRITE setTema NOTIFY cambio)
     /// La luz de fondo de los temas que la tienen: una de las de
     /// `tema.ambientes`, o vacío para la que trae el tema.
     Q_PROPERTY(QString ambiente READ ambiente WRITE setAmbiente NOTIFY cambio)
+    /// Si el cristal dobla y esmerila lo de detrás o se queda en paneles
+    /// translúcidos, que no cuestan nada. La primera vez que se pone el tema se
+    /// decide midiendo la tarjeta (`vidrioDecidido`); luego, quien lo usa.
+    Q_PROPERTY(bool vidrio READ vidrio WRITE setVidrio NOTIFY cambio)
+    /// Si ya se ofreció probar el tema cristal (SugerenciaCristal.qml).
+    Q_PROPERTY(bool cristalOfrecido READ cristalOfrecido WRITE setCristalOfrecido NOTIFY cambio)
     /// Preguntar a la web, una vez al día, si hay una versión nueva. Ver
     /// `novedades.h`.
     Q_PROPERTY(bool buscarVersiones READ buscarVersiones WRITE setBuscarVersiones NOTIFY cambio)
@@ -108,6 +115,9 @@ public:
     qreal escala() const { return m_escala; }
     QString tema() const { return m_tema; }
     QString ambiente() const { return m_ambiente; }
+    bool vidrio() const { return m_vidrio; }
+    bool vidrioDecidido() const;
+    bool cristalOfrecido() const { return m_cristalOfrecido; }
     bool buscarVersiones() const { return m_buscarVersiones; }
     QString borrarPila() const { return m_borrarPila; }
     qreal pasoIman() const { return m_pasoIman; }
@@ -132,6 +142,8 @@ public:
     void setEscala(qreal v);
     void setTema(const QString &v);
     void setAmbiente(const QString &v);
+    void setVidrio(bool v);
+    void setCristalOfrecido(bool v);
     void setBuscarVersiones(bool v);
     void setBorrarPila(const QString &v);
     void setPasoIman(qreal v);
@@ -170,6 +182,8 @@ private:
     qreal m_escala = 1.0;
     QString m_tema;
     QString m_ambiente;
+    bool m_vidrio = true;
+    bool m_cristalOfrecido = false;
     bool m_buscarVersiones = true;
     QString m_borrarPila;
     qreal m_pasoIman = 0.5;

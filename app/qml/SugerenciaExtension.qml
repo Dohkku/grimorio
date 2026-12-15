@@ -26,7 +26,12 @@ Rectangle {
 
     signal instrucciones()
 
-    visible: abierta
+    // Al cerrar se desvanece en vez de desaparecer de golpe. Cerrándose ya no
+    // atiende a nada.
+    visible: abierta || opacity > 0
+    enabled: abierta
+    opacity: abierta ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
     width: Math.min(420, parent ? parent.width * 0.4 : 420)
     height: contenido.height + tema.margen * 1.4
     radius: tema.radio

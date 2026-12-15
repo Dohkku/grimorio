@@ -25,6 +25,9 @@ Rectangle {
     }
 
     readonly property bool trabajando: deCuantos > 0
+    /// La letra de los avisos. De vidrio, la barra va encima de las fotos y la
+    /// letra tenue se perdía en cuanto debajo había algo claro.
+    readonly property color tinta: tema.liquido ? tema.texto : tema.textoTenue
 
     // Barra de progreso: el fondo entero, no una barrita perdida en un rincón.
     // Con un brillo que la recorre mientras hay algo en marcha y una raya
@@ -118,7 +121,7 @@ Rectangle {
         text: estado.deCuantos > 0
               ? Textos.enMarcha(estado.que, estado.hechos, estado.deCuantos)
               : estado.mensaje
-        color: estado.esError ? tema.seleccion : tema.textoTenue
+        color: estado.esError ? tema.seleccion : estado.tinta
         font.pixelSize: tema.fuente * 0.92
     }
 
@@ -225,7 +228,7 @@ Rectangle {
             // Con la palabra delante. Sin ella se lee «poner 3 estrellas» y
             // parece un botón que las pone, que es lo contrario de lo que hace.
             text: qsTr("↶ deshacer %1").arg(nucleo.queSeDeshace)
-            color: deshacerRaton.containsMouse ? tema.texto : tema.textoTenue
+            color: deshacerRaton.containsMouse ? (tema.liquido ? tema.seleccion : tema.texto) : estado.tinta
             font.pixelSize: tema.fuente * 0.92
 
             MouseArea {
@@ -242,7 +245,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: nucleo.queSeRehace.length > 0
             text: qsTr("↷ rehacer")
-            color: rehacerRaton.containsMouse ? tema.texto : tema.textoTenue
+            color: rehacerRaton.containsMouse ? (tema.liquido ? tema.seleccion : tema.texto) : estado.tinta
             font.pixelSize: tema.fuente * 0.92
 
             MouseArea {
@@ -258,7 +261,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: modelo.elegidos > 0 ? Textos.elegidos(modelo.elegidos) : ""
-            color: tema.textoTenue
+            color: estado.tinta
             font.pixelSize: tema.fuente * 0.92
         }
     }

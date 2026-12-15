@@ -21,6 +21,7 @@ Rectangle {
 
     /// El ratón está encima de los mandos.
     readonly property bool encima: raton.containsMouse || barraRaton.containsMouse
+                                   || puntoA.viva || puntoB.viva
     readonly property bool hayRep: rep !== null && rep !== undefined
     readonly property real dur: hayRep ? rep.duracion : 0
     readonly property real pos: hayRep ? rep.posicion : 0
@@ -30,7 +31,7 @@ Rectangle {
     height: barra.height + fila + tema.hueco * 1.5
     color: tema.panel
     opacity: escondido ? 0
-             : raton.containsMouse || barraRaton.containsMouse || !(hayRep && rep.enMarcha)
+             : encima || !(hayRep && rep.enMarcha)
              ? 0.96 : 0.55
     enabled: opacity > 0
     Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
@@ -82,6 +83,150 @@ Rectangle {
         }
     }
 
+    /// Los dos botones que se dibujan solos: el altavoz con sus ondas y
+    /// reproducir, que se convierte en pausa sin cambiar de tamaño.
+    Component {
+        id: dibujoSonido
+        IconoSonido {
+            volumen: transporte.hayRep ? transporte.rep.volumen : 1
+            silencio: transporte.hayRep && transporte.rep.silencio
+        }
+    }
+    Component {
+        id: dibujoReproducir
+        IconoReproducir {
+            color: tema.fondo
+            enMarcha: transporte.hayRep && transporte.rep.enMarcha
+        }
+    }
+
+    /// El principio (A) o el final (B) del tramo, como un asa en la barra.
+    ///
+    /// Se arrastra a lo largo para moverlo, y el vídeo lo sigue. Hacia arriba
+    /// se despega de la barra, y soltarlo despegado lo quita; devolverlo a la
+    /// barra antes de soltar lo deja como estaba. El asa queda por fuera del
+    /// tramo, con su canto justo en el punto: así no se tapan una a otra por
+    /// corto que sea el tramo.
+    component Punto: Item {
+        id: punto
+        required property bool esB
+        readonly property string letra: esB ? "B" : "A"
+        readonly property real puesto: !transporte.hayRep ? -1
+                                       : esB ? transporte.rep.puntoB : transporte.rep.puntoA
+        readonly property bool hay: puesto >= 0 && transporte.dur > 0
+        /// Donde está, o donde estaba mientras se desvanece.
+        property real ms: 0
+        onPuestoChanged: if (puesto >= 0) ms = puesto
+        /// Cuánto se ha levantado de la barra, en px.
+        property real subida: 0
+        onHayChanged: if (hay) subida = 0
+        readonly property real umbral: tema.fuente * 2.4
+        readonly property bool agarrada: agarre.pressed && agarre.movido
+        readonly property bool fuera: agarrada && subida > umbral
+        readonly property bool viva: agarre.containsMouse || agarre.pressed
+        readonly property real canto: transporte.dur > 0 ? barra.width * ms / transporte.dur : 0
+
+        width: Math.round(tema.fuente * 1.25)
+        height: barra.height
+        // En las puntas de la barra, hacia dentro: fuera se saldría de los mandos.
+        x: Math.max(-tema.hueco * 0.6, Math.min(barra.width + tema.hueco * 0.6 - width, esB ? canto : canto - width))
+        y: -subida
+        z: viva ? 3 : 2
+        enabled: hay
+        visible: opacity > 0
+        opacity: !hay ? 0 : fuera ? 0.6 : 1
+        scale: !hay ? 0.4 : fuera ? 0.85 : 1
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        // Soltada sin llegar a despegarse, vuelve sola a la barra.
+        Behavior on subida {
+            enabled: !agarre.pressed
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(tema.radio, width * 0.35)
+            color: punto.viva && !punto.fuera ? tema.seleccion : tema.texto
+            border.color: tema.fondo
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 90 } }
+        }
+        Text {
+            anchors.centerIn: parent
+            text: punto.fuera ? "×" : punto.letra
+            color: tema.fondo
+            font.pixelSize: tema.fuente * (punto.fuera ? 1.1 : 0.82)
+            font.weight: Font.DemiBold
+        }
+
+        Timer {
+            id: esperaPista
+            interval: 500
+            running: agarre.containsMouse && !agarre.pressed && punto.hay
+            onTriggered: ventana.pistas.mostrar(punto,
+                qsTr("arrastra para mover %1 · hacia arriba, lo quita").arg(punto.letra), true)
+        }
+        onVivaChanged: if (!viva) ventana.pistas.ocultar(punto)
+        Component.onDestruction: ventana.pistas.ocultar(punto)
+
+        MouseArea {
+            id: agarre
+            anchors.fill: parent
+            anchors.topMargin: -tema.hueco / 2
+            anchors.bottomMargin: -tema.hueco / 2
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: punto.fuera ? Qt.ClosedHandCursor : Qt.SizeHorCursor
+            /// Del ratón al canto del asa, y la altura a la que se apretó.
+            property real desfase: 0
+            property real alto0: 0
+            property real x0: 0
+            property bool movido: false
+            property bool seguia: false
+            onPressed: function (e) {
+                const p = mapToItem(barra, e.x, e.y)
+                desfase = p.x - punto.canto
+                x0 = p.x
+                alto0 = p.y
+                movido = false
+                seguia = false
+                ventana.pistas.ocultar(punto)
+            }
+            onPositionChanged: function (e) {
+                if (!pressed || !transporte.hayRep || transporte.dur <= 0) return
+                const p = mapToItem(barra, e.x, e.y)
+                if (!movido) {
+                    if (Math.abs(p.x - x0) + Math.abs(p.y - alto0) < 4) return
+                    movido = true
+                    // En pausa mientras se arrastra, como al buscar en la barra.
+                    seguia = transporte.rep.enMarcha
+                    if (seguia) transporte.rep.alternar()
+                }
+                punto.subida = Math.max(0, alto0 - p.y)
+                // Levantándola ya no se mueve a lo largo: se está quitando.
+                if (punto.subida > punto.umbral * 0.6) return
+                transporte.rep.moverPunto(punto.esB ? "b" : "a",
+                                          (p.x - desfase) / barra.width * transporte.dur)
+                transporte.rep.irA(punto.ms)
+            }
+            function acabar() {
+                if (seguia && transporte.hayRep && !transporte.rep.enMarcha) transporte.rep.alternar()
+                seguia = false
+            }
+            onReleased: {
+                if (movido && punto.subida > punto.umbral)
+                    transporte.rep.quitarPunto(punto.esB ? "b" : "a")
+                else if (movido)
+                    punto.subida = 0
+                else
+                    transporte.rep.irA(punto.ms)
+                acabar()
+            }
+            onCanceled: { punto.subida = 0; acabar() }
+        }
+    }
+
     // ---------------------------------------------------------------- la barra
     Item {
         id: barra
@@ -103,18 +248,17 @@ Rectangle {
             color: tema.marcador
             Behavior on height { NumberAnimation { duration: 90 } }
         }
-        // El tramo A-B, encima del carril y debajo del avance.
+        // El tramo A-B, encima del carril y debajo del avance. Se apaga al
+        // despegar una de sus asas: es lo que se pierde si se suelta ahí.
         Rectangle {
-            visible: transporte.hayRep && transporte.dur > 0 && transporte.rep.puntoA >= 0
-            x: transporte.hayRep ? barra.width * transporte.rep.puntoA / Math.max(1, transporte.dur) : 0
-            width: transporte.hayRep && transporte.rep.puntoB > transporte.rep.puntoA
-                   ? barra.width * (transporte.rep.puntoB - transporte.rep.puntoA) / Math.max(1, transporte.dur)
-                   : Math.max(2, barra.grosor / 2)
+            visible: transporte.hayRep && transporte.dur > 0 && transporte.rep.hayTramo
+            x: puntoA.canto
+            width: Math.max(0, puntoB.canto - puntoA.canto)
             anchors.verticalCenter: parent.verticalCenter
-            height: carril.height + barra.grosor * 2
-            radius: tema.radio / 2
+            height: barra.height * 0.8
             color: tema.seleccion
-            opacity: 0.3
+            opacity: puntoA.fuera || puntoB.fuera ? 0.1 : 0.3
+            Behavior on opacity { NumberAnimation { duration: 120 } }
         }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
@@ -167,22 +311,49 @@ Rectangle {
             onCanceled: if (seguia && transporte.hayRep && !transporte.rep.enMarcha) transporte.rep.alternar()
         }
 
+        Punto { id: puntoA; esB: false }
+        Punto { id: puntoB; esB: true }
+        /// El asa que se está arrastrando, o null.
+        readonly property Item enMano: puntoA.agarrada ? puntoA : puntoB.agarrada ? puntoB : null
+
+        // Qué pasa si se suelta ahora, encima del asa despegada.
+        Rectangle {
+            visible: barra.enMano !== null && barra.enMano.fuera
+            width: quitarTexto.implicitWidth + tema.hueco * 1.4
+            height: quitarTexto.implicitHeight + tema.hueco * 0.7
+            x: barra.enMano ? Math.max(0, Math.min(barra.width - width, barra.enMano.x + barra.enMano.width / 2 - width / 2)) : 0
+            y: barra.enMano ? barra.enMano.y - height - tema.hueco * 0.5 : 0
+            z: 4
+            radius: tema.radio
+            color: tema.fondo
+            border.color: tema.borde
+            Text {
+                id: quitarTexto
+                anchors.centerIn: parent
+                text: qsTr("suelta para quitar %1").arg(barra.enMano ? barra.enMano.letra : "")
+                color: tema.texto
+                font.pixelSize: tema.fuente * 0.9
+            }
+        }
+
         // La vista previa: el tiempo exacto, y en un vídeo el fotograma de la
         // tira más cercano. Recortar de la tira no decodifica nada mientras
         // el ratón se mueve: la imagen entera ya está cargada.
         Rectangle {
             id: previa
-            visible: barraRaton.containsMouse && transporte.dur > 0
+            visible: transporte.dur > 0 && (barra.enMano ? !barra.enMano.fuera : barraRaton.containsMouse)
+            /// Qué momento se enseña: el del asa que se arrastra o el del ratón.
+            readonly property real sobre: barra.enMano ? barra.enMano.ms / transporte.dur : barraRaton.sobre
             readonly property var t: transporte.hayRep ? transporte.rep.tira : ({})
             readonly property bool conFoto: transporte.esVideo && t.ok === true && tiraImagen.status === Image.Ready
             readonly property real fotoAncho: conFoto ? tiraImagen.sourceSize.width / t.columnas : 0
             readonly property real fotoAlto: conFoto ? tiraImagen.sourceSize.height / t.filas : 0
-            readonly property real segundos: barraRaton.sobre * transporte.dur / 1000
+            readonly property real segundos: sobre * transporte.dur / 1000
             readonly property int indice: conFoto ? Math.min(t.n - 1, Math.floor(segundos / t.cadaS)) : 0
 
             width: Math.max(hora.implicitWidth + tema.hueco * 2, conFoto ? fotoAncho + 4 : 0)
             height: (conFoto ? fotoAlto + 4 : 0) + hora.implicitHeight + tema.hueco / 2
-            x: Math.max(0, Math.min(barra.width - width, barraRaton.sobre * barra.width - width / 2))
+            x: Math.max(0, Math.min(barra.width - width, sobre * barra.width - width / 2))
             y: -height - tema.hueco / 2
             radius: tema.radio
             color: tema.fondo
@@ -243,7 +414,7 @@ Rectangle {
                 onPulsado: transporte.esVideo ? transporte.rep.paso(-1) : transporte.rep.irA(transporte.pos - 100)
             }
             Boton {
-                texto: transporte.hayRep && transporte.rep.enMarcha ? "❚❚" : "▶"
+                dibujo: dibujoReproducir
                 principal: true
                 pista: transporte.hayRep && transporte.rep.enMarcha ? qsTr("pausa (Espacio)")
                                                                     : qsTr("reproducir (Espacio)")
@@ -275,7 +446,7 @@ Rectangle {
             Boton {
                 visible: transporte.compacto && transporte.esVideo
                 discreto: true
-                texto: transporte.hayRep && transporte.rep.silencio ? "🔇" : "🔊"
+                dibujo: dibujoSonido
                 pista: transporte.hayRep && transporte.rep.silencio ? qsTr("con sonido") : qsTr("silencio")
                 onPulsado: transporte.rep.silencio = !transporte.rep.silencio
             }
@@ -341,8 +512,7 @@ Rectangle {
             Item { width: tema.hueco / 2; height: 1 }
 
             Boton {
-                texto: transporte.hayRep && (transporte.rep.silencio || transporte.rep.volumen === 0)
-                       ? "🔇" : "🔊"
+                dibujo: dibujoSonido
                 pista: transporte.hayRep && transporte.rep.silencio ? qsTr("con sonido (M)") : qsTr("silencio (M)")
                 onPulsado: transporte.rep.silencio = !transporte.rep.silencio
             }

@@ -10,15 +10,20 @@ import QtQuick
 
 Item {
     id: menu
-    visible: false
+    property bool abierto: false
+    // Al cerrar se desvanece en vez de desaparecer de golpe.
+    visible: abierto || opacity > 0
+    enabled: abierto
+    opacity: abierto ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
     function abrir(px, py) {
         cuadro.x = Math.min(px, menu.width - cuadro.width - tema.hueco)
         cuadro.y = py
-        visible = true
+        abierto = true
     }
 
-    function cerrar() { visible = false }
+    function cerrar() { abierto = false }
 
     MouseArea {
         anchors.fill: parent

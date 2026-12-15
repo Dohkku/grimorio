@@ -606,20 +606,6 @@ Rectangle {
             right: parent.right
         }
 
-        Text {
-            anchors.centerIn: parent
-            width: parent.width - tema.hueco * 2
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            // Solo con el árbol vacío. Con carpetas ya creadas, el gesto está
-            // aprendido y el rótulo sobra.
-            visible: nucleo.carpetas.length === 0 && !lateral.creando
-                     && parent.height > tema.fuente * 6
-            text: qsTr("«+» arriba o Ctrl+Mayús+N para crear una carpeta")
-            color: tema.textoTenue
-            font.pixelSize: tema.fuente * 0.9
-        }
-
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton

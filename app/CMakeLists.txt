@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 0.1.31 LANGUAGES CXX)
+project(grimorio VERSION 0.1.32 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -107,6 +107,7 @@ qt_add_executable(grimorio
     src/proveedor.cpp
     src/banco.cpp
     src/tema.cpp
+    src/grafica.cpp
     src/ajustes.cpp
     src/derivados.cpp
     src/fotogramas.cpp
@@ -147,6 +148,8 @@ qt_add_resources(grimorio "interfaz"
         qml/FilaNueva.qml
         qml/BotonIcono.qml
         qml/Icono.qml
+        qml/IconoSonido.qml
+        qml/IconoReproducir.qml
         qml/Desplegable.qml
         qml/Chip.qml
         qml/AyudanteBusqueda.qml
@@ -164,6 +167,7 @@ qt_add_resources(grimorio "interfaz"
         qml/PreguntaPila.qml
         qml/CrearVersion.qml
         qml/SugerenciaExtension.qml
+        qml/SugerenciaCristal.qml
         qml/SugerenciaPila.qml
         qml/Estrellas.qml
         qml/Boton.qml
@@ -344,6 +348,12 @@ qt_add_executable(prueba_version pruebas/version_test.cpp)
 target_include_directories(prueba_version PRIVATE src)
 target_link_libraries(prueba_version PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME version COMMAND prueba_version)
+
+# El baremo que elige el tema en una instalación nueva (ver src/grafica.h).
+qt_add_executable(prueba_grafica pruebas/grafica_test.cpp src/grafica.cpp)
+target_include_directories(prueba_grafica PRIVATE src)
+target_link_libraries(prueba_grafica PRIVATE Qt6::Core Qt6::Gui Qt6::OpenGL Qt6::Test)
+add_test(NAME grafica COMMAND prueba_grafica)
 
 # Lo que pone un paquete de Linux en su sitio al actualizar, y lo que completa
 # una instalación a la que le falta algo (ver src/paquete.h). Solo en Linux: en

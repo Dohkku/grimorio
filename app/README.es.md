@@ -65,6 +65,7 @@ Para una biblioteca de pruebas: `grim synth ~/bench.grimorio --items 100000`.
 | `[` / `]` | en el visor: más lento o más rápido, de 0,1× a 2× |
 | `I` / `O` | en el visor: principio y final del tramo que se repite |
 | `X` | en el visor: quitar el tramo |
+| arrastrar A o B | en la barra del vídeo: mover el principio o el final del tramo; hacia arriba y soltar, quitarlo |
 | `L` / `M` | en el visor: bucle y silencio |
 | `Re Pág` / `Av Pág` | en un PDF: página anterior y siguiente |
 | flechas | moverse por la malla, con `Mayús` para ir extendiendo la selección |

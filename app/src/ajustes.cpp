@@ -24,6 +24,8 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     m_escala = qBound(0.7, m_disco.value(QStringLiteral("interfaz/escala"), 1.0).toReal(), 1.6);
     m_tema = m_disco.value(QStringLiteral("interfaz/tema"), QStringLiteral("oscuro")).toString();
     m_ambiente = m_disco.value(QStringLiteral("interfaz/ambiente")).toString();
+    m_vidrio = m_disco.value(QStringLiteral("interfaz/vidrio"), true).toBool();
+    m_cristalOfrecido = m_disco.value(QStringLiteral("avisos/cristal"), false).toBool();
     m_buscarVersiones = m_disco.value(QStringLiteral("novedades/buscar"), true).toBool();
     m_borrarPila = m_disco.value(QStringLiteral("pilas/borrar"), QString()).toString();
     m_pasoIman = qBound(0.05, m_disco.value(QStringLiteral("editor/pasoIman"), 0.5).toReal(), 60.0);
@@ -191,6 +193,26 @@ void Ajustes::setAmbiente(const QString &v)
     if (m_ambiente == v) return;
     m_ambiente = v;
     guardar("interfaz/ambiente", v);
+}
+
+bool Ajustes::vidrioDecidido() const
+{
+    return m_disco.contains(QStringLiteral("interfaz/vidrio"));
+}
+
+void Ajustes::setVidrio(bool v)
+{
+    // Aunque no cambie: guardarlo es lo que dice que ya está decidido.
+    if (m_vidrio == v && vidrioDecidido()) return;
+    m_vidrio = v;
+    guardar("interfaz/vidrio", v);
+}
+
+void Ajustes::setCristalOfrecido(bool v)
+{
+    if (m_cristalOfrecido == v) return;
+    m_cristalOfrecido = v;
+    guardar("avisos/cristal", v);
 }
 
 void Ajustes::setBuscarVersiones(bool v)
