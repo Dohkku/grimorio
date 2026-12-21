@@ -769,6 +769,23 @@ Item {
         return true
     }
 
+    /// Si las flechas mandan en el reproductor. Mientras carga también: si no,
+    /// una flecha pulsada un instante antes de tiempo cambiaría de vídeo. Donde
+    /// no hay con qué reproducir, siguen pasando de elemento.
+    readonly property bool flechasDelReproductor: sePuedeReproducir && reproductor.status !== Loader.Error
+
+    /// Un escalón de volumen, el mismo que la rueda sobre su barra. Subirlo
+    /// quita el silencio; bajarlo no, que callado ya no hay nada que bajar.
+    function subirVolumen(d) {
+        if (reproductor.status !== Loader.Ready) return
+        const r = reproductor.item
+        if (r.silencio) {
+            if (d > 0) r.silencio = false
+            return
+        }
+        r.volumen = Math.max(0, Math.min(1, Math.round((r.volumen + d * 0.05) * 20) / 20))
+    }
+
     /// Lo que solo tiene sentido con algo reproduciéndose delante.
     function mandar(que) {
         if (reproductor.status !== Loader.Ready || !visor.sePuedeReproducir) return false
@@ -790,6 +807,7 @@ Item {
     Keys.onPressed: function (evento) {
         despertar()
         const conMayus = (evento.modifiers & Qt.ShiftModifier) !== 0
+        const conCtrl = (evento.modifiers & Qt.ControlModifier) !== 0
         if (evento.key === Qt.Key_F && !(evento.modifiers & Qt.ControlModifier)) {
             alternarPantallaCompleta()
             evento.accepted = true
@@ -864,18 +882,26 @@ Item {
         }
         switch (evento.key) {
         case Qt.Key_Escape: visor.cerrar(); break
-        // Mayúsculas y flecha salta diez segundos. Sin mayúsculas sigue
-        // siendo pasar de elemento: dentro del visor eso es lo que más se hace,
-        // también cuando lo que se está viendo es un vídeo.
+        // En una foto las flechas pasan de elemento. Con algo que se reproduce
+        // son del reproductor: a los lados, cinco segundos (diez con
+        // Mayúsculas); arriba y abajo, el volumen. Pasar es Ctrl y flecha.
         case Qt.Key_Left:
-            if (conMayus && visor.saltar(-10)) break
-            visor.mover(-1); break
-        case Qt.Key_Up:
-        case Qt.Key_Backspace: visor.mover(-1); break
+            if (flechasDelReproductor && !conCtrl) visor.saltar(conMayus ? -10 : -5)
+            else visor.mover(-1)
+            break
         case Qt.Key_Right:
-            if (conMayus && visor.saltar(10)) break
-            visor.mover(1); break
-        case Qt.Key_Down: visor.mover(1); break
+            if (flechasDelReproductor && !conCtrl) visor.saltar(conMayus ? 10 : 5)
+            else visor.mover(1)
+            break
+        case Qt.Key_Up:
+            if (flechasDelReproductor) visor.subirVolumen(1)
+            else visor.mover(-1)
+            break
+        case Qt.Key_Down:
+            if (flechasDelReproductor) visor.subirVolumen(-1)
+            else visor.mover(1)
+            break
+        case Qt.Key_Backspace: visor.mover(-1); break
         // El espacio pasa a la siguiente foto, salvo si lo que hay delante se
         // reproduce: ahí todo el mundo espera que pare y siga.
         case Qt.Key_Space:

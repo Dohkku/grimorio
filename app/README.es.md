@@ -61,7 +61,9 @@ Para una biblioteca de pruebas: `grim synth ~/bench.grimorio --items 100000`.
 | rueda · `+` `−` · `Z` | en el visor, con una foto: acercar y alejar hasta el píxel; ajustar a la ventana ⇄ 100 % |
 | `C` | en el visor, con una foto: copiar el color del píxel bajo el ratón |
 | `R` / `Mayús+R` | en el visor, con una foto o un vídeo: girarlo a la derecha o a la izquierda. Se queda girado —en la malla, el panel y el visor— y se deshace con `Ctrl+Z`; el archivo no se toca |
-| `Mayús+←/→` | en el visor: diez segundos atrás o adelante |
+| `←` / `→` | en el visor, con un vídeo o un sonido: cinco segundos atrás o adelante; con `Mayús`, diez |
+| `↑` / `↓` | en el visor, con un vídeo o un sonido: subir y bajar el volumen |
+| `Ctrl+←/→` | en el visor: el elemento anterior o el siguiente (con una foto bastan las flechas) |
 | `,` / `.` | en el visor: un fotograma atrás o adelante (se para primero) |
 | `[` / `]` | en el visor: más lento o más rápido, de 0,1× a 2× |
 | `I` / `O` | en el visor: principio y final del tramo que se repite |

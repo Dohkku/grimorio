@@ -8,6 +8,14 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 0.1.34
+
+- **Las flechas mandan en el vídeo.** Con un vídeo o un sonido abierto en el
+  visor, izquierda y derecha saltan 5 segundos atrás o adelante, y arriba y
+  abajo cambian el volumen. Con Ctrl+izquierda y Ctrl+derecha pasas al anterior
+  o al siguiente. En las fotos no cambia nada: las flechas siguen pasando de una
+  a otra.
+
 ## 0.1.33
 
 - **Trae tu biblioteca de Eagle.** En el menú de la biblioteca, «traer una

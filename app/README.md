@@ -61,7 +61,9 @@ For a test library: `grim synth ~/bench.grimorio --items 100000`.
 | wheel · `+` `−` · `Z` | in the viewer, with a photo: zoom in and out down to the pixel; fit to window ⇄ 100 % |
 | `C` | in the viewer, with a photo: copy the color of the pixel under the mouse |
 | `R` / `Shift+R` | in the viewer, with a photo or a video: rotate it right or left. It stays rotated (in the grid, the inspector and the viewer) and `Ctrl+Z` undoes it; the file is not touched |
-| `Shift+←/→` | in the viewer: ten seconds back or forward |
+| `←` / `→` | in the viewer, with a video or a sound: five seconds back or forward; with `Shift`, ten |
+| `↑` / `↓` | in the viewer, with a video or a sound: volume up and down |
+| `Ctrl+←/→` | in the viewer: previous or next item (with a photo, the plain arrows do it) |
 | `,` / `.` | in the viewer: one frame back or forward (it pauses first) |
 | `[` / `]` | in the viewer: slower or faster, from 0.1× to 2× |
 | `I` / `O` | in the viewer: start and end of the looped range |

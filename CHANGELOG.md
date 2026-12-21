@@ -7,6 +7,13 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 0.1.34
+
+- **The arrows drive the video.** With a video or a sound open in the viewer,
+  left and right move 5 seconds back or forward, and up and down change the
+  volume. Ctrl+left and Ctrl+right go to the previous or next item. In photos
+  nothing changes: the arrows still go from one to the next.
+
 ## 0.1.33
 
 - **Bring your Eagle library.** In the library menu, «import an Eagle
