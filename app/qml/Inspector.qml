@@ -62,8 +62,8 @@ Rectangle {
     /// teclado costaba eso por cada uno; medido en una ráfaga de veinticinco
     /// teclas, la ventana tardaba 3,3 s en asentarse.
     ///
-    /// Solo se le da la fuente a quien se queda mirando. Vaciarla no espera:
-    /// callar es urgente, empezar no.
+    /// Solo se le da la fuente a quien se queda mirando. Callar es urgente y no
+    /// pasa por aquí: lo hace la pausa de `enPantalla`.
     property url urlDiferida: ""
     /// El id que va con `urlDiferida`, con el mismo retraso.
     ///
@@ -73,6 +73,10 @@ Rectangle {
     /// nuevo, y el núcleo la guardaba ahí: un vídeo de cruces que se reproducía
     /// como uno de cubos, para siempre, porque la copia se queda en la caché.
     property string idDiferido: ""
+    /// La que ya puede verse y sonar. Se pone la última, con la fuente dada:
+    /// mientras no sea la del foco se ve su portada, no el vídeo de antes.
+    property url urlLista: ""
+    readonly property bool alTanto: hayQueReproducir && String(urlLista) === String(urlFoco)
 
     Timer {
         id: reposo
@@ -81,30 +85,36 @@ Rectangle {
             // Con un arrastre en marcha, todavía no. Apretar sobre un vídeo
             // lo elige, y a los 220 ms se montaba su tubería en mitad del
             // arrastre: el bulto se quedaba clavado justo al empezar a moverse.
-            if (ventana.arrastreIds.length > 0 || ventana.arrastreCarpeta.length > 0) {
+            // Con un menú abierto tampoco: el clic derecho elige y despliega a
+            // la vez, y montar la tubería (90 ms) o soltar la de antes (180)
+            // caía a mitad de la animación del menú.
+            if (ventana.arrastreIds.length > 0 || ventana.arrastreCarpeta.length > 0
+                    || ventana.menuDesplegado) {
                 reposo.restart()
                 return
             }
             inspector.idDiferido = inspector.idFoco
             inspector.urlDiferida = inspector.urlFoco
+            inspector.urlLista = inspector.urlFoco
         }
     }
 
     onUrlFocoChanged: {
         if (String(urlFoco).length === 0) {
-            reposo.stop()
             // Con varios elegidos el panel no enseña reproductor, pero no se
             // vacía: se queda en pausa (`enPantalla` cae solo). Vaciar suelta
             // la tubería, y eso es lo caro de verdad (ver Reproductor.qml,
             // `onFuenteChanged`): Mayús+clic desde un vídeo congelaba la
             // ventana cada vez. Si se vuelve a uno solo, el que llegue la
             // cambia, y si es el mismo sigue donde estaba.
-            if (cuantos > 1) return
-            urlDiferida = ""
-            idDiferido = ""
-        } else {
-            reposo.restart()
+            if (cuantos > 1) {
+                reposo.stop()
+                return
+            }
+            // Callar no espera: `enPantalla` ya ha caído y con él la pausa. Lo
+            // que espera es soltar la tubería, que congela la interfaz.
         }
+        reposo.restart()
     }
 
     /// Si hay un vídeo o un sonido en el panel que se pueda parar y seguir.
@@ -133,27 +143,6 @@ Rectangle {
     /// arrastrar—; desde «Todo», solo meter.
     /// Abre la lista de carpetas colgando de `anclaje`, o en (px, py) si no
     /// hay anclaje (desde el clic derecho).
-    function moverA(anclaje, px, py) {
-        const cs = nucleo.carpetas
-        let ops = []
-        for (let i = 0; i < cs.length; i++)
-            ops.push({ texto: " ".repeat(cs[i].nivel) + cs[i].nombre, valor: cs[i].id, icono: "carpeta" })
-        if (ops.length === 0) {
-            ventana.nuevaCarpeta("")
-            return
-        }
-        const def = {
-            titulo: qsTr("mover a"),
-            opciones: ops,
-            alElegir: function (id) {
-                const origen = ventana.enPapelera ? "" : ventana.carpetaActual
-                if (origen.length > 0 && origen !== id) nucleo.moverEntreCarpetas(modelo.seleccion, origen, id)
-                else nucleo.moverAcarpeta(modelo.seleccion, id)
-            }
-        }
-        if (anclaje) ventana.abrirDesplegable(anclaje, def)
-        else ventana.abrirDesplegableEn(px, py, def)
-    }
 
     /// De dónde vino, en pocas palabras: la web de la que se bajó o la carpeta
     /// del disco de la que se importó. La ruta entera va en la pista.
@@ -296,7 +285,7 @@ Rectangle {
                     rotation: modelo.giroFoco
                     visible: inspector.foco >= 0 && inspector.mosaico.length === 0
                     source: inspector.idFoco.length > 0
-                            ? "image://grim/" + inspector.idFoco : ""
+                            ? "image://grim/" + inspector.idFoco + ventana.cara(inspector.idFoco) : ""
                     asynchronous: true
                     fillMode: Image.PreserveAspectFit
                     // Igual que en la malla: pedida diminuta y estirada. Aquí
@@ -356,7 +345,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.margins: vista.paspartu
                     active: inspector.hizoFalta
-                    visible: inspector.hayQueReproducir
+                    visible: inspector.alTanto
                     source: "qrc:/qml/Reproductor.qml"
                 }
 
@@ -381,8 +370,7 @@ Rectangle {
                 Binding {
                     target: reproductor.item
                     property: "enPantalla"
-                    value: inspector.hayQueReproducir
-                                && String(inspector.urlDiferida).length > 0
+                    value: inspector.alTanto
                     when: reproductor.status === Loader.Ready
                 }
                 Binding {
@@ -822,7 +810,7 @@ Rectangle {
                         width: (parent.width - parent.spacing) / 2
                         icono: "carpeta"
                         texto: qsTr("mover a…")
-                        onPulsado: inspector.moverA(botonMover)
+                        onPulsado: ventana.archivar()
                     }
                     Boton {
                         width: (parent.width - parent.spacing) / 2

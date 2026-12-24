@@ -245,7 +245,7 @@ Item {
                 width: visor.esImagen && imagen.hayMedidas ? imagen.natW * imagen.encaje : parent.width
                 height: visor.esImagen && imagen.hayMedidas ? imagen.natH * imagen.encaje : parent.height
                 visible: visor.esImagen ? !imagen.pintada : grande.status !== Image.Ready && !visorPropio.listo
-                source: visor.visible && visor.idFoco.length > 0 ? "image://grim/" + visor.idFoco : ""
+                source: visor.visible && visor.idFoco.length > 0 ? "image://grim/" + visor.idFoco + ventana.cara(visor.idFoco) : ""
                 asynchronous: true
                 cache: true
                 fillMode: Image.PreserveAspectFit
@@ -255,7 +255,7 @@ Item {
             Image {
                 id: grande
                 anchors.fill: parent
-                source: visor.visible && visor.idFoco.length > 0 ? "image://grim/previa/" + visor.idFoco : ""
+                source: visor.visible && visor.idFoco.length > 0 ? "image://grim/previa/" + visor.idFoco + ventana.cara(visor.idFoco) : ""
                 asynchronous: true
                 cache: true
                 fillMode: Image.PreserveAspectFit
@@ -264,7 +264,7 @@ Item {
                 // cuándo llega.
                 visible: !visorPropio.listo && !visor.esImagen
                 opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+                Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
             }
         }
     }
@@ -479,7 +479,7 @@ Item {
         spacing: tema.hueco * 0.5
         visible: (visor.esImagen || visor.esVideo) && visor.pila.length > 1
         opacity: visor.interfazFuera ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
         HoverHandler { id: sobreVersiones }
 
         Repeater {
@@ -567,7 +567,7 @@ Item {
         spacing: tema.hueco
         visible: visor.esWeb && visor.foco >= 0 && pila.length === 0
         opacity: visor.interfazFuera ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
 
         Boton {
             centrado: false
@@ -601,7 +601,7 @@ Item {
         font.pixelSize: tema.fuente
         // Pegado al vídeo a pantalla completa, y fuera mientras se mira.
         opacity: visor.interfazFuera || visor.pantallaCompleta && visor.hayQueReproducir ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
     }
 
     // Lo que se hace con lo que se mira, arriba a la derecha: editar, quitar
@@ -617,7 +617,7 @@ Item {
         anchors.verticalCenter: estrellas.verticalCenter
         spacing: tema.hueco * 0.5
         opacity: visor.interfazFuera ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
         HoverHandler { id: sobreAcciones }
 
         Boton {
@@ -656,7 +656,7 @@ Item {
             icono: "recorte"
             texto: qsTr("quitar el fondo")
             pista: qsTr("saca una versión sin fondo en la pila; se hace en tu ordenador")
-            visible: visor.esImagen && visor.version === null && recorte.hayPrograma
+            visible: visor.esImagen && visor.version === null && complementos.activos.fondo === true
             onPulsado: ventana.hacerConElemento("fondo")
         }
         Boton {
@@ -691,7 +691,7 @@ Item {
         anchors.topMargin: tema.margen
         opacity: visor.interfazFuera ? 0 : 1
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
         valor: modelo.estrellasFoco
         onElegido: function (n) { nucleo.estrellas(modelo.seleccion, n) }
     }

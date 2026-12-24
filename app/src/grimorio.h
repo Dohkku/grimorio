@@ -54,6 +54,7 @@ enum GrimFamilia {
     GRIM_TIPOGRAFIA = 5,
     GRIM_MODELO = 6,
     GRIM_WEB = 7,
+    GRIM_LIENZO = 8,
 };
 uint8_t grim_vista_familia(const GrimVista *v, size_t i);
 /// 1 si está marcado como contenido adulto.
@@ -91,7 +92,7 @@ uint8_t *grim_decodificar(const uint8_t *ruta, uint32_t len, uint32_t *ancho, ui
 void grim_pixeles_soltar(uint8_t *p, size_t bytes);
 
 /// Crea una biblioteca en `ruta` si no la hay. 1 si se puede abrir.
-int32_t grim_crear_biblioteca(const uint8_t *ruta, uint32_t len);
+int32_t grim_crear_biblioteca(const uint8_t *ruta, uint32_t len, const uint8_t *nombre, uint32_t largo);
 /// 1 si en `ruta` hay una biblioteca de Grimorio.
 int32_t grim_es_biblioteca(const uint8_t *ruta, uint32_t len);
 

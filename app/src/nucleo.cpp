@@ -1,5 +1,7 @@
 #include "nucleo.h"
 
+#include <QDir>
+#include <QRegularExpression>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMetaObject>
@@ -119,6 +121,23 @@ void Nucleo::procesar(const QString &json)
         QVariantMap r = ev.toVariantMap();
         r.remove(QStringLiteral("tipo"));
         emit importado(r);
+    } else if (tipo == QLatin1String("lienzo")) {
+        emit lienzo(ev.value(QStringLiteral("id")).toString(),
+                    ev.value(QStringLiteral("piezas")).toArray().toVariantList(),
+                    ev.value(QStringLiteral("elementos")).toArray().toVariantList());
+    } else if (tipo == QLatin1String("panel")) {
+        emit panel(ev.value(QStringLiteral("que")).toString(),
+                   ev.value(QStringLiteral("elementos")).toArray().toVariantList());
+    } else if (tipo == QLatin1String("huellas")) {
+        emit huellas(ev.value(QStringLiteral("faltan")).toArray().toVariantList());
+    } else if (tipo == QLatin1String("aplanado")) {
+        emit aplanado(ev.value(QStringLiteral("id")).toString(), ev.value(QStringLiteral("ruta")).toString());
+    } else if (tipo == QLatin1String("lienzo_cara")) {
+        emit lienzoCara(ev.value(QStringLiteral("id")).toString());
+    } else if (tipo == QLatin1String("lienzos")) {
+        emit lienzos(ev.value(QStringLiteral("lista")).toArray().toVariantList());
+    } else if (tipo == QLatin1String("entraron")) {
+        emit entraron(ev.value(QStringLiteral("ids")).toVariant().toStringList());
     } else if (tipo == QLatin1String("sugerencia_pila")) {
         emit sugerenciaPila(ev.value(QStringLiteral("pares")).toArray().toVariantList());
     } else if (tipo == QLatin1String("progreso")) {
@@ -145,7 +164,8 @@ void Nucleo::procesar(const QString &json)
 namespace {
 
 struct Cruda {
-    QString id, nombre, padre, color;
+    QString id, nombre, padre, color, icono;
+    QStringList etiquetas;
     qint64 pos = 0;
     int propios = 0;
 };
@@ -164,6 +184,8 @@ void Nucleo::reconstruirCarpetas(const QJsonObject &ev)
         c.nombre = o.value(QStringLiteral("nombre")).toString();
         c.padre = o.value(QStringLiteral("padre")).toString();
         c.color = o.value(QStringLiteral("color")).toString();
+        c.icono = o.value(QStringLiteral("icono")).toString();
+        c.etiquetas = o.value(QStringLiteral("etiquetas")).toVariant().toStringList();
         c.pos = qint64(o.value(QStringLiteral("pos")).toDouble());
         c.propios = conteos.value(c.id).toInt();
         porId.insert(c.id, c);
@@ -207,6 +229,8 @@ void Nucleo::reconstruirCarpetas(const QJsonObject &ev)
             m[QStringLiteral("nombre")] = c.nombre;
             m[QStringLiteral("padre")] = c.padre;
             m[QStringLiteral("color")] = c.color;
+            m[QStringLiteral("icono")] = c.icono;
+            m[QStringLiteral("etiquetas")] = c.etiquetas;
             m[QStringLiteral("nivel")] = nivel;
             m[QStringLiteral("cuenta")] = totales.value(c.id);
             m[QStringLiteral("propios")] = c.propios;
@@ -249,6 +273,93 @@ QJsonArray deLista(const QStringList &l)
 }
 
 } // namespace
+
+quint64 Nucleo::crearLienzo(const QString &nombre, const QStringList &ids, const QString &carpeta)
+{
+    QJsonObject o { { QStringLiteral("cmd"), QStringLiteral("crear_lienzo") },
+                    { QStringLiteral("nombre"), nombre },
+                    { QStringLiteral("ids"), deLista(ids) } };
+    if (!carpeta.isEmpty()) o[QStringLiteral("carpeta")] = carpeta;
+    return mandar(o);
+}
+
+void Nucleo::abrirLienzo(const QString &id)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("abrir_lienzo") },
+             { QStringLiteral("id"), id } });
+}
+
+void Nucleo::guardarLienzo(const QString &id, const QVariantList &piezas, bool cara)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("guardar_lienzo") },
+             { QStringLiteral("id"), id },
+             { QStringLiteral("piezas"), QJsonArray::fromVariantList(piezas) },
+             { QStringLiteral("cara"), cara } });
+}
+
+void Nucleo::anadirALienzo(const QString &id, const QStringList &ids)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("anadir_a_lienzo") },
+             { QStringLiteral("id"), id },
+             { QStringLiteral("ids"), deLista(ids) } });
+}
+
+void Nucleo::piezasDe(const QStringList &ids)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("piezas_de") },
+             { QStringLiteral("ids"), deLista(ids) } });
+}
+
+void Nucleo::buscarPanel(const QString &texto)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("buscar_panel") }, { QStringLiteral("texto"), texto } });
+}
+
+void Nucleo::parecidas(const QStringList &ids)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("parecidas") }, { QStringLiteral("ids"), deLista(ids) } });
+}
+
+void Nucleo::aplanar(const QString &id)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("aplanar") }, { QStringLiteral("id"), id } });
+}
+
+void Nucleo::huellasPendientes()
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("huellas_pendientes") } });
+}
+
+void Nucleo::guardarHuellas(const QVariantList &lista)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("guardar_huellas") }, { QStringLiteral("lista"), QJsonArray::fromVariantList(lista) } });
+}
+
+void Nucleo::aplicarPropuestas(const QVariantList &lista)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("aplicar_propuestas") }, { QStringLiteral("lista"), QJsonArray::fromVariantList(lista) } });
+}
+
+void Nucleo::etiquetasCarpeta(const QString &id, const QStringList &etiquetas)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("etiquetas_carpeta") }, { QStringLiteral("id"), id }, { QStringLiteral("etiquetas"), deLista(etiquetas) } });
+}
+
+void Nucleo::rehacerCaras()
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("rehacer_caras") } });
+}
+
+void Nucleo::pedirLienzos()
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("lista_lienzos") } });
+}
+
+void Nucleo::leerGeneracion(const QStringList &ids)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("leer_generacion") },
+             { QStringLiteral("ids"), deLista(ids) } });
+}
 
 void Nucleo::consultar(const QVariantMap &q, const QString &filtro)
 {
@@ -330,6 +441,37 @@ void Nucleo::colorCarpeta(const QString &id, const QString &color)
     mandar({ { QStringLiteral("cmd"), QStringLiteral("color_carpeta") },
              { QStringLiteral("id"), id },
              { QStringLiteral("color"), color } });
+}
+
+void Nucleo::iconoPropio(const QString &id, const QString &ruta)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("icono_propio") }, { QStringLiteral("id"), id },
+             { QStringLiteral("ruta"), ruta } });
+}
+
+QStringList Nucleo::iconosPropios() const
+{
+    QStringList l;
+    const auto hay = QDir(m_raiz + QStringLiteral("/iconos")).entryList({ QStringLiteral("*.png") }, QDir::Files, QDir::Time);
+    for (const QString &n : hay)
+        if (!urlDeIcono(QLatin1Char('@') + n).isEmpty()) l << QLatin1Char('@') + n;
+    return l;
+}
+
+QUrl Nucleo::urlDeIcono(const QString &icono) const
+{
+    // El nombre viene de `folders.json`, que puede ser de otro: solo la forma
+    // exacta de los nuestros, para que no lleve a ninguna otra parte.
+    static const QRegularExpression FORMA(QStringLiteral("^@[0-9a-f]{10}\\.png\\z"));
+    if (!FORMA.match(icono).hasMatch()) return {};
+    return QUrl::fromLocalFile(m_raiz + QStringLiteral("/iconos/") + icono.mid(1));
+}
+
+void Nucleo::iconoCarpeta(const QString &id, const QString &icono)
+{
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("icono_carpeta") },
+             { QStringLiteral("id"), id },
+             { QStringLiteral("icono"), icono } });
 }
 
 void Nucleo::moverCarpeta(const QString &id, const QString &padre, const QString &antesDe)

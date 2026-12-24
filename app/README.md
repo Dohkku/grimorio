@@ -40,6 +40,8 @@ For a test library: `grim synth ~/bench.grimorio --items 100000`.
 | `Ctrl+Z` / `Ctrl+Shift+Z` | undo and redo |
 | `Del` | move to the trash (inside the trash, restore) |
 | `Ctrl+K` | tag the selection |
+| `F` | in the grid: move the selection to a folder by typing a few letters of its name |
+| `Shift+D` | move the selection to the last folder used |
 | `F2` | rename (with several selected, rename with a pattern) |
 | `Ctrl+C` | copy the selection (files, and the image if it is one) |
 | `Ctrl+V` | paste: image, files or a web address |
@@ -106,14 +108,14 @@ the middle.
 
 * **Left.** The library name (click it for the others), the fixed views
   («All», «Untagged», «Recent», «Trash»), the smart folders and the folder
-  tree, each with its colored dot. At the bottom, how many items there are
+  tree, each with its colored dot or its icon (an emoji or a drawing), and a magnifier to filter it. At the bottom, how many items there are
   and how much space they take, with the split by type in a bar (hovering
   over each segment says what it is).
 * **Middle.** At the top, the name of what you are looking at and how many
   items it has; on the right, the search box, the three views (justified,
   grid, list), the sort order and «filters», which expands the filter row and
   shows how many are active even when collapsed. That row also holds «names»
-  (the name under each cell) and the cell size.
+  (the name under each cell). The cell size has its own slider, next to the views.
 * **Right.** The inspector, always present even when nothing is selected:
   that way the grid does not change width every time something is selected.
   Large preview (with several selected, a mosaic of the first ones), name
@@ -287,6 +289,22 @@ existed. That mode is gone (the numbers that killed it are in «Playback»),
 but the fixes still apply: the grid player is a single one that comes and
 goes the same way, and the viewer and the inspector set up pipelines of their
 own.
+
+## Add-ons
+
+`src/complementos.cpp` lists them; each one is on or off and what is off does
+not show up in any menu. They talk to the library through the same command bus
+as the rest, so everything they do can be undone.
+
+* **Similar to this one** (`src/parecidas.cpp`, `crates/grimorio-recorte/src/huella.rs`):
+  a separate process turns each preview into 384 numbers, kept in
+  `cache/huellas.bin`, and the core compares them.
+* **Search outside** (`src/fuera.cpp`): one function per source, all ending in
+  the same result. What is saved goes in as a normal import with its author,
+  licence and page.
+* **Name and tag, inspire me** (`src/ia.cpp`, `qml/Recetas.qml`,
+  `qml/PanelBuscar.qml`): the engine only asks and returns proposals with a
+  fixed shape; nothing is written until someone accepts them.
 
 ## Not a single frame to JavaScript
 

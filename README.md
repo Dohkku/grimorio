@@ -27,8 +27,8 @@ English · [Español](README.es.md)
 
 ## What it does
 
-- **Everything in one place.** Images (including PSD, AI, EPS, Krita, Sketch
-  and RAW), video that plays when you hover over it, audio with its waveform
+- **Everything in one place.** Images (including HEIC, AVIF, JPEG XL, SVG, PSD, AI,
+  EPS, Krita, Sketch and RAW), video that plays when you hover over it, audio with its waveform
   and spectrum, PDF with a viewer, 3D models (STL, OBJ, PLY, glTF, 3MF,
   and `.blend`/`.fbx` when Blender is installed) and **whole web pages**,
   saved from the browser or by pasting their address, to read offline even
@@ -48,10 +48,18 @@ English · [Español](README.es.md)
 - **Really look at things.** A viewer with zoom down to the pixel and a color
   picker, waveforms for audio, pages for PDFs and 3D models with axes like in
   Blender.
-- **Keyboard first.** Ratings with the number keys, `Ctrl+K` to tag, `F2` to
+- **Keyboard first.** Ratings with the number keys, `Ctrl+K` to tag, `F` to file, `F2` to
   rename (also in batch, with a pattern), `Ctrl+Z` to undo anything.
 - **A reference always in sight.** `Ctrl+T` floats an image, a video, a PDF or a
   3D model in a small window above the others, to draw or model next to it.
+- **Canvases.** Lay out images from your library on an endless table, with notes.
+  A canvas points to your items instead of copying them, and it lives in the
+  library like one more file.
+- **Add-ons, only the ones you want.** Find images similar to one you pick,
+  search museums, Wikimedia Commons, Poly Haven or Freesound and save with
+  author and licence, remove backgrounds, or let an AI of your choice suggest
+  names, tags and ideas. The AI is off until you set one up: Ollama on your
+  computer, or your own Claude key.
 - **Coming from Eagle?** Import your whole library, with its folders, tags,
   ratings and notes.
 - **The same image, in several sizes.** The versions of an image are stacked

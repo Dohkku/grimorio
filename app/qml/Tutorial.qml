@@ -15,7 +15,7 @@ Item {
     visible: abierta || opacity > 0
     enabled: abierta
     opacity: abierta ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 150 * tema.ritmo; easing.type: Easing.OutQuad } }
     z: 90
 
     property bool abierta: false
@@ -103,10 +103,10 @@ Item {
         radius: tema.radio
         border.color: tema.seleccion
         border.width: 2
-        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
         SequentialAnimation on opacity {
             running: visita.abierta && recuadro.visible
             loops: Animation.Infinite
@@ -160,8 +160,8 @@ Item {
         }
         x: sitio.x
         y: sitio.y
-        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
 
         Column {
             id: contenido
@@ -202,7 +202,7 @@ Item {
                             height: tema.fuente * 0.45
                             radius: height / 2
                             color: index === visita.paso ? tema.seleccion : tema.borde
-                            Behavior on width { NumberAnimation { duration: 160 } }
+                            Behavior on width { NumberAnimation { duration: 160 * tema.ritmo } }
                         }
                     }
                 }

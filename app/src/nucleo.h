@@ -109,6 +109,14 @@ public:
     Q_INVOKABLE void renombrarBiblioteca(const QString &nombre);
     /// `color` en "#rrggbb"; cadena vacía para quitárselo.
     Q_INVOKABLE void colorCarpeta(const QString &id, const QString &color);
+    /// Un emoji o «:dibujo» de `iconos.js`; cadena vacía para quitárselo.
+    /// Un icono propio desde un archivo; queda en `iconos/`, en la biblioteca.
+    void iconoPropio(const QString &id, const QString &ruta);
+    /// Los que hay, como se nombran en una carpeta: «@0a1b2c3d4e.png».
+    Q_INVOKABLE QStringList iconosPropios() const;
+    /// El archivo de uno, o nada si el nombre no es de los nuestros.
+    Q_INVOKABLE QUrl urlDeIcono(const QString &icono) const;
+    Q_INVOKABLE void iconoCarpeta(const QString &id, const QString &icono);
     /// Cuelga la carpeta de otra y, si se dice, la coloca delante de una
     /// hermana. Arrastrar una fila del árbol es un solo gesto: colgar y
     /// colocar viajan juntos.
@@ -127,6 +135,28 @@ public:
     Q_INVOKABLE void estrellas(const QStringList &ids, int valor);
     Q_INVOKABLE void etiquetar(const QStringList &ids, const QStringList &anadir,
                                const QStringList &quitar);
+    /// Lienzos (ver lienzo.rs). `crearLienzo` devuelve el número del comando:
+    /// el id llega con `terminado`.
+    Q_INVOKABLE quint64 crearLienzo(const QString &nombre, const QStringList &ids, const QString &carpeta);
+    Q_INVOKABLE void abrirLienzo(const QString &id);
+    Q_INVOKABLE void guardarLienzo(const QString &id, const QVariantList &piezas, bool cara);
+    Q_INVOKABLE void anadirALienzo(const QString &id, const QStringList &ids);
+    Q_INVOKABLE void piezasDe(const QStringList &ids);
+    Q_INVOKABLE void pedirLienzos();
+    /// Para el panel de buscar: contestan con `panel`.
+    Q_INVOKABLE void buscarPanel(const QString &texto);
+    Q_INVOKABLE void parecidas(const QStringList &ids);
+    /// Contesta con `aplanado`.
+    void aplanar(const QString &id);
+    void huellasPendientes();
+    void guardarHuellas(const QVariantList &lista);
+    /// `[{id, nombre?, nota?, etiquetas?, carpeta?, estrellas?}]`.
+    Q_INVOKABLE void aplicarPropuestas(const QVariantList &lista);
+    Q_INVOKABLE void etiquetasCarpeta(const QString &id, const QStringList &etiquetas);
+    Q_INVOKABLE void rehacerCaras();
+    /// Pasa a la nota cómo se generó cada imagen, si su archivo lo dice y la
+    /// nota está vacía. Sin ids, todas.
+    Q_INVOKABLE void leerGeneracion(const QStringList &ids);
     Q_INVOKABLE void nota(const QString &id, const QString &texto);
     Q_INVOKABLE void renombrar(const QString &id, const QString &nombre);
     /// Con `conVersiones`, una principal se lleva su pila entera; sin él va
@@ -254,6 +284,19 @@ signals:
     /// Cómo acabó una importación con etiqueta: `{etiqueta, nuevos, repetidos,
     /// fallos}`, con `{id, nombre}` en las dos listas. Ver puerta.h.
     void importado(const QVariantMap &resultado);
+    /// Un lienzo abierto: sus piezas (`{id|texto, x, y, w}`) y cómo es cada
+    /// elemento (`{id, nombre, proporcion, giro, previa, adulto, duracion}`).
+    /// Con `id` vacío, solo elementos sueltos (`piezasDe`).
+    void lienzo(const QString &id, const QVariantList &piezas, const QVariantList &elementos);
+    void lienzoCara(const QString &id);
+    /// `que` es "biblioteca" o "parecidas"; los elementos, como en `lienzo`.
+    void panel(const QString &que, const QVariantList &elementos);
+    void huellas(const QVariantList &faltan);
+    /// `[{id, nombre}]`, tras `pedirLienzos`.
+    void lienzos(const QVariantList &lista);
+    /// Los ids de lo que acaba de entrar en la biblioteca.
+    void aplanado(const QString &id, const QString &ruta);
+    void entraron(const QStringList &ids);
     /// Acabó el comando `numero`. `id` es lo que creó, si creó algo.
     void terminado(quint64 numero, bool bien, const QString &mensaje, const QString &id);
     /// Un mensaje corto para la barra de estado: fin de una tarea o un error.

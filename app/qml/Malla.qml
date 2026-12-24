@@ -179,7 +179,7 @@ Flickable {
             radius: width / 2
             color: tema.borde
             opacity: 0.8
-            Behavior on width { NumberAnimation { duration: 120 } }
+            Behavior on width { NumberAnimation { duration: 120 * tema.ritmo } }
             // Dónde se está.
             Rectangle {
                 width: parent.width
@@ -202,7 +202,7 @@ Flickable {
             color: tema.panel
             border.color: tema.seleccion
             scale: 1 + indicadorRueda.fuerza * 0.25
-            Behavior on scale { NumberAnimation { duration: 120 } }
+            Behavior on scale { NumberAnimation { duration: 120 * tema.ritmo } }
             Text {
                 id: rotuloRueda
                 anchors.centerIn: parent
@@ -234,7 +234,8 @@ Flickable {
     Timer {
         id: espera
         interval: 180
-        onTriggered: malla.repartirVideos()
+        // Con un menú desplegándose, no: arrancar o soltar un vídeo lo cortaba.
+        onTriggered: ventana.menuDesplegado ? restart() : malla.repartirVideos()
     }
 
     // Mientras la malla se mueve, la cuenta se aplaza —cada reasignación tira
@@ -500,7 +501,7 @@ Flickable {
             color: tema.fondo
             opacity: puesta && rotulo.text.length > 0 ? 0.82 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: 160 * tema.ritmo } }
             Text {
                 id: rotulo
                 anchors.centerIn: parent
@@ -540,10 +541,10 @@ Flickable {
 
         // El viaje es lo que hace el trabajo: se ve **ir**, no aparecer en otro
         // sitio. Corto, que esto acompaña a un cambio de sitio, no lo anuncia.
-        Behavior on x { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: !malla.focoSinViaje; NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
 
         // Brilla al cambiar de sitio y se apaga solo.
         //
@@ -559,7 +560,7 @@ Flickable {
             property: "pulso"
             from: 0.5
             to: 0
-            duration: 550
+            duration: 550 * tema.ritmo
             easing.type: Easing.OutCubic
         }
 

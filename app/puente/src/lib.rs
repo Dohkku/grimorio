@@ -515,6 +515,7 @@ pub unsafe extern "C" fn grim_vista_familia(v: *const Vista, i: usize) -> u8 {
         Familia::Tipografia => 5,
         Familia::Modelo => 6,
         Familia::Web => 7,
+        Familia::Lienzo => 8,
     }
 }
 
@@ -760,6 +761,16 @@ pub unsafe extern "C" fn grim_decodificar(
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
+    // HEIC, AVIF, SVG…: enteras, que es para acercarse.
+    if grimorio_core::foto::es_foto(&ext) {
+        let Ok((img, _, _)) = grimorio_core::foto::leer(ruta, &ext, None) else {
+            return std::ptr::null_mut();
+        };
+        let rgba = img.to_rgba8();
+        *ancho = rgba.width();
+        *alto = rgba.height();
+        return Box::into_raw(rgba.into_raw().into_boxed_slice()) as *mut u8;
+    }
     // Los de diseño, con su herramienta (y a un máximo de 2048 px).
     if grimorio_core::diseno::es_diseno(&ext) {
         let Ok(img) = grimorio_core::diseno::previa(ruta, &ext) else {
@@ -780,7 +791,7 @@ pub unsafe extern "C" fn grim_decodificar(
     } else {
         &bytes
     };
-    let Ok(img) = grimorio_core::image_ops::decode(datos) else {
+    let Ok(img) = grimorio_core::image_ops::decode_como(datos, &ext) else {
         return std::ptr::null_mut();
     };
     let rgba = img.to_rgba8();
@@ -791,13 +802,19 @@ pub unsafe extern "C" fn grim_decodificar(
 }
 
 /// Crea una biblioteca en `ruta` —o se asegura de que ya hay una— para poder
-/// abrirla. El nombre visible es el de la carpeta. Devuelve 1 si se puede
+/// abrirla. Con `nombre` vacío, el visible es el de la carpeta. Devuelve 1 si se puede
 /// abrir, 0 si no.
 ///
 /// # Safety
-/// `ruta` tiene que apuntar a `len` bytes de UTF-8.
+/// `ruta` tiene que apuntar a `len` bytes de UTF-8, y `nombre`, a `largo`, o
+/// ser nulo.
 #[no_mangle]
-pub unsafe extern "C" fn grim_crear_biblioteca(ruta: *const u8, len: u32) -> i32 {
+pub unsafe extern "C" fn grim_crear_biblioteca(
+    ruta: *const u8,
+    len: u32,
+    nombre: *const u8,
+    largo: u32,
+) -> i32 {
     if ruta.is_null() {
         return 0;
     }
@@ -805,10 +822,14 @@ pub unsafe extern "C" fn grim_crear_biblioteca(ruta: *const u8, len: u32) -> i32
         return 0;
     };
     let ruta = std::path::Path::new(ruta);
-    let nombre = ruta
-        .file_name()
-        .and_then(|n| n.to_str())
-        .map(|n| n.trim_end_matches(".grimorio").to_string())
+    let pedido = if nombre.is_null() {
+        ""
+    } else {
+        std::str::from_utf8(std::slice::from_raw_parts(nombre, largo as usize)).unwrap_or("").trim()
+    };
+    let nombre = Some(pedido.to_string())
+        .filter(|n| !n.is_empty())
+        .or_else(|| Some(ruta.file_name()?.to_str()?.trim_end_matches(".grimorio").to_string()))
         .unwrap_or_else(|| grimorio_core::idioma::t("biblioteca", "library").to_string());
     i32::from(Library::open_or_create(ruta, &nombre).is_ok())
 }
@@ -1271,6 +1292,164 @@ mod tests {
         manda(n, r#"{"cmd":"deshacer"}"#);
         r.espera("hecho");
         assert_eq!(nombres(&r), ["C", "A", "B"]);
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
+    fn traer_de_eagle_dice_lo_que_se_queda_alli() {
+        let (dir, raiz, _) = biblioteca_con(0);
+        let eagle = dir.path().join("Mia.library");
+        let poner = |id: &str, archivo: &str, bytes: &[u8], ficha: &str| {
+            let d = eagle.join("images").join(format!("{id}.info"));
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join(archivo), bytes).unwrap();
+            std::fs::write(d.join("metadata.json"), ficha).unwrap();
+        };
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(20, 20).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        poner("1", "uno.png", png.get_ref(), r#"{"name":"uno","ext":"png","folders":["A"],"tags":["rojo"]}"#);
+        poner("2", "dos.docx", b"x", r#"{"name":"dos","ext":"docx"}"#);
+        std::fs::write(
+            eagle.join("metadata.json"),
+            r#"{"folders":[{"id":"A","name":"Carteles","iconColor":"red"}],"smartFolders":[{}],"tagsGroups":[{"name":"Tono","tags":["rojo"]}]}"#,
+        )
+        .unwrap();
+        let r = Recolector::nuevo();
+        let ruta = CString::new(raiz.to_str().unwrap()).unwrap();
+        let n = unsafe { grim_iniciar(ruta.as_ptr(), recoge, &r as *const Recolector as *mut c_void) };
+        r.espera("vista");
+        r.olvida();
+        manda(n, &format!(r#"{{"cmd":"importar_eagle","ruta":{}}}"#, texto_json(&eagle)));
+        let m = r.espera("hecho")["mensaje"].as_str().unwrap().to_string();
+        assert!(m.contains("1 import") && m.contains("1 docx"), "{m}");
+        assert_eq!(r.espera("carpetas")["arbol"][0]["color"], "#d93636");
+        assert_eq!(r.espera("grupos")["lista"][0]["nombre"], "Tono");
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
+    fn el_prompt_de_lo_que_entra_acaba_en_la_nota_y_se_deshace() {
+        let (dir, raiz, _) = biblioteca_con(0);
+        let fuente = dir.path().join("sueltas");
+        std::fs::create_dir_all(&fuente).unwrap();
+        for (nombre, con) in [("hecha", true), ("foto", false)] {
+            let mut png = std::io::Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(32, 32, image::Rgb([con as u8 * 200, 9, 9])))
+                .write_to(&mut png, image::ImageFormat::Png)
+                .unwrap();
+            let mut png = png.into_inner();
+            if con {
+                // Detrás de la cabecera: 8 de firma y 25 de `IHDR`. La suma del
+                // trozo va mal a propósito: hay programas que la dejan así.
+                let d = b"parameters\0un faro de noche\nSteps: 20, Seed: 7, Model: sdxl";
+                let mut t = (d.len() as u32).to_be_bytes().to_vec();
+                t.extend_from_slice(b"tEXt");
+                t.extend_from_slice(d);
+                t.extend_from_slice(&[0; 4]);
+                png.splice(33..33, t);
+            }
+            std::fs::write(fuente.join(format!("{nombre}.png")), png).unwrap();
+        }
+        let r = Recolector::nuevo();
+        let ruta = CString::new(raiz.to_str().unwrap()).unwrap();
+        let n = unsafe { grim_iniciar(ruta.as_ptr(), recoge, &r as *const Recolector as *mut c_void) };
+        r.espera("vista");
+        r.olvida();
+        manda(n, &format!(r#"{{"cmd":"importar","rutas":[{}]}}"#, texto_json(&fuente)));
+        let ids = r.espera("entraron")["ids"].clone();
+        assert_eq!(ids.as_array().unwrap().len(), 2);
+
+        let notas = || {
+            let lib = grimorio_core::Library::open(&raiz).unwrap();
+            let mut v: Vec<_> = ids.as_array().unwrap().iter()
+                .map(|i| lib.load_item(i.as_str().unwrap()).unwrap())
+                .map(|i| (i.name, i.note.unwrap_or_default()))
+                .collect();
+            v.sort();
+            v
+        };
+        r.olvida();
+        manda(n, &serde_json::json!({ "cmd": "leer_generacion", "ids": ids }).to_string());
+        r.espera("hecho");
+        let v = notas();
+        assert_eq!(v[0], ("foto".into(), String::new()), "a la foto no se le inventa nada");
+        assert!(v[1].1.contains("un faro de noche") && v[1].1.contains("sdxl"), "{:?}", v[1]);
+
+        r.olvida();
+        manda(n, r#"{"cmd":"deshacer"}"#);
+        r.espera("hecho");
+        assert_eq!(notas()[1].1, "", "y se deshace de una vez");
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
+    fn una_receta_se_aplica_de_una_vez_y_se_deshace_igual() {
+        let (_dir, raiz, _) = biblioteca_con(3);
+        let r = Recolector::nuevo();
+        let ruta = CString::new(raiz.to_str().unwrap()).unwrap();
+        let n = unsafe { grim_iniciar(ruta.as_ptr(), recoge, &r as *const Recolector as *mut c_void) };
+        r.espera("vista");
+        r.olvida();
+        manda(n, r#"{"cmd":"buscar_panel","texto":""}"#);
+        let panel = r.espera("panel");
+        assert_eq!(panel["que"], "biblioteca");
+        let hay = panel["elementos"].as_array().unwrap().clone();
+        assert_eq!(hay.len(), 3);
+
+        manda(n, r#"{"cmd":"crear_carpeta","nombre":"Rótulos"}"#);
+        r.espera("hecho");
+        let carpeta = grimorio_core::Library::open(&raiz).unwrap().folders().folders[0].id.clone();
+        r.olvida();
+        manda(n, &serde_json::json!({ "cmd": "etiquetas_carpeta", "id": carpeta, "etiquetas": ["letra"] }).to_string());
+        r.espera("carpetas");
+
+        let ver = |i: usize| {
+            grimorio_core::Library::open(&raiz).unwrap().load_item(hay[i]["id"].as_str().unwrap()).unwrap()
+        };
+        let antes = ver(0);
+        r.olvida();
+        let lista = serde_json::json!([
+            { "id": hay[0]["id"], "nombre": "Faro", "nota": "de noche", "etiquetas": ["mar"], "carpeta": carpeta },
+            { "id": hay[1]["id"], "etiquetas": ["mar"], "carpeta": "no-existe" },
+        ]);
+        manda(n, &serde_json::json!({ "cmd": "aplicar_propuestas", "lista": lista }).to_string());
+        r.espera("hecho");
+        let (a, b) = (ver(0), ver(1));
+        assert_eq!((a.name.as_str(), a.note.as_deref()), ("Faro", Some("de noche")));
+        assert!(a.tags.contains(&"mar".to_string()) && a.tags.contains(&"letra".to_string()), "las de la carpeta también: {:?}", a.tags);
+        assert_eq!(a.folders, [carpeta.clone()]);
+        assert!(b.folders.is_empty(), "una carpeta que no existe no se inventa");
+        assert_eq!(b.name, hay[1]["nombre"].as_str().unwrap());
+
+        r.olvida();
+        manda(n, r#"{"cmd":"deshacer"}"#);
+        r.espera("hecho");
+        assert_eq!((ver(0).name, ver(0).tags, ver(0).folders), (antes.name, antes.tags, antes.folders));
+        assert!(!ver(1).tags.contains(&"mar".to_string()), "las dos, de un solo paso");
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
+    fn las_parecidas_salen_por_su_huella() {
+        let (_dir, raiz, _) = biblioteca_con(3);
+        let r = Recolector::nuevo();
+        let ruta = CString::new(raiz.to_str().unwrap()).unwrap();
+        let n = unsafe { grim_iniciar(ruta.as_ptr(), recoge, &r as *const Recolector as *mut c_void) };
+        r.espera("vista");
+        r.olvida();
+        manda(n, r#"{"cmd":"buscar_panel","texto":""}"#);
+        let ids: Vec<String> = r.espera("panel")["elementos"].as_array().unwrap().iter()
+            .map(|e| e["id"].as_str().unwrap().to_string()).collect();
+        // 0 y 1 apuntan al mismo lado; 2, al contrario.
+        let huella = |v: u8| format!("{v:02x}").repeat(384);
+        let lista = serde_json::json!([[ids[0], huella(100)], [ids[1], huella(90)], [ids[2], huella(0x9c)]]);
+        manda(n, &serde_json::json!({ "cmd": "guardar_huellas", "lista": lista }).to_string());
+        r.olvida();
+        manda(n, &serde_json::json!({ "cmd": "parecidas", "ids": [ids[0]] }).to_string());
+        let p = r.espera("panel");
+        assert_eq!(p["que"], "parecidas");
+        let salen: Vec<&str> = p["elementos"].as_array().unwrap().iter().map(|e| e["id"].as_str().unwrap()).collect();
+        assert_eq!(salen, [ids[1].as_str()]);
         unsafe { grim_parar(n) };
     }
 

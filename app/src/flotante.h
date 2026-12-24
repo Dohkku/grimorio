@@ -18,6 +18,9 @@ class Flotantes : public QObject {
 public:
     explicit Flotantes(const QString &raiz, QObject *padre = nullptr) : QObject(padre), m_raiz(raiz) {}
 
+    /// Abre una por cada uno de `datos`, repartidas por la pantalla y todas en
+    /// el mismo proceso: diez sueltos serían diez veces la memoria.
+    Q_INVOKABLE void abrirVarios(const QVariantList &datos);
     /// Abre una flotante. `dato` lleva lo que se sabe del elemento: `id`, `url`,
     /// `nombre`, `ext`, `familia`, `giro`, `ancho`, `alto` y `desde`, el
     /// milisegundo por el que se iba viendo.

@@ -211,6 +211,23 @@ void Traer::soltar(const QList<QUrl> &urls, const QString &carpeta)
     repartir(urls, carpeta);
 }
 
+QStringList Traer::soltarCon(const QList<QUrl> &urls, const QString &etiqueta)
+{
+    QStringList locales, ids;
+    for (const QUrl &u : urls) {
+        if (u.isLocalFile()) {
+            const QString id = idPropio(u.toLocalFile());
+            if (!id.isEmpty()) ids << id;
+            else locales << u.toLocalFile();
+        } else if (esWeb(u)) {
+            traerDesde(u, u.toString(), QString(), etiqueta);
+        }
+    }
+    if (!locales.isEmpty())
+        m_nucleo->importarDeFuera(locales, QString(), QString(), false, etiqueta);
+    return ids;
+}
+
 void Traer::repartir(const QList<QUrl> &urls, const QString &carpeta)
 {
     QStringList locales;
@@ -403,6 +420,14 @@ void Traer::archivar(const QByteArray &html, const QString &tipo, const QUrl &ur
                      url.toString(), etiqueta);
     });
     a->empezar(html, tipo, url, url.toString());
+}
+
+void Traer::elegirIcono(const QString &carpeta)
+{
+    if (!elegirArchivos(this, tr("Elegir un icono"), [this, carpeta](const QStringList &rutas) {
+            if (!rutas.isEmpty()) m_nucleo->iconoPropio(carpeta, rutas.first());
+        }))
+        emit aviso(tr("no hay diálogo de archivos: ni el portal del escritorio ni zenity"), true);
 }
 
 void Traer::elegirEImportar(const QString &carpeta)

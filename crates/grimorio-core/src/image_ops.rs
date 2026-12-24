@@ -9,7 +9,7 @@ use crate::item::PaletteEntry;
 use image::{DynamicImage, GenericImageView, RgbImage};
 
 /// Extensiones que el núcleo sabe decodificar hoy, en Rust puro.
-pub const SUPPORTED: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "bmp"];
+pub const SUPPORTED: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "ico", "tga"];
 
 pub fn is_supported(ext: &str) -> bool {
     let e = ext.to_ascii_lowercase();
@@ -18,6 +18,15 @@ pub fn is_supported(ext: &str) -> bool {
 
 pub fn decode(bytes: &[u8]) -> Result<DynamicImage> {
     Ok(image::load_from_memory(bytes)?)
+}
+
+/// Como [`decode`], sabiendo la extensión: un TGA no lleva firma, y por los
+/// bytes solos no se reconoce.
+pub fn decode_como(bytes: &[u8], ext: &str) -> Result<DynamicImage> {
+    if ext.eq_ignore_ascii_case("tga") {
+        return Ok(image::load_from_memory_with_format(bytes, image::ImageFormat::Tga)?);
+    }
+    decode(bytes)
 }
 
 /// Miniatura con el lado mayor a `max`, respetando proporción.

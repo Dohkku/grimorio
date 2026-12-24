@@ -38,12 +38,30 @@ public:
     /// Abre el diálogo de carpetas. Con `nueva`, la carpeta elegida pasa a ser
     /// una biblioteca si no lo era; con `aparte`, se abre en otra ventana.
     Q_INVOKABLE void elegir(bool nueva, bool aparte = false);
+    /// Lo que hace falta para crear una preguntando (BibliotecaNueva.qml): el
+    /// nombre, dónde y cómo se llama la carpeta van por separado.
+    ///
+    /// Dónde proponer que vaya: al lado de la de ahora.
+    Q_INVOKABLE QString sitioPropuesto() const;
+    /// Pide dónde con el diálogo del escritorio; llega con `sitioElegido`.
+    Q_INVOKABLE void pedirSitio();
+    /// La carpeta que le toca a ese nombre: sin lo que un disco no admite y
+    /// acabada en «.grimorio».
+    Q_INVOKABLE QString carpetaPara(const QString &nombre) const;
+    /// La ruta entera, o vacía si falta algo.
+    Q_INVOKABLE QString rutaDe(const QString &sitio, const QString &carpeta) const;
+    /// Por qué no se puede crear ahí, dicho para quien está delante; vacío si
+    /// se puede.
+    Q_INVOKABLE QString pega(const QString &sitio, const QString &carpeta) const;
+    /// La crea y la abre. Falso si no se pudo.
+    Q_INVOKABLE bool crear(const QString &nombre, const QString &sitio, const QString &carpeta);
     /// Quita una de la lista de recientes (no la borra del disco).
     Q_INVOKABLE void olvidar(const QString &ruta);
 
 signals:
     void cambio();
     void aviso(const QString &mensaje, bool error);
+    void sitioElegido(const QString &ruta);
 
 private:
     void elegida(const QString &ruta, bool nueva, bool aparte);

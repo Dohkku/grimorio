@@ -22,14 +22,21 @@ Item {
     enabled: abierto
     /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
     property real avance: abierto ? 1 : 0
-    Behavior on avance { NumberAnimation { duration: menu.abierto ? 620 : 380 } }
+    Behavior on avance { NumberAnimation { duration: (menu.abierto ? 620 : 380) * tema.ritmo } }
 
     /// La carpeta sobre la que se abrió, o "" si se abrió sobre el hueco del
     /// panel: entonces lo único que se puede hacer es crear en la raíz.
     property string idCarpeta: ""
     property string nombreCarpeta: ""
+    /// Su color, para enseñar los dibujos como van a quedar.
+    readonly property string colorCarpeta: {
+        const cs = nucleo.carpetas
+        for (let i = 0; i < cs.length; i++) if (cs[i].id === idCarpeta) return cs[i].color || ""
+        return ""
+    }
     /// "acciones" mientras se elige qué hacer, "nueva" o "renombrar" cuando ya
-    /// se está escribiendo el nombre, "color" mientras se elige su color.
+    /// se está escribiendo el nombre, "color" mientras se elige su color,
+    /// "icono" mientras se elige su icono.
     property string modo: "acciones"
     /// Si `idCarpeta` es una carpeta dinámica (una búsqueda guardada) y no una
     /// carpeta de verdad.
@@ -65,8 +72,11 @@ Item {
 
     function confirmar() {
         const nombre = campo.text.trim()
+        if (nombre.length === 0 && menu.modo === "etiquetas") nucleo.etiquetasCarpeta(menu.idCarpeta, [])
         if (nombre.length > 0) {
-            if (menu.modo === "nueva") nucleo.crearCarpeta(nombre, menu.idCarpeta)
+            if (menu.modo === "etiquetas") nucleo.etiquetasCarpeta(menu.idCarpeta, nombre.split(",").map(function (t) { return t.trim() }).filter(function (t) { return t.length > 0 }))
+            else if (menu.modo === "icono") nucleo.iconoCarpeta(menu.idCarpeta, nombre)
+            else if (menu.modo === "nueva") nucleo.crearCarpeta(nombre, menu.idCarpeta)
             else if (nombre !== menu.nombreCarpeta) {
                 if (menu.dinamica) nucleo.renombrarBusqueda(menu.idCarpeta, nombre)
                 else nucleo.renombrarCarpeta(menu.idCarpeta, nombre)
@@ -86,6 +96,8 @@ Item {
         id: cuadro
         width: Math.max(tema.fuente * 12, tema.lateral)
         height: columna.height + tema.hueco
+        // Los iconos ocupan más que la lista de la que se viene.
+        onHeightChanged: if (menu.abierto) y = Math.max(tema.hueco, Math.min(y, menu.height - height - tema.hueco))
         // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
         border.color: tema.borde
@@ -105,11 +117,16 @@ Item {
                 leftPadding: tema.hueco
                 rightPadding: tema.hueco
                 bottomPadding: tema.hueco * 0.4
-                elide: Text.ElideMiddle
+                elide: menu.modo === "etiquetas" ? Text.ElideNone : Text.ElideMiddle
+                wrapMode: menu.modo === "etiquetas" ? Text.Wrap : Text.NoWrap
                 text: menu.modo === "renombrar"
                       ? qsTr("renombrar «%1»").arg(menu.nombreCarpeta)
                       : menu.modo === "color"
                       ? qsTr("color de «%1»").arg(menu.nombreCarpeta)
+                      : menu.modo === "etiquetas"
+                      ? qsTr("etiquetas para lo que entre en «%1»").arg(menu.nombreCarpeta)
+                      : menu.modo === "icono"
+                      ? qsTr("icono de «%1»").arg(menu.nombreCarpeta)
                       : (menu.idCarpeta.length > 0
                          ? qsTr("nueva dentro de «%1»").arg(menu.nombreCarpeta)
                          : qsTr("nueva carpeta"))
@@ -163,7 +180,7 @@ Item {
             }
 
             Rectangle {
-                visible: menu.modo === "nueva" || menu.modo === "renombrar"
+                visible: menu.modo === "nueva" || menu.modo === "renombrar" || menu.modo === "icono" || menu.modo === "etiquetas"
                 x: tema.hueco
                 width: parent.width - tema.hueco * 2
                 height: Math.round(tema.fuente * 2)
@@ -185,7 +202,69 @@ Item {
                     font.pixelSize: tema.fuente
                     onAccepted: menu.confirmar()
                     Keys.onEscapePressed: menu.cerrar()
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: (menu.modo === "icono" || menu.modo === "etiquetas") && campo.text.length === 0
+                        text: menu.modo === "icono" ? qsTr("escribe o pega un emoji…") : qsTr("separadas por comas…")
+                        color: tema.textoTenue
+                        font.pixelSize: tema.fuente
+                    }
                 }
+            }
+
+            // Unos cuantos a mano: los dibujos de la interfaz, que cogen el
+            // color de la carpeta, y emojis. El primero lo quita.
+            Grid {
+                id: rejillaIconos
+                visible: menu.modo === "icono"
+                x: tema.hueco * 0.6
+                topPadding: tema.hueco * 0.6
+                bottomPadding: tema.hueco * 0.2
+                columns: 8
+                readonly property real lado: Math.floor((columna.width - x * 2) / columns)
+
+                Repeater {
+                    model: menu.modo !== "icono" ? []
+                           : ["", ":carpeta", ":estrella", ":biblioteca", ":etiqueta", ":lapiz", ":color", ":forma",
+                              ":fotograma", ":video", ":captura", ":cubo", ":reloj", ":ojo", ":inteligente", ":nodos",
+                              "🎨", "🖼️", "📷", "🎬", "🎵", "🎮", "✏️", "🔤",
+                              "👤", "👗", "🏠", "🏛️", "🌿", "🐾", "🍽️", "🚗",
+                              "⭐", "❤️", "🔥", "💡", "📌", "📦", "💼", "🌍"].concat(nucleo.iconosPropios().slice(0, 32))
+                    delegate: Rectangle {
+                        id: opcionIcono
+                        required property string modelData
+                        width: rejillaIconos.lado
+                        height: width
+                        radius: Math.max(2, tema.radio * 0.7)
+                        color: sobreIcono.containsMouse ? tema.borde : "transparent"
+
+                        IconoCarpeta {
+                            anchors.centerIn: parent
+                            icono: opcionIcono.modelData
+                            tinte: menu.colorCarpeta
+                        }
+                        MouseArea {
+                            id: sobreIcono
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                nucleo.iconoCarpeta(menu.idCarpeta, opcionIcono.modelData)
+                                menu.cerrar()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Una imagen propia: se queda en la biblioteca y sale con los demás.
+            Boton {
+                visible: menu.modo === "icono"
+                x: tema.hueco
+                centrado: false
+                icono: "mas"
+                texto: qsTr("usar una imagen…")
+                onPulsado: { const id = menu.idCarpeta; menu.cerrar(); traer.elegirIcono(id) }
             }
 
             Repeater {
@@ -196,6 +275,8 @@ Item {
                        : [{ "clave": "nueva", "texto": qsTr("+ carpeta dentro") },
                           { "clave": "renombrar", "texto": qsTr("renombrar") },
                           { "clave": "color", "texto": qsTr("color…") },
+                          { "clave": "icono", "texto": qsTr("icono…") },
+                          { "clave": "etiquetas", "texto": qsTr("etiquetas automáticas…") },
                           nucleo.vigiladaDe(menu.idCarpeta).length > 0
                           ? { "clave": "novigilar", "texto": qsTr("desvincular %1").arg(nucleo.vigiladaDe(menu.idCarpeta)) }
                           : { "clave": "vigilar", "texto": qsTr("vincular una carpeta del disco…") },
@@ -216,7 +297,7 @@ Item {
                         radius: Math.max(2, tema.radio * 0.7)
                         color: tema.borde
                         opacity: sobre.containsMouse ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 90 } }
+                        Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                     }
 
                     Text {
@@ -284,9 +365,10 @@ Item {
                             // delante esta opción: después ya no ve `menu`.
                             // Por eso se guarda antes.
                             const m = menu
+                            const c = nucleo.carpetas.find(function (x) { return x.id === m.idCarpeta })
                             m.modo = clave
-                            m.empezarAEscribir(clave === "renombrar"
-                                               ? m.nombreCarpeta : "")
+                            m.empezarAEscribir(clave === "renombrar" ? m.nombreCarpeta
+                                               : clave === "etiquetas" && c ? c.etiquetas.join(", ") : "")
                         }
                     }
                 }

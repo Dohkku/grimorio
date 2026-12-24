@@ -50,7 +50,7 @@ Rectangle {
     property real abertura: abierta ? 1 : 0
     Behavior on abertura {
         NumberAnimation {
-            duration: barra.abierta ? 340 : 260
+            duration: (barra.abierta ? 340 : 260) * tema.ritmo
             easing.type: barra.abierta ? Easing.OutBack : Easing.OutCubic
             easing.overshoot: 0.7
         }
@@ -97,13 +97,13 @@ Rectangle {
     readonly property real anchoAbierta: Math.round(Math.min(
         sitio.width - ventana.aireBarra * 2,
         Math.max(tema.fuente * (ventana.verFiltros ? 74 : 60),
-                 tema.fuente * 56 + titulo.natural)))
+                 tema.fuente * (disposicion.modo === 2 ? 56 : 63) + titulo.natural)))
     readonly property real altoAbierta: altoArriba + (ventana.verFiltros ? altoFiltros : 0)
     readonly property real yGota: ventana.yGota
     property real altoVivo: altoAbierta
-    Behavior on altoVivo { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    Behavior on altoVivo { NumberAnimation { duration: 160 * tema.ritmo; easing.type: Easing.OutCubic } }
     property real anchoVivo: anchoAbierta
-    Behavior on anchoVivo { enabled: barra.abierta; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on anchoVivo { enabled: barra.abierta; NumberAnimation { duration: 200 * tema.ritmo; easing.type: Easing.OutCubic } }
 
     width: Math.min(sitio.width, anchoGota + (anchoVivo - anchoGota) * abertura)
     height: altoGota + (altoVivo - altoGota) * Math.max(0, abertura)
@@ -113,7 +113,7 @@ Rectangle {
     /// los filtros abiertos.
     readonly property real redondez: Math.min(height, altoArriba) / 2
     opacity: abierta || asoma || asomada ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutQuad } }
 
     HoverHandler { id: sobreBarra }
     /// Alrededor de la gota también vale: es pequeña, y apuntar cansa. Va en
@@ -353,6 +353,7 @@ Rectangle {
             spacing: tema.hueco * 0.6
 
             // En ventanas estrechas no cabe todo. Lo que se recoge, por orden:
+            // la barra del tamaño (queda en los filtros y en Ctrl+rueda),
             // el buscador se estrecha, luego se van las tres vistas (siguen en
             // Ctrl+L) y al final el buscador queda en una lupa que lo abre en el
             // sitio del título. Antes los botones se metían por debajo del título.
@@ -364,13 +365,15 @@ Rectangle {
                 let s = 0
                 for (let i = 0; i < children.length; i++) {
                     const h = children[i]
-                    if (h !== caja && h !== vistas && h !== lupaSola && h.visible) s += h.width + spacing
+                    if (h !== caja && h !== vistas && h !== zoom && h !== lupaSola && h.visible) s += h.width + spacing
                 }
                 return s
             }
             readonly property real libre: barra.anchoAbierta - tema.margen - tema.hueco - minimoTitulo - fijos
             readonly property bool conVistas: libre - (vistas.width + spacing) >= minimoCaja + spacing
             readonly property bool conCaja: libre - (conVistas ? vistas.width + spacing : 0) >= minimoCaja + spacing
+            readonly property bool conZoom: disposicion.modo !== 2 && conVistas
+                && libre - vistas.width - zoom.width - spacing * 2 >= tema.fuente * 14 + spacing
             /// Sin sitio, escribiendo: la caja sale igual, en el sitio del título.
             readonly property bool cajaAbierta: !conCaja && (campo.activeFocus || campo.text.length > 0)
 
@@ -397,13 +400,14 @@ Rectangle {
                        : Math.max(derecha.minimoCaja,
                                   Math.min(tema.fuente * 22, barra.anchoAbierta * 0.3,
                                            derecha.libre - (derecha.conVistas ? vistas.width + derecha.spacing : 0)
+                                           - (derecha.conZoom ? zoom.width + derecha.spacing : 0)
                                            - derecha.spacing))
                 height: Math.round(tema.fuente * 2.3)
                 radius: tema.radio
                 color: tema.panel
                 border.color: campo.activeFocus ? tema.seleccion : (sobreCaja.containsMouse ? tema.textoTenue : tema.borde)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 90 } }
+                Behavior on border.color { ColorAnimation { duration: 90 * tema.ritmo } }
 
                 // El anillo de foco: un halo del color de selección que se abre
                 // alrededor al entrar a escribir y se recoge al salir.
@@ -416,8 +420,8 @@ Rectangle {
                     border.color: tema.seleccion
                     border.width: halo
                     opacity: campo.activeFocus ? 0.35 : 0
-                    Behavior on anchors.margins { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on anchors.margins { NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 180 * tema.ritmo } }
                 }
 
                 MouseArea {
@@ -569,7 +573,7 @@ Rectangle {
                     radius: tema.radio - 1
                     color: "transparent"
                     border.color: tema.seleccion
-                    Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+                    Behavior on x { NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 1
@@ -623,6 +627,62 @@ Rectangle {
                         brillo: 0
                         tinte: tema.vidrioDenso
                     }
+                }
+            }
+
+            // El tamaño de las celdas: arrastrar, un clic en un punto o la rueda
+            // encima. En lista no hay celdas que agrandar.
+            Item {
+                id: zoom
+                visible: derecha.conZoom && !derecha.cajaAbierta
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(tema.fuente * 7)
+                height: Math.round(tema.fuente * 2)
+                readonly property real mando: Math.round(tema.fuente * 0.95)
+                readonly property real v: (ventana.celda - ventana.celdaMin) / (ventana.celdaMax - ventana.celdaMin)
+                function poner(x) {
+                    const t = Math.max(0, Math.min(1, (x - mando / 2) / (width - mando)))
+                    ventana.celda = Math.round((ventana.celdaMin + t * (ventana.celdaMax - ventana.celdaMin)) / 5) * 5
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: Math.max(2, Math.round(tema.fuente * 0.22))
+                    radius: height / 2
+                    color: tema.textoTenue
+                    opacity: 0.45
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: bola.x + bola.width / 2
+                    height: Math.max(2, Math.round(tema.fuente * 0.22))
+                    radius: height / 2
+                    color: tema.seleccion
+                }
+                Rectangle {
+                    id: bola
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: Math.max(0, Math.min(1, zoom.v)) * (zoom.width - width)
+                    width: zoom.mando
+                    height: width
+                    radius: width / 2
+                    color: tema.texto
+                    scale: ratonZoom.pressed ? 1.2 : ratonZoom.containsMouse ? 1.1 : 1
+                    Behavior on scale { NumberAnimation { duration: 90 * tema.ritmo } }
+                }
+                MouseArea {
+                    id: ratonZoom
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    preventStealing: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: function (e) { zoom.poner(e.x) }
+                    onPositionChanged: function (e) { if (pressed) zoom.poner(e.x) }
+                    onWheel: function (r) { ventana.pasoCelda(r.angleDelta.y > 0 ? 1 : -1) }
+                    onContainsMouseChanged: containsMouse
+                        ? ventana.pistas.mostrar(zoom, qsTr("tamaño de las celdas (Ctrl+rueda)"))
+                        : ventana.pistas.ocultar(zoom)
                 }
             }
 
@@ -745,7 +805,8 @@ Rectangle {
                         { texto: qsTr("documentos"), valor: "documento", icono: "pegar" },
                         { texto: qsTr("fuentes"), valor: "tipografia", icono: "etiqueta" },
                         { texto: qsTr("RAW"), valor: "raw", icono: "captura" },
-                        { texto: qsTr("páginas web"), valor: "web", icono: "externo" }
+                        { texto: qsTr("páginas web"), valor: "web", icono: "externo" },
+                        { texto: qsTr("lienzos"), valor: "lienzo", icono: "lienzo" }
                     ]
                 }
                 Chip {
@@ -828,13 +889,13 @@ Rectangle {
                 }
                 BotonIcono {
                     icono: "menos"
-                    visible: disposicion.modo !== 2
+                    visible: disposicion.modo !== 2 && !derecha.conZoom
                     pista: qsTr("celdas más pequeñas (Ctrl+rueda)")
                     onPulsado: ventana.pasoCelda(-1)
                 }
                 BotonIcono {
                     icono: "mas"
-                    visible: disposicion.modo !== 2
+                    visible: disposicion.modo !== 2 && !derecha.conZoom
                     pista: qsTr("celdas más grandes (Ctrl+rueda)")
                     onPulsado: ventana.pasoCelda(1)
                 }

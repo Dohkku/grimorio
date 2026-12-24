@@ -25,6 +25,8 @@ Ajustes::Ajustes(QObject *padre) : QObject(padre)
     m_avisoPapelera = m_disco.value(QStringLiteral("avisos/papelera"), true).toBool();
     m_vista = m_disco.value(QStringLiteral("malla/vista"), -1).toInt();
     m_escala = qBound(0.7, m_disco.value(QStringLiteral("interfaz/escala"), 1.0).toReal(), 1.6);
+    m_ritmo = qBound(0.0, m_disco.value(QStringLiteral("interfaz/ritmo"), 0.5).toReal(), 3.0);
+    m_recetas = m_disco.value(QStringLiteral("recetas/lista")).toString();
     m_tema = m_disco.value(QStringLiteral("interfaz/tema"), QStringLiteral("oscuro")).toString();
     m_ambiente = m_disco.value(QStringLiteral("interfaz/ambiente")).toString();
     m_vidrio = m_disco.value(QStringLiteral("interfaz/vidrio"), true).toBool();
@@ -220,6 +222,22 @@ void Ajustes::setEscala(qreal v)
     if (qFuzzyCompare(m_escala, v)) return;
     m_escala = v;
     guardar("interfaz/escala", v);
+}
+
+void Ajustes::setRecetas(const QString &v)
+{
+    if (m_recetas == v) return;
+    m_recetas = v;
+    guardar("recetas/lista", v);
+}
+
+void Ajustes::setRitmo(qreal v)
+{
+    v = qBound(0.0, v, 3.0);
+    // Con el 1 sumado: qFuzzyCompare no sabe comparar con cero.
+    if (qFuzzyCompare(1.0 + m_ritmo, 1.0 + v)) return;
+    m_ritmo = v;
+    guardar("interfaz/ritmo", v);
 }
 
 void Ajustes::setTema(const QString &v)

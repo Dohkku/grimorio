@@ -159,6 +159,13 @@ void Tema::setEscala(qreal e)
     emit cambio();
 }
 
+void Tema::setRitmo(qreal r)
+{
+    if (qFuzzyCompare(1.0 + m_ritmo, 1.0 + r)) return;
+    m_ritmo = r;
+    emit cambio();
+}
+
 void Tema::setAmbiente(const QString &nombre)
 {
     if (m_ambiente == nombre) return;

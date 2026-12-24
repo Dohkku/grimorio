@@ -29,10 +29,10 @@ Item {
     visible: abierto || opacity > 0
     enabled: abierto
     opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 150 * tema.ritmo; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
-    /// "general", "galeria", "atajos", "edicion", "navegador", "versiones" o "acerca".
+    /// "general", "galeria", "atajos", "edicion", "complementos", "navegador", "versiones" o "acerca".
     property string pagina: "general"
     /// La letra con la que arrancó la ventana. Los textos de Qt Quick toman la
     /// letra al crearse y no se enteran si cambia después, así que un tema con
@@ -68,6 +68,8 @@ Item {
           lema: qsTr("pincha una tecla para cambiarla por otra") },
         { clave: "edicion", texto: qsTr("pilas y editor"), icono: "pila",
           lema: qsTr("qué pasa al tirar versiones y cómo se recorta un vídeo") },
+        { clave: "complementos", texto: qsTr("complementos"), icono: "complemento",
+          lema: qsTr("lo que Grimorio sabe hacer de más; enciende solo lo que uses") },
         { clave: "navegador", texto: qsTr("navegador"), icono: "externo",
           lema: qsTr("guardar desde Brave, Chrome y compañía con un clic") },
         { clave: "versiones", texto: qsTr("versiones"), icono: "importar",
@@ -88,6 +90,7 @@ Item {
     }
     function cerrar() {
         abierto = false
+        ventana.devolverTeclas()
     }
 
     onPaginaChanged: {
@@ -169,7 +172,7 @@ Item {
             radius: panel.esquina - 1
             color: tema.texto
             opacity: fila.pulsable && raton.containsMouse ? tema.realce * 0.5 : 0
-            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
 
         Column {
@@ -228,7 +231,7 @@ Item {
         color: puesto ? tema.seleccion : tema.panel
         border.color: puesto ? tema.seleccion : tema.borde
         border.width: 1
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { ColorAnimation { duration: 140 * tema.ritmo } }
 
         Rectangle {
             // Como la lente: la cabeza sale antes y la cola la sigue, y por el
@@ -237,8 +240,8 @@ Item {
             readonly property real destino: llave.puesto ? llave.width - lado - 3 : 3
             property real cabeza: destino
             property real cola: destino
-            Behavior on cabeza { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on cola { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on cabeza { NumberAnimation { duration: 150 * tema.ritmo; easing.type: Easing.OutCubic } }
+            Behavior on cola { NumberAnimation { duration: 320 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
             x: Math.min(cabeza, cola)
             width: lado + Math.abs(cabeza - cola)
             height: lado - Math.min(lado * 0.28, Math.abs(cabeza - cola) * 0.4)
@@ -256,6 +259,45 @@ Item {
         pulsable: true
         onPulsada: inter.cambiado(!inter.puesto)
         Llave { puesto: inter.puesto }
+    }
+
+    // Un dato que se escribe: se guarda al pulsar Intro o al salir.
+    component CampoIa: Rectangle {
+        id: cia
+        property string inicial: ""
+        property string pista: ""
+        property bool secreto: false
+        signal puesto(string v)
+        function vaciar() { dentroIa.text = "" }
+        width: Math.round(tema.fuente * 17)
+        height: Math.round(tema.fuente * 2.1)
+        radius: tema.radio
+        color: tema.panel
+        border.color: dentroIa.activeFocus ? tema.seleccion : tema.borde
+        border.width: 1
+        onInicialChanged: if (!dentroIa.activeFocus) dentroIa.text = inicial
+        Component.onCompleted: dentroIa.text = inicial
+        TextInput {
+            id: dentroIa
+            anchors.fill: parent
+            anchors.leftMargin: Math.round(tema.fuente * 0.6)
+            anchors.rightMargin: anchors.leftMargin
+            verticalAlignment: TextInput.AlignVCenter
+            clip: true
+            echoMode: cia.secreto ? TextInput.Password : TextInput.Normal
+            color: tema.texto
+            selectionColor: tema.seleccion
+            selectedTextColor: tema.fondo
+            font.pixelSize: tema.fuente
+            onEditingFinished: if (text.trim() !== cia.inicial) cia.puesto(text.trim())
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: parent.text.length === 0
+                text: cia.pista
+                color: tema.textoTenue
+                font.pixelSize: tema.fuente
+            }
+        }
     }
 
     // Una entre varias: piezas pegadas en una sola caja y la marca de la
@@ -291,8 +333,8 @@ Item {
             y: 3
             width: seg.piezaActiva ? seg.piezaActiva.width : 0
             height: seg.height - 6
-            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutCubic } }
             Rectangle {
                 anchors.fill: parent
                 radius: Math.max(0, panel.esquina - 2)
@@ -331,7 +373,7 @@ Item {
                         color: tema.texto
                         // Con la lente, quien avisa es ella, que se asoma.
                         opacity: !pieza.elegida && toque.containsMouse && !tema.liquido ? tema.realce : 0
-                        Behavior on opacity { NumberAnimation { duration: 90 } }
+                        Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                     }
                     Text {
                         id: rotulo
@@ -340,7 +382,7 @@ Item {
                         color: pieza.elegida ? tema.seleccion : tema.texto
                         font.pixelSize: Math.round(tema.fuente * 0.95)
                         font.weight: pieza.elegida ? Font.DemiBold : Font.Normal
-                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on color { ColorAnimation { duration: 140 * tema.ritmo } }
                     }
                     MouseArea {
                         id: toque
@@ -365,6 +407,132 @@ Item {
                 return null
             }
             detras: Rectangle { color: tema.panel }
+        }
+    }
+
+    // Un complemento: lo que hace, visto, y su llave. Si le falta algo por
+    // bajar, en vez de la llave va el botón que lo baja, y dice cuánto es.
+    component Complemento: Column {
+        id: comp
+        required property var modelData
+        spacing: Math.round(panel.aire * 0.6)
+
+        Image {
+            width: parent.width
+            height: Math.round(width * 214 / 360)
+            source: comp.modelData.escena
+            sourceSize.width: 720
+            smooth: true
+            mipmap: true
+            opacity: comp.modelData.puesto && comp.modelData.falta === 0 ? 1 : 0.55
+            Behavior on opacity { NumberAnimation { duration: 180 * tema.ritmo } }
+        }
+        Item {
+            width: parent.width
+            height: Math.max(nombreComp.height, mando.height)
+            Text {
+                id: nombreComp
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - mando.width - panel.aire
+                elide: Text.ElideRight
+                text: comp.modelData.nombre.charAt(0).toUpperCase() + comp.modelData.nombre.slice(1)
+                color: tema.texto
+                font.pixelSize: Math.round(tema.fuente * 1.1)
+                font.weight: Font.DemiBold
+            }
+            Item {
+                id: mando
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                readonly property Item puesto: comp.modelData.falta > 0 ? bajarComp : llaveComp
+                width: puesto.width
+                height: puesto.height
+                Llave {
+                    id: llaveComp
+                    visible: comp.modelData.falta === 0
+                    puesto: comp.modelData.puesto
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -Math.round(panel.aire * 0.5)
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: complementos.encender(comp.modelData.id, !comp.modelData.puesto)
+                    }
+                }
+                Boton {
+                    id: bajarComp
+                    centrado: false
+                    visible: comp.modelData.falta > 0
+                    enabled: !comp.modelData.bajando
+                    texto: comp.modelData.bajando ? Math.round(comp.modelData.progreso * 100) + " %"
+                                                  : qsTr("instalar · %1 MB").arg(comp.modelData.falta)
+                    onPulsado: complementos.instalar(comp.modelData.id)
+                }
+            }
+        }
+        // Si lleva IA y cuál. La que hay que poner es también el camino a
+        // ponerla.
+        Item {
+            id: conIa
+            readonly property bool pendiente: comp.modelData.ia === "tuya" && ia.pega.length > 0
+            width: parent.width
+            height: lineaIa.height
+            Row {
+                id: lineaIa
+                spacing: Math.round(panel.aire * 0.4)
+                Icono {
+                    visible: comp.modelData.ia.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(tema.fuente * 1.05)
+                    height: width
+                    nombre: "ia"
+                    color: textoIa.color
+                }
+                Text {
+                    id: textoIa
+                    text: comp.modelData.ia === "tuya" ? (conIa.pendiente ? qsTr("requiere IA · ponerla") : qsTr("requiere IA · lista"))
+                        : comp.modelData.ia === "local" ? qsTr("IA incluida, en tu ordenador")
+                                                        : qsTr("sin IA")
+                    color: conIa.pendiente ? tema.seleccion : tema.textoTenue
+                    font.pixelSize: Math.round(tema.fuente * 0.85)
+                }
+            }
+            MouseArea {
+                anchors.fill: lineaIa
+                enabled: conIa.pendiente
+                cursorShape: Qt.PointingHandCursor
+                onClicked: hoja.contentY = Math.max(0, Math.min(grupoIa.mapToItem(hoja.contentItem, 0, 0).y - tema.fuente * 2, hoja.contentHeight - hoja.height))
+            }
+        }
+        Text {
+            width: parent.width
+            text: comp.modelData.frase
+            color: tema.texto
+            font.pixelSize: Math.round(tema.fuente * 0.95)
+            wrapMode: Text.Wrap
+        }
+        Text {
+            width: parent.width
+            text: comp.modelData.detalle
+            color: tema.textoTenue
+            font.pixelSize: Math.round(tema.fuente * 0.85)
+            lineHeight: 1.1
+            wrapMode: Text.Wrap
+        }
+        Text {
+            width: parent.width
+            visible: text.length > 0 && comp.modelData.puesto
+            text: comp.modelData.estado
+            color: tema.seleccion
+            font.pixelSize: Math.round(tema.fuente * 0.85)
+            wrapMode: Text.Wrap
+        }
+        // Encenderlo vale para lo que entre desde ahora; lo de antes se lee
+        // cuando se pide, porque escribe en muchas notas de una vez.
+        Boton {
+            centrado: false
+            visible: comp.modelData.id === "generada" && comp.modelData.puesto
+            texto: qsTr("leer las que ya tengo")
+            onPulsado: { panel.cerrar(); nucleo.leerGeneracion([]) }
         }
     }
 
@@ -451,7 +619,7 @@ Item {
                     radius: parent.radius
                     width: novedades.progreso > 0 ? parent.width * Math.min(1, novedades.progreso) : 0
                     color: tema.seleccion
-                    Behavior on width { NumberAnimation { duration: 120 } }
+                    Behavior on width { NumberAnimation { duration: 120 * tema.ritmo } }
                 }
             }
 
@@ -500,7 +668,7 @@ Item {
             opacity: entradaIndice.activa ? (tema.liquido ? 0 : 0.13)
                      : (toqueEntrada.pressed ? tema.realce * 1.6
                         : (toqueEntrada.containsMouse ? tema.realce : 0))
-            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
         // La raya de la elegida, en el borde.
         Rectangle {
@@ -511,7 +679,7 @@ Item {
             height: entradaIndice.activa ? Math.round(parent.height * 0.55) : 0
             radius: width / 2
             color: tema.seleccion
-            Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 160 * tema.ritmo; easing.type: Easing.OutCubic } }
         }
 
         Row {
@@ -663,8 +831,10 @@ Item {
             parte: "cuerpo"
         }
         anchors.centerIn: parent
-        width: Math.min(tema.fuente * 56, panel.width * 0.9)
-        height: Math.min(tema.fuente * 40, panel.height * 0.88)
+        // En píxeles enteros: la hoja se pinta en una capa, y con medio píxel
+        // de más se perdía una fila de las letras.
+        width: Math.round(Math.min(tema.fuente * 56, panel.width * 0.9))
+        height: Math.round(Math.min(tema.fuente * 40, panel.height * 0.88))
         radius: Math.max(panel.esquina, tema.radioPanel)
         // El relleno, el filo y la sombra los pone el cristal de dentro.
         color: "transparent"
@@ -793,21 +963,64 @@ Item {
             }
         }
 
+        // La cabecera de la página, quieta: lo que se desplaza va por debajo y no
+        // se cruza con la × de cerrar.
+        Column {
+            id: cabeceraHoja
+            visible: panel.pagina !== "acerca"
+            anchors { top: parent.top; left: indice.right; right: parent.right }
+            anchors.topMargin: Math.round(panel.aire * 1.6)
+            anchors.leftMargin: panel.aire * 2.2
+            anchors.rightMargin: panel.aire * 4.7
+            height: Math.ceil(implicitHeight)
+            spacing: Math.round(tema.fuente * 0.3)
+            Text {
+                // Mayúscula solo la primera: «Pilas y editor».
+                text: panel.paginaActual.texto.charAt(0).toUpperCase()
+                      + panel.paginaActual.texto.slice(1)
+                color: tema.texto
+                font.pixelSize: Math.round(tema.fuente * 1.55)
+                font.weight: Font.DemiBold
+            }
+            Text {
+                width: parent.width
+                visible: text.length > 0
+                text: panel.paginaActual.lema
+                color: tema.textoTenue
+                font.pixelSize: Math.round(tema.fuente * 0.95)
+                wrapMode: Text.Wrap
+            }
+        }
+
         // ------------------------------------------------------ la hoja
         Flickable {
             id: hoja
             anchors {
-                top: parent.top; bottom: parent.bottom
+                top: cabeceraHoja.visible ? cabeceraHoja.bottom : parent.top
+                bottom: parent.bottom
                 left: indice.right; right: parent.right
+                // Con aire a los dos lados: las cajas no llegan al filo.
+                topMargin: Math.round(panel.aire * (cabeceraHoja.visible ? 0.6 : 1.4))
+                bottomMargin: Math.round(panel.aire * 1.2)
             }
-            contentHeight: contenido.height + panel.aire * 4
+            contentHeight: contenido.height + contenido.y * 2
             clip: true
+            // Donde hay más, se apaga en vez de cortarse a cuchillo.
+            readonly property real fundido: tema.fuente * 2.2
+            layer.enabled: contentHeight > height + 1
+            layer.smooth: true
+            layer.effect: ShaderEffect {
+                property real alto: hoja.height
+                property real arriba: Math.max(0, Math.min(hoja.fundido, hoja.contentY))
+                property real abajo: Math.max(0, Math.min(hoja.fundido, hoja.contentHeight - hoja.height - hoja.contentY))
+                fragmentShader: "qrc:/sombreadores/desvanecer.frag.qsb"
+            }
             boundsBehavior: Flickable.StopAtBounds
 
             Column {
                 id: contenido
                 x: panel.aire * 2.2
-                y: panel.aire * 1.8
+                y: panel.aire * 0.6
                 width: hoja.width - panel.aire * 4.4
                 spacing: Math.round(panel.aire * 1.5)
 
@@ -815,30 +1028,75 @@ Item {
                 transform: Translate { id: desliz }
                 ParallelAnimation {
                     id: entrada
-                    NumberAnimation { target: contenido; property: "opacity"; from: 0; to: 1; duration: 160 }
-                    NumberAnimation { target: desliz; property: "y"; from: panel.aire * 0.8; to: 0; duration: 220; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: contenido; property: "opacity"; from: 0; to: 1; duration: 160 * tema.ritmo }
+                    NumberAnimation { target: desliz; property: "y"; from: panel.aire * 0.8; to: 0; duration: 220 * tema.ritmo; easing.type: Easing.OutCubic }
                 }
 
-                // La cabecera de la página. Se aparta de la × de cerrar.
-                Column {
-                    visible: panel.pagina !== "acerca"
-                    width: parent.width - panel.aire * 2.5
-                    spacing: Math.round(tema.fuente * 0.3)
-                    Text {
-                        // Mayúscula solo la primera: «Pilas y editor».
-                        text: panel.paginaActual.texto.charAt(0).toUpperCase()
-                              + panel.paginaActual.texto.slice(1)
-                        color: tema.texto
-                        font.pixelSize: Math.round(tema.fuente * 1.55)
-                        font.weight: Font.DemiBold
+                // -------------------------------------------- complementos
+                Grid {
+                    id: rejillaComplementos
+                    visible: panel.pagina === "complementos"
+                    width: parent.width
+                    columns: 2
+                    columnSpacing: Math.round(panel.aire * 1.5)
+                    rowSpacing: Math.round(panel.aire * 2)
+                    Repeater {
+                        model: rejillaComplementos.visible ? complementos.lista : []
+                        delegate: Complemento {
+                            width: Math.floor((rejillaComplementos.width - rejillaComplementos.columnSpacing) / 2)
+                        }
                     }
-                    Text {
-                        width: parent.width
-                        visible: text.length > 0
-                        text: panel.paginaActual.lema
-                        color: tema.textoTenue
-                        font.pixelSize: Math.round(tema.fuente * 0.95)
-                        wrapMode: Text.Wrap
+                }
+
+                // El motor de lo que lleva IA. Ninguno viene puesto.
+                Grupo {
+                    id: grupoIa
+                    visible: panel.pagina === "complementos"
+                    titulo: qsTr("la IA que usan nombrar e inspirarme")
+
+                    Fila {
+                        titulo: qsTr("quién mira las imágenes")
+                        detalle: ia.motor === "claude" ? qsTr("las que elijas se mandan a Anthropic, reducidas, y se cobran en tu cuenta; según el modelo, las guarda hasta 30 días")
+                               : ia.motor === "ollama" ? qsTr("un modelo en tu ordenador; no sale nada de aquí")
+                                                       : qsTr("apagada: Grimorio no manda ninguna imagen a ningún sitio")
+                        Segmentos {
+                            opciones: [{ valor: "", texto: qsTr("nadie") }, { valor: "ollama", texto: "Ollama" }, { valor: "claude", texto: "Claude" }]
+                            valor: ia.motor
+                            onElegido: function (v) { ia.motor = v }
+                        }
+                    }
+                    Fila {
+                        visible: ia.motor === "claude"
+                        titulo: qsTr("clave")
+                        detalle: ia.hayClave ? qsTr("guardada en un archivo que solo lees tú; pega otra para cambiarla")
+                                             : qsTr("de console.anthropic.com; se guarda en un archivo que solo lees tú")
+                        CampoIa { secreto: true; pista: ia.hayClave ? "••••••••••••" : "sk-ant-…"; onPuesto: function (v) { if (v.length > 0) { ia.ponerClave(v); vaciar() } } }
+                    }
+                    Fila {
+                        visible: ia.motor === "ollama"
+                        titulo: qsTr("dirección")
+                        detalle: qsTr("donde escucha Ollama; de fábrica, en este ordenador")
+                        CampoIa { inicial: ia.servidor; onPuesto: function (v) { ia.servidor = v } }
+                    }
+                    Fila {
+                        visible: ia.motor.length > 0
+                        titulo: qsTr("modelo")
+                        detalle: ia.motor === "claude" ? qsTr("cualquiera de Claude que vea imágenes; los pequeños salen más baratos")
+                               : ia.modelos.length > 0 ? qsTr("tienes: %1").arg(ia.modelos.slice(0, 6).join(", "))
+                                                       : qsTr("uno que vea imágenes, como qwen3-vl")
+                        CampoIa { inicial: ia.modelo; onPuesto: function (v) { ia.modelo = v } }
+                    }
+                    Fila {
+                        id: filaProbar
+                        property string dicho: ""
+                        visible: ia.motor.length > 0
+                        titulo: qsTr("comprobar")
+                        detalle: dicho.length > 0 ? dicho : ia.pega.length > 0 ? ia.pega : qsTr("pregunta si contesta, sin mandar nada")
+                        Boton { centrado: false; texto: qsTr("comprobar"); onPulsado: { filaProbar.dicho = qsTr("preguntando…"); ia.mirar() } }
+                        Connections {
+                            target: ia
+                            function onMirado(bien, mensaje) { filaProbar.dicho = mensaje }
+                        }
                     }
                 }
 
@@ -888,7 +1146,7 @@ Item {
                                     border.width: puesta ? 2 : 1
                                     border.color: puesta ? tema.seleccion : tema.borde
                                     scale: sobreLuz.pressed ? 0.9 : sobreLuz.containsMouse ? 1.08 : 1
-                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                    Behavior on scale { NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutBack } }
                                     // Los tres colores, en tres gajos superpuestos.
                                     Repeater {
                                         model: 3
@@ -925,6 +1183,21 @@ Item {
                         onCambiado: function (v) { ajustes.vidrio = v }
                     }
 
+                    Fila {
+                        titulo: qsTr("animaciones")
+                        detalle: qsTr("lo que tardan los menús, los paneles y los botones en moverse")
+                        Segmentos {
+                            opciones: [
+                                { valor: 0, texto: qsTr("ninguna") },
+                                { valor: 0.5, texto: qsTr("rápidas") },
+                                { valor: 1, texto: qsTr("normales") },
+                                { valor: 1.6, texto: qsTr("lentas") }
+                            ]
+                            valor: ajustes.ritmo
+                            onElegido: function (v) { ajustes.ritmo = v }
+                        }
+                    }
+
                     // Los nombres de los idiomas, cada uno en el suyo: quien
                     // no entiende el que está puesto tiene que reconocer el
                     // propio.
@@ -936,7 +1209,7 @@ Item {
                         Segmentos {
                             opciones: [
                                 { valor: "", texto: qsTr("el del sistema") },
-                                { valor: "es", texto: "español" },
+                                { valor: "es", texto: "Español" },
                                 { valor: "en", texto: "English" }
                             ]
                             valor: ajustes.idioma
@@ -1104,6 +1377,16 @@ Item {
                         detalle: qsTr("lo marcado como +18 sale difuminado, también al arrastrarlo")
                         puesto: ajustes.modoSeguro
                         onCambiado: function (v) { ajustes.modoSeguro = v }
+                    }
+                }
+
+                Grupo {
+                    visible: panel.pagina === "galeria"
+                    titulo: qsTr("miniaturas")
+                    Fila {
+                        titulo: qsTr("rehacer las que faltan")
+                        detalle: qsTr("vuelve a mirar lo que sale sin imagen en la galería")
+                        Boton { centrado: false; texto: qsTr("rehacer"); onPulsado: nucleo.rehacerCaras() }
                     }
                 }
 
@@ -1388,6 +1671,41 @@ Item {
                     }
                 }
 
+                // Opinar es cosa de quien quiera: aquí no se envía nada. Se abre
+                // el navegador con la versión y el sistema ya escritos, a la
+                // vista, y se manda desde allí o no se manda.
+                Grupo {
+                    id: opinar
+                    visible: panel.pagina === "acerca"
+                    titulo: qsTr("tu opinión")
+                    function abrir(asunto, pregunta) {
+                        const pie = "\n\n---\nGrimorio " + versionGrimorio + " · Qt " + versionQt + " · " + Qt.platform.os
+                        Qt.openUrlExternally("https://github.com/Dohkku/grimorio/issues/new?title="
+                                             + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(pregunta + pie))
+                    }
+                    Repeater {
+                        model: [
+                            { titulo: qsTr("contar una idea"), detalle: qsTr("qué echas en falta o qué cambiarías"),
+                              asunto: qsTr("Idea: "), pregunta: qsTr("¿Qué te gustaría poder hacer?") },
+                            { titulo: qsTr("algo va mal"), detalle: qsTr("se abre GitHub con la versión y el sistema ya escritos; pide una cuenta y no se envía nada hasta que tú lo envíes"),
+                              asunto: qsTr("Fallo: "), pregunta: qsTr("¿Qué hiciste, qué pasó y qué esperabas?") }
+                        ]
+                        delegate: Fila {
+                            required property var modelData
+                            titulo: modelData.titulo
+                            detalle: modelData.detalle
+                            pulsable: true
+                            onPulsada: opinar.abrir(modelData.asunto, modelData.pregunta)
+                            Icono {
+                                nombre: "externo"
+                                color: tema.textoTenue
+                                width: Math.round(tema.fuente * 1.1)
+                                height: width
+                            }
+                        }
+                    }
+                }
+
                 Grupo {
                     visible: panel.pagina === "acerca"
                     titulo: qsTr("quién")
@@ -1422,13 +1740,13 @@ Item {
             visible: hoja.contentHeight > hoja.height + 1
             anchors.right: parent.right
             anchors.rightMargin: 3
-            y: hoja.visibleArea.yPosition * hoja.height
+            y: hoja.y + hoja.visibleArea.yPosition * hoja.height
             width: Math.max(3, Math.round(tema.fuente * 0.25))
             height: hoja.visibleArea.heightRatio * hoja.height
             radius: width / 2
             color: tema.textoTenue
             opacity: hoja.moving ? 0.7 : 0.3
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: 200 * tema.ritmo } }
         }
 
         BotonIcono {

@@ -7,6 +7,7 @@
 //   Ctrl+rueda        más o menos transparente
 //   doble clic        volver al tamaño de entrada
 //   Esc               cerrar
+//   Mayús+Esc         cerrar todas las que se abrieron a la vez
 //
 // Y según lo que sea:
 //
@@ -77,7 +78,19 @@ Window {
         x = nx
         y = ny
     }
+    /// Varias a la vez: cada una, en su casilla de una rejilla que llena la
+    /// pantalla, para que no nazcan una encima de otra.
+    function ponerEnRejilla() {
+        const columnas = Math.ceil(Math.sqrt(dato.cuantas * Screen.width / Screen.height * 0.75))
+        const filas = Math.ceil(dato.cuantas / columnas), aire = 12
+        const w = Screen.desktopAvailableWidth / columnas, h = Screen.desktopAvailableHeight / filas
+        ponerLado(Math.min(ladoEntrada, proporcion >= 1 ? Math.min(w - aire, (h - aire) * proporcion)
+                                                       : Math.min(h - aire, (w - aire) / proporcion)), 0, 0)
+        x = Screen.virtualX + Math.round(w * (dato.sitio % columnas) + (w - width) / 2)
+        y = Screen.virtualY + Math.round(h * Math.floor(dato.sitio / columnas) + (h - height) / 2)
+    }
     Component.onCompleted: {
+        if (dato.cuantas > 1) { ponerEnRejilla(); return }
         ponerLado(ladoEntrada, 0, 0)
         x = Screen.virtualX + Math.round((Screen.width - width) / 2)
         y = Screen.virtualY + Math.round((Screen.height - height) / 2)
@@ -95,7 +108,7 @@ Window {
         width: flotante.tumbada ? parent.height : parent.width
         height: flotante.tumbada ? parent.width : parent.height
         rotation: flotante.giro
-        source: dato.hayImagen ? "image://flotante/imagen" : ""
+        source: dato.hayImagen ? dato.imagen : ""
         fillMode: Image.PreserveAspectFit
         mipmap: true
         smooth: true
@@ -116,7 +129,8 @@ Window {
 
     /// Parado a mano. El reproductor, sin sus mandos, es el de la galería, que
     /// vuelve a ponerse en marcha solo: aquí manda esto.
-    property bool parado: false
+    /// De varios sonidos, solo arranca el primero.
+    property bool parado: esSonido && dato.sitio > 0
     property bool colocado: false
     function alternar() {
         parado = !parado
@@ -386,7 +400,7 @@ Window {
         radius: 13
         color: tema.fondo
         opacity: sobreCerrar.containsMouse ? 1 : raton.containsMouse ? 0.75 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
         Repeater {
             model: [45, -45]
             delegate: Rectangle {
@@ -404,7 +418,7 @@ Window {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Qt.quit()
+            onClicked: flotante.close()
         }
     }
 
@@ -416,7 +430,7 @@ Window {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
         height: 22
         opacity: raton.containsMouse || sobreBarra.containsMouse || sobreBoton.containsMouse || sobreSonido.containsMouse ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
         Rectangle {
             anchors.fill: parent
             radius: height / 2
@@ -482,7 +496,8 @@ Window {
     }
     function callar() { if (rep) rep.silencio = !rep.silencio }
 
-    Shortcut { sequence: "Esc"; onActivated: Qt.quit() }
+    Shortcut { sequence: "Esc"; onActivated: flotante.close() }
+    Shortcut { sequence: "Shift+Esc"; onActivated: Qt.quit() }
     Shortcut { sequence: "Space"; onActivated: flotante.alternar() }
     Shortcut { sequence: "M"; onActivated: flotante.callar() }
     Shortcut { sequence: ","; onActivated: flotante.paso(-1) }

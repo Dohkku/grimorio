@@ -60,15 +60,15 @@ Item {
     // Reordenando, las celdas se apartan deslizándose en vez de saltar. Solo
     // entonces: al desplazar la malla una ranura cambia de elemento y de
     // sitio, y animado se vería a cada celda cruzar la pantalla.
-    Behavior on x { enabled: disposicion.animando; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-    Behavior on y { enabled: disposicion.animando; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-    Behavior on width { enabled: disposicion.animando; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: disposicion.animando; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+    Behavior on x { enabled: disposicion.animando; NumberAnimation { duration: 190 * tema.ritmo; easing.type: Easing.OutCubic } }
+    Behavior on y { enabled: disposicion.animando; NumberAnimation { duration: 190 * tema.ritmo; easing.type: Easing.OutCubic } }
+    Behavior on width { enabled: disposicion.animando; NumberAnimation { duration: 190 * tema.ritmo; easing.type: Easing.OutCubic } }
+    Behavior on height { enabled: disposicion.animando; NumberAnimation { duration: 190 * tema.ritmo; easing.type: Easing.OutCubic } }
     /// Lo que se está arrastrando deja su hueco a la vista, apagado: dice
     /// dónde va a caer.
     readonly property bool esElArrastrado: disposicion.reordenando && celdaIndice === disposicion.arrastrado
     opacity: esElArrastrado ? 0.3 : 1
-    Behavior on opacity { NumberAnimation { duration: 120 } }
+    Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
     visible: celdaActiva
     // Una ranura inactiva no debe seguir pidiendo miniaturas ni respondiendo al
     // ratón: es una celda que ahora mismo no existe.
@@ -108,7 +108,7 @@ Item {
                : raton.containsMouse ? 1 + tema.realcePx / Math.max(1, width) : 1
         Behavior on scale {
             NumberAnimation {
-                duration: raton.pressed ? 70 : 220
+                duration: (raton.pressed ? 70 : 220) * tema.ritmo
                 easing.type: raton.pressed ? Easing.OutQuad : Easing.OutBack
                 easing.overshoot: 2.2
             }
@@ -146,7 +146,7 @@ Item {
                 // con la posición dentro, filtrar hacía que una celda sirviera la
                 // miniatura de la que ocupaba ese sitio en la vista anterior.
                 source: celda.celdaActiva && celda.tieneMiniatura && celda.idItem.length > 0
-                        ? "image://grim/" + celda.idItem : ""
+                        ? "image://grim/" + celda.idItem + ventana.cara(celda.idItem) : ""
                 asynchronous: true
                 cache: true
                 // Recortado en cuadrícula, entero en justificado: en justificado la
@@ -189,7 +189,7 @@ Item {
                 mipmap: !celda.censurado
                 smooth: true
                 opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+                Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
             }
 
             // Máscara de esquinas: una textura compartida por toda la malla.
@@ -224,7 +224,7 @@ Item {
                     opacity: 0
                     // Entra fundiéndose: de golpe, al pasar el ratón deprisa por
                     // la malla, las celdas parpadeaban.
-                    OpacityAnimator on opacity { from: 0; to: tema.realce; duration: 110 }
+                    OpacityAnimator on opacity { from: 0; to: tema.realce; duration: 110 * tema.ritmo }
                 }
             }
 
@@ -242,8 +242,8 @@ Item {
                     // elegir sin tener que buscarlo.
                     ParallelAnimation {
                         running: true
-                        OpacityAnimator { target: anillo; from: 0; to: 1; duration: 140 }
-                        ScaleAnimator { target: anillo; from: 1.06; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
+                        OpacityAnimator { target: anillo; from: 0; to: 1; duration: 140 * tema.ritmo }
+                        ScaleAnimator { target: anillo; from: 1.06; to: 1; duration: 260 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
                     }
                 }
             }

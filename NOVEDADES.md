@@ -8,6 +8,53 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 1.0.0
+
+Grimorio llega a la 1.0. Tu biblioteca se abre como siempre, sin convertir nada.
+
+- **Lienzos.** Una mesa sin bordes para colocar tus imágenes y escribir notas al
+  lado. Elige varias, clic derecho → «llevar a un lienzo…». Un lienzo apunta a
+  tus elementos sin copiarlos y sale en la galería como un archivo más; doble
+  clic para abrirlo. Con «añadir» buscas en tu biblioteca y arrastras a la mesa
+  sin salir.
+- **Complementos.** En Ajustes → complementos enciendes solo lo que uses, y lo
+  apagado no sale en ningún menú:
+  - **Parecidas**: eliges una imagen y salen las tuyas que se le parecen.
+    Trabaja en tu ordenador.
+  - **Buscar fuera**: museos, Wikimedia Commons, Poly Haven, Openverse y
+    Freesound. Lo que guardes entra con su autor, su licencia y su página.
+  - **Nombrar y etiquetar**: una receta dice qué mirar y qué rellenar. Pruébala
+    con tres, repasa lo que propone, quita lo que no te guste y aplica.
+    Ctrl+Z lo deshace entero.
+  - **Inspirarme**: propone tres direcciones para tus referencias, con su
+    paleta. Lo que encuentra se posa en el lienzo hasta que decides.
+  - **Cómo se generó**: saca el prompt de las imágenes hechas con ComfyUI,
+    Stable Diffusion, InvokeAI o NovelAI y lo deja en la nota.
+- **La IA viene apagada.** La enciendes tú y eliges: Ollama, en tu ordenador, o
+  Claude con tu clave. Con Claude, las imágenes que elijas se mandan a Anthropic
+  y las pagas en tu cuenta.
+- **Archivar con el teclado.** Con algo elegido, pulsa F, escribe unas letras de
+  la carpeta e Intro. Mayús+D repite la última carpeta.
+- **Carpetas con más vida.** Ponles un emoji, un dibujo o una
+  imagen tuya de icono, búscalas y fíltralas
+  desde la barra lateral, y dales etiquetas que se ponen solas a lo que entre.
+- **Varias referencias flotando.** Elige varias y Ctrl+T las deja todas encima,
+  repartidas por la pantalla. Esc cierra una y Mayús+Esc, todas.
+- **Fotos del iPhone y más formatos.** HEIC, AVIF, JPEG XL y SVG se ven y se
+  editan como las demás. Para HEIC, AVIF y JPEG XL hace falta ffmpeg.
+- **Eagle, mejor.** La importación aguanta fichas raras sin dejarse nada fuera,
+  te dice lo que no puede traer y conserva los iconos y las etiquetas de las
+  carpetas.
+- **Tamaño de las miniaturas con una barra**, al lado de las vistas.
+- **Animaciones más rápidas**, y a tu ritmo. En Ajustes puedes hacerlas más
+  lentas o quitarlas.
+- **Al crear una biblioteca** te pregunta el nombre y dónde guardarla.
+- El clic derecho ya no da tirones, los ajustes tienen aire a los lados y las
+  vistas fijas de la barra lateral se quedan quietas.
+- **Icono nuevo.** El libro de siempre, más sencillo y con una hoja dorada a
+  medio pasar.
+- **Cuéntanos.** En Ajustes → acerca de puedes mandar una idea o un fallo.
+
 ## 0.1.34
 
 - **Las flechas mandan en el vídeo.** Con un vídeo o un sonido abierto en el

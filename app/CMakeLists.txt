@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 0.1.34 LANGUAGES CXX)
+project(grimorio VERSION 1.0.0 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -119,6 +119,10 @@ qt_add_executable(grimorio
     src/pagina.cpp
     src/captura.cpp
     src/recorte.cpp
+    src/complementos.cpp
+    src/fuera.cpp
+    src/ia.cpp
+    src/parecidas.cpp
     src/puerta.cpp
     src/paquete.cpp
     src/portal.cpp
@@ -147,6 +151,7 @@ qt_add_resources(grimorio "interfaz"
         qml/Bulto.qml
         qml/FilaCarpeta.qml
         qml/FilaNueva.qml
+        qml/IconoCarpeta.qml
         qml/BotonIcono.qml
         qml/Icono.qml
         qml/IconoSonido.qml
@@ -155,6 +160,7 @@ qt_add_resources(grimorio "interfaz"
         qml/Chip.qml
         qml/AyudanteBusqueda.qml
         qml/VisorImagen.qml
+        qml/VisorLienzo.qml
         qml/MenuBiblioteca.qml
         qml/RenombrarLote.qml
         qml/GestorEtiquetas.qml
@@ -171,6 +177,7 @@ qt_add_resources(grimorio "interfaz"
         qml/SugerenciaCristal.qml
         qml/SugerenciaPila.qml
         qml/Estrellas.qml
+        qml/BibliotecaNueva.qml
         qml/Boton.qml
         qml/Divisor.qml
         qml/Visor.qml
@@ -185,6 +192,11 @@ qt_add_resources(grimorio "interfaz"
         qml/consulta.js
         qml/iconos.js
         qml/PanelAjustes.qml
+        qml/PanelBuscar.qml
+        qml/Escucha.qml
+        qml/Recetas.qml
+        qml/SugerenciaReceta.qml
+        qml/ElegirCarpeta.qml
         qml/PanelVinculos.qml
         qml/PanelNovedades.qml
         qml/Tutorial.qml
@@ -224,6 +236,21 @@ qt_add_resources(grimorio "sombreadores"
         sombreadores/color.frag.qsb
         sombreadores/vidrio.frag.qsb
         sombreadores/liquido.frag.qsb
+        sombreadores/desvanecer.frag.qsb
+)
+
+# Lo que se ve de cada complemento en los ajustes. Salen de la maqueta, con
+# las esquinas ya redondas.
+qt_add_resources(grimorio "complementos"
+    PREFIX "/complementos"
+    BASE complementos
+    FILES
+        complementos/fondo.png
+        complementos/generada.png
+        complementos/parecidas.png
+        complementos/nombrar.png
+        complementos/fuera.png
+        complementos/ideas.png
 )
 
 qt_add_resources(grimorio "temas"

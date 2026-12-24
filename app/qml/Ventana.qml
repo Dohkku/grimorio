@@ -32,7 +32,17 @@ Window {
     // El visor y el editor se quedan el foco al abrirse para sus teclas. Al
     // cerrarse se ocultan con él, y el foco no volvía a ningún sitio: las
     // flechas dejaban de moverse por la galería hasta pinchar en ella.
-    onVisorAbiertoChanged: if (!visorAbierto && !editorAbierto) malla.forceActiveFocus()
+    // Un lienzo no se mira en el visor: tiene el suyo. Se desvía aquí y no en
+    // cada sitio que abre el visor, que son muchos.
+    onVisorAbiertoChanged: {
+        if (visorAbierto && modelo.actual >= 0 && modelo.familiaDe(modelo.actual) === Textos.LIENZO) {
+            const i = modelo.actual
+            visorAbierto = false
+            visorLienzo.abrir(modelo.idDe(i), modelo.nombreDe(i))
+            return
+        }
+        if (!visorAbierto && !editorAbierto && !visorLienzo.abierto) malla.forceActiveFocus()
+    }
     onEditorAbiertoChanged: if (!editorAbierto && !visorAbierto) malla.forceActiveFocus()
 
     // ---------------------------------------------------- los espacios
@@ -56,7 +66,7 @@ Window {
     /// con sus paneles, sin ellos mismos. Con el visor o el editor abiertos, lo
     /// que hay detrás de un menú son ellos: mirando a la ventana, el menú
     /// enseñaba la galería difuminada en medio de la foto.
-    readonly property Item fondoCristal: editor.abierto ? editor : visorAbierto ? visor : principal
+    readonly property Item fondoCristal: editor.abierto ? editor : visorLienzo.abierto ? visorLienzo : visorAbierto ? visor : principal
     /// Lo que ven a través los vidrios de los paneles fijos: la escena sola.
     readonly property Item escenaCristal: escena
     /// Y la luz sola, que es lo que ven los paneles de los lados.
@@ -288,7 +298,8 @@ Window {
     /// Todo atajo que compita con una tecla de escribir se apaga mientras haya
     /// un campo con el foco. Los que llevan Ctrl y no chocan con nada —buscar,
     /// etiquetar— se quedan.
-    readonly property bool escribiendo: esCampoDeTexto(activeFocusItem)
+    /// Con un lienzo abierto, igual: sus teclas son suyas.
+    readonly property bool escribiendo: esCampoDeTexto(activeFocusItem) || visorLienzo.abierto
 
     /// Se pregunta por lo que sabe hacer y no por lo que es: `activeFocusItem`
     /// llega como `Item` pelado, y un `instanceof TextInput` contra un tipo de
@@ -298,6 +309,10 @@ Window {
                && typeof cosa.selectAll === "function"
                && typeof cosa.selectedText === "string"
     }
+
+    /// Hay un menú de clic derecho o de un botón a la vista, también mientras se
+    /// recoge. Lo que congela la interfaz un momento espera a que acabe.
+    readonly property bool menuDesplegado: desplegable.visible
 
     // Los anchos de los paneles: lo que diga el tema mientras nadie los toque,
     // y lo que haya decidido quien está delante en cuanto los mueva. Los topes
@@ -366,8 +381,8 @@ Window {
     /// cómo quedaría antes de soltar.
     property real recogidoLateral: plegandoLateral ? 1 : 0
     property real recogidoInspector: plegandoInspector ? 1 : 0
-    Behavior on recogidoLateral { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-    Behavior on recogidoInspector { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Behavior on recogidoLateral { NumberAnimation { duration: 240 * tema.ritmo; easing.type: Easing.OutCubic } }
+    Behavior on recogidoInspector { NumberAnimation { duration: 240 * tema.ritmo; easing.type: Easing.OutCubic } }
 
     function soltarLateral(total) {
         arrastreLateral = total
@@ -436,6 +451,19 @@ Window {
         for (var i = 0; i < lista.length; i++)
             if (lista[i].id === id) return lista[i].nombre
         return ""
+    }
+
+    /// «Marca / Rótulos»: con sus madres delante.
+    function rutaDeCarpeta(id) {
+        const lista = nucleo.carpetas
+        let v = []
+        for (let vueltas = 0; id && vueltas < 40; vueltas++) {
+            const c = lista.find(function (x) { return x.id === id })
+            if (c === undefined) break
+            v.unshift(c.nombre)
+            id = c.padre
+        }
+        return v.join(" / ")
     }
 
     /// La hermana que va justo detrás de `id`, o "" si es la última.
@@ -509,10 +537,27 @@ Window {
         }
     }
 
+    /// Cuántas se dejan flotando de una vez: más no caben en una pantalla.
+    readonly property int topeFlotantes: 16
+    function flotarVarios() {
+        const ids = modelo.idsElegidos()
+        let l = []
+        for (let k = 0; k < ids.length && l.length < topeFlotantes; k++) {
+            const i = modelo.indiceDe(ids[k])
+            // Un lienzo es una mesa, no algo que mirar de reojo.
+            if (i < 0 || modelo.familiaDe(i) === Textos.LIENZO) continue
+            l.push({ id: ids[k], url: modelo.urlDe(i), nombre: modelo.nombreDe(i), ext: modelo.extDe(i), familia: modelo.familiaDe(i),
+                     giro: modelo.giroDe(i), ancho: modelo.anchoDe(i), alto: modelo.altoDe(i), desde: 0 })
+        }
+        flotantes.abrirVarios(l)
+        if (ids.length > topeFlotantes) estado.avisar(qsTr("flotando los %1 primeros").arg(topeFlotantes))
+    }
+
     /// Deja lo del foco en una ventana encima de las demás (Flotante.qml). Lo
     /// que se estuviera reproduciendo sigue allí por donde iba y aquí se para:
     /// si no, sonaría dos veces.
     function flotar() {
+        if (!visorAbierto && modelo.elegidos > 1) { flotarVarios(); return }
         const i = modelo.actual
         if (i < 0) return
         const v = visorAbierto ? visor.version : null
@@ -551,11 +596,14 @@ Window {
               corto: qsTr("copiar ruta"), valor: "ruta", icono: "copiar", atajo: atajos.rotulo("ruta") },
             { texto: qsTr("exportar…"), valor: "exportar", icono: "exportar", atajo: atajos.rotulo("exportar") },
             { separador: true },
-            { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta" },
+            { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta", atajo: atajos.rotulo("archivar") },
             { texto: varios ? qsTr("renombrar…") : qsTr("renombrar"),
               valor: "renombrar", icono: "lapiz", atajo: atajos.rotulo("renombrar") }
         ]
-        if (!varios && modelo.actual >= 0)
+        if (!enPapelera && !(!varios && modelo.actual >= 0 && modelo.familiaDe(modelo.actual) === Textos.LIENZO)) {
+            a.push({ texto: qsTr("llevar a un lienzo…"), corto: qsTr("a un lienzo"), valor: "lienzo", icono: "lienzo" })
+        }
+        if (modelo.actual >= 0)
             a.splice(1, 0, { texto: qsTr("dejar flotando encima"), corto: qsTr("flotar"),
                              valor: "flotar", icono: "flotar", atajo: atajos.rotulo("flotar") })
         if (!varios && web.length > 0) {
@@ -577,6 +625,16 @@ Window {
             if (foco >= 0 && modelo.versionesDe(foco) > 0)
                 a.push({ texto: qsTr("deshacer la pila"), valor: "desapilar", icono: "pila" })
         }
+        if (!enPapelera && !(!varios && modelo.actual >= 0 && modelo.familiaDe(modelo.actual) === Textos.LIENZO)) {
+            // Lo de los complementos: cada uno, solo si está encendido.
+            const c = complementos.activos
+            let x = []
+            if (c.parecidas === true) x.push({ texto: qsTr("parecidas en mi biblioteca"), corto: qsTr("parecidas"), valor: "parecidas", icono: "todo" })
+            if (c.fuera === true) x.push({ texto: qsTr("buscar fuera"), valor: "buscarFuera", icono: "alambre" })
+            if (c.ideas === true) x.push({ texto: qsTr("ideas a partir de esto"), corto: qsTr("ideas"), valor: "ideas", icono: "inteligente" })
+            if (c.nombrar === true) x.push({ texto: qsTr("nombrar y etiquetar…"), corto: qsTr("receta"), valor: "receta", icono: "etiqueta" })
+            if (x.length > 0) a = a.concat([{ separador: true }], x)
+        }
         // Editar: lo rápido se hace aquí mismo; lo que pide mirar, en el editor.
         // Nada de esto toca el original: girar es un dato del elemento, y lo
         // demás sale como versión en su pila.
@@ -589,7 +647,7 @@ Window {
             }
             if (!varios && f === Textos.IMAGEN)
                 ed.push({ texto: qsTr("crear versión…"), valor: "version", icono: "pila" })
-            if (recorte.hayPrograma && f === Textos.IMAGEN)
+            if (complementos.activos.fondo === true && f === Textos.IMAGEN)
                 ed.push({ texto: qsTr("quitar el fondo"), corto: qsTr("sin fondo"), valor: "fondo", icono: "recorte" })
             if (!varios && editor.sabe(modelo.actual))
                 ed.push({ texto: qsTr("abrir en el editor (recortar)"), corto: qsTr("editor"), valor: "editor", icono: "lapiz", atajo: atajos.rotulo("editor") })
@@ -623,8 +681,12 @@ Window {
             estado.avisar(qsTr("dirección web copiada"))
             break
         case "exportar": exportar.exportar(modelo.urlsElegidas()); break
-        case "mover": inspector.moverA(null, px, py); break
+        case "mover": archivar(); break
         case "renombrar": renombrar(); break
+        case "lienzo": elegirLienzo(px, py); break
+        case "parecidas": case "ideas": buscarDesde(accion); break
+        case "buscarFuera": buscarDesde("fuera"); break
+        case "receta": pedirElementos(modelo.seleccion, function (l) { recetas.abrir(l) }); break
         case "sacar": nucleo.sacarDeCarpeta(modelo.seleccion, carpetaActual); break
         case "adulto": nucleo.marcarAdulto(modelo.seleccion, !modelo.adultoFoco); break
         case "papelera": tirar(); break
@@ -736,8 +798,10 @@ Window {
     }
 
     /// El tamaño de las miniaturas, un paso arriba o abajo.
+    readonly property real celdaMin: 80
+    readonly property real celdaMax: 420
     function pasoCelda(dir) {
-        celda = Math.max(80, Math.min(420, celda + 20 * dir))
+        celda = Math.max(celdaMin, Math.min(celdaMax, celda + 20 * dir))
     }
 
     /// Sacar de la papelera lo elegido.
@@ -782,6 +846,8 @@ Window {
 
     /// El menú del clic derecho sobre una celda, en coordenadas de la ventana.
     function abrirMenuElemento(px, py) {
+        // Para cuando elija «llevar a un lienzo»: la lista llega enseguida.
+        nucleo.pedirLienzos()
         desplegable.abrirEn(px, py, {
             titulo: modelo.elegidos > 1 ? Textos.elementos(modelo.elegidos) : "",
             opciones: accionesElemento(),
@@ -946,6 +1012,7 @@ Window {
                 { texto: qsTr("importar archivos…"), valor: "archivos", icono: "importar" },
                 { texto: qsTr("pegar"), valor: "pegar", icono: "pegar", atajo: atajos.rotulo("pegar") },
                 { texto: qsTr("desde una dirección web…"), valor: "url", icono: "exportar" },
+                { texto: qsTr("lienzo nuevo"), valor: "lienzo", icono: "lienzo" },
                 { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: atajos.rotulo("capturar") },
                 { texto: qsTr("enlazar una carpeta del disco (sin copiar)…"), valor: "enlazar", icono: "vincular" },
                 { texto: qsTr("vincular una carpeta del disco…"), valor: "vigilar", icono: "vincular" }
@@ -955,6 +1022,7 @@ Window {
                 switch (v) {
                 case "archivos": traer.elegirEImportar(ventana.carpetaActual); break
                 case "pegar": traer.pegar(ventana.carpetaActual); break
+                case "lienzo": ventana.lienzoNuevo([]); break
                 case "captura": ventana.capturarPantalla(); break
                 case "vigilar": vigilancia.vigilar(ventana.carpetaActual); break
                 case "enlazar": vigilancia.enlazar(ventana.carpetaActual); break
@@ -1460,6 +1528,11 @@ Window {
         }
 
         // Sola en su esquina: si hay otra sugerencia, espera a que se vaya.
+        SugerenciaReceta {
+            recetas: ventana.lasRecetas
+            anchors { bottom: lienzo.bottom; right: lienzo.right; margins: ventana.orillaMalla }
+            z: 5
+        }
         SugerenciaCristal {
             id: sugerenciaCristal
             anchors { bottom: lienzo.bottom; right: lienzo.right; margins: ventana.orillaMalla }
@@ -1484,6 +1557,105 @@ Window {
         onMenu: function (x, y) { ventana.abrirMenuVisor(x, y) }
     }
 
+    VisorLienzo {
+        id: visorLienzo
+        anchors.fill: parent
+        onAbiertoChanged: if (!abierto) malla.forceActiveFocus()
+    }
+    PanelBuscar {
+        id: panelBuscar
+        lienzo: visorLienzo
+        width: Math.round(Math.min(tema.fuente * 27, ventana.width * 0.4))
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors.margins: Math.max(tema.aire, Math.round(tema.fuente * 0.6))
+        anchors.topMargin: visorLienzo.abierto ? Math.round(tema.fuente * 3.8) : anchors.margins
+    }
+    readonly property Item panelDeBuscar: panelBuscar
+    readonly property Item lasRecetas: recetas
+    /// Abre el panel a partir de lo elegido en la galería: primero hay que
+    /// saber cómo es cada uno.
+    function buscarDesde(que) {
+        pedirElementos(modelo.seleccion.slice(0, 24), function (l) { panelBuscar.abrir(que, l) })
+    }
+    /// Cómo es cada uno de `ids`; `luego` recibe la lista. Las respuestas
+    /// llegan en orden y sin decir de quién son: se reconocen por lo que traen.
+    property var pedidosElementos: []
+    function pedirElementos(ids, luego) {
+        if (ids.length === 0) return
+        pedidosElementos.push({ ids: Array.from(ids), luego: luego })
+        nucleo.piezasDe(ids)
+    }
+    /// Las teclas, a lo que se ve: al cerrar algo donde se escribía.
+    function devolverTeclas() {
+        if (visorLienzo.abierto) visorLienzo.forceActiveFocus()
+        else malla.forceActiveFocus()
+    }
+    function archivar() {
+        if (nucleo.carpetas.length === 0 && modelo.elegidos === 0) return
+        elegirCarpeta.abrir(modelo.seleccion)
+    }
+    /// Cuántas veces ha cambiado la miniatura de cada lienzo. Va en la URL:
+    /// con la misma, Qt enseña la que ya tenía.
+    property var caras: ({})
+    function cara(id) { return caras[id] ? "?" + caras[id] : "" }
+    property real lienzoPedido: 0
+    property var lienzos: []
+    Connections {
+        target: nucleo
+        function onLienzoCara(id) {
+            const c = Object.assign({}, ventana.caras)
+            c[id] = (c[id] || 0) + 1
+            ventana.caras = c
+        }
+        function onLienzos(lista) { ventana.lienzos = lista }
+        function onLienzo(id, piezas, elementos) {
+            if (id.length > 0 || elementos.length === 0) return
+            const i = ventana.pedidosElementos.findIndex(function (p) { return p.ids.indexOf(elementos[0].id) >= 0 && elementos.length <= p.ids.length })
+            if (i < 0) return
+            const p = ventana.pedidosElementos.splice(i, 1)[0]
+            ventana.pedidosElementos = ventana.pedidosElementos.slice(-8)
+            p.luego(elementos)
+        }
+        // Recién creado se abre, para seguir con él.
+        function onTerminado(numero, bien, mensaje, id) {
+            if (numero !== ventana.lienzoPedido || !bien || id.length === 0) return
+            ventana.lienzoPedido = 0
+            nucleo.pedirLienzos()
+            visorLienzo.abrir(id, qsTr("Lienzo"))
+        }
+        function onListo() { nucleo.pedirLienzos() }
+    }
+    /// `luego` se llama con el lienzo ya abierto y a la vista.
+    property var trasAbrir: null
+    Connections {
+        target: visorLienzo
+        function onPreparado() {
+            const f = ventana.trasAbrir
+            ventana.trasAbrir = null
+            if (f) f()
+        }
+        function onAbiertoChanged() { if (!visorLienzo.abierto) panelBuscar.cerrar() }
+    }
+    function lienzoNuevo(ids, luego) {
+        trasAbrir = luego || null
+        lienzoPedido = nucleo.crearLienzo(qsTr("Lienzo"), ids, carpetaActual)
+    }
+    /// A qué lienzo llevar lo elegido: a uno nuevo o a uno de los que hay.
+    function elegirLienzo(px, py) {
+        // Desde los botones del panel no hay punto: al lado del panel.
+        if (px === undefined) { px = inspector.x - tema.fuente * 21; py = height * 0.4 }
+        const ids = modelo.seleccion
+        if (lienzos.length === 0) { lienzoNuevo(ids); return }
+        let o = [{ texto: qsTr("lienzo nuevo"), valor: "nuevo", icono: "mas" }, { separador: true }]
+        for (let i = 0; i < lienzos.length && i < 12; i++)
+            o.push({ texto: lienzos[i].nombre, valor: lienzos[i].id, icono: "lienzo" })
+        abrirMenu(px, py, o, function (v) { v !== "nuevo" ? nucleo.anadirALienzo(v, ids) : lienzoNuevo(ids) })
+    }
+    function abrirMenu(px, py, opciones, alElegir) {
+        desplegable.abrirEn(px, py, { opciones: opciones, alElegir: alElegir })
+    }
+    function cerrarMenu() { desplegable.cerrar() }
+
     Editor {
         id: editor
         anchors.fill: parent
@@ -1500,6 +1672,9 @@ Window {
         id: menuBiblioteca
         anchors.fill: parent
     }
+
+    ElegirCarpeta { id: elegirCarpeta }
+    Recetas { id: recetas }
 
     RenombrarLote {
         id: renombrarLote
@@ -1589,6 +1764,11 @@ Window {
         id: desplegable
     }
 
+    BibliotecaNueva {
+        id: dialogoBiblioteca
+    }
+    function bibliotecaNueva() { dialogoBiblioteca.abrir() }
+
     Confirmar {
         id: confirmacion
         onAceptado: nucleo.vaciarPapelera()
@@ -1664,7 +1844,7 @@ Window {
         color: tema.seleccion
         opacity: soltarAqui.containsDrag ? tema.realce * 2 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
     }
 
     // Qué se está arrastrando, pegado al cursor.
@@ -1824,7 +2004,7 @@ Window {
         property string clave: ""
         property bool puede: true
         sequences: atajos.de(clave)
-        enabled: puede && (!ventana.escribiendo || atajos.conMando(clave))
+        enabled: puede && !visorLienzo.abierto && (!ventana.escribiendo || atajos.conMando(clave))
     }
 
     /// Suelta lo elegido y deja las teclas en la galería.
@@ -1882,6 +2062,7 @@ Window {
         enabled: !ventana.escribiendo
         onActivated: {
             if (confirmacion.abierto) confirmacion.abierto = false
+            else if (dialogoBiblioteca.abierto) dialogoBiblioteca.abierto = false
             else if (confirmarBorrado.abierto) confirmarBorrado.abierto = false
             else if (confirmarModelo.abierto) confirmarModelo.abierto = false
             else if (preguntaPila.abierto) preguntaPila.abierto = false
@@ -1890,6 +2071,8 @@ Window {
             else if (menuCarpeta.abierto) menuCarpeta.cerrar()
             else if (menuBiblioteca.abierto) menuBiblioteca.cerrar()
             else if (panelAjustes.abierto) panelAjustes.cerrar()
+            else if (recetas.abierto) recetas.cerrar()
+            else if (panelBuscar.abierto) panelBuscar.cerrar()
             else if (panelVinculos.abierto) panelVinculos.cerrar()
             else if (panelNovedades.abierto) panelNovedades.cerrar()
             else if (editor.abierto) editor.cerrar()
@@ -1974,11 +2157,26 @@ Window {
         puede: !ventana.escribiendo
         onActivated: ventana.nuevaCarpeta("")
     }
+    Atajo {
+        clave: "buscarCarpeta"
+        puede: nucleo.carpetas.length > 0 && !ventana.visorAbierto && !ventana.editorAbierto
+        onActivated: { ajustes.verLateral = true; lateral.buscarCarpeta() }
+    }
     // F2 con uno, el nombre en el panel; con varios, el patrón.
     Atajo {
         clave: "renombrar"
         puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: ventana.renombrar()
+    }
+    Atajo {
+        clave: "archivar"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo && !ventana.enPapelera && !ventana.editorAbierto && !recetas.abierto
+        onActivated: ventana.archivar()
+    }
+    Atajo {
+        clave: "repetir"
+        puede: modelo.elegidos > 0 && !ventana.escribiendo && !ventana.enPapelera && !ventana.editorAbierto && !recetas.abierto
+        onActivated: elegirCarpeta.repetir(modelo.seleccion)
     }
     Atajo {
         clave: "exportar"

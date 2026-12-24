@@ -43,7 +43,7 @@ Rectangle {
     color: puesto || fundido ? "transparent" : (sobre.containsMouse ? tema.borde : "transparent")
     border.color: fundido ? "transparent" : puesto ? tema.seleccion : (sobre.containsMouse ? tema.textoTenue : tema.borde)
     border.width: 1
-    Behavior on border.color { ColorAnimation { duration: 90 } }
+    Behavior on border.color { ColorAnimation { duration: 90 * tema.ritmo } }
 
     // El tinte de puesto, como los botones activos.
     Rectangle {

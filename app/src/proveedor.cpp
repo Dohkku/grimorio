@@ -393,9 +393,12 @@ int Proveedor::indiceDe(const GrimVista *v, const QString &id)
 ///
 /// Con el id, además, el caché sobrevive a un cambio de filtro: volver a una
 /// búsqueda anterior ya no vuelve a decodificar nada.
-QQuickImageResponse *Proveedor::requestImageResponse(const QString &id, const QSize &pedido)
+QQuickImageResponse *Proveedor::requestImageResponse(const QString &pedida, const QSize &pedido)
 {
     auto *resp = new Respuesta;
+    // Lo de detrás de `?` no significa nada aquí: es para que Qt no saque de
+    // su caché la cara vieja de algo que ha cambiado (ver `cara` en Ventana).
+    const QString id = pedida.section(QLatin1Char('?'), 0, 0);
 
     if (id.startsWith(QLatin1String("esquinas/"))) {
         // Síncrona: son unas decenas de bytes compartidos por toda la malla, y

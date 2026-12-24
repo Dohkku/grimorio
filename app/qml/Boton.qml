@@ -70,7 +70,7 @@ Item {
         scale: boton.apretado ? 0.94 : 1
         Behavior on scale {
             NumberAnimation {
-                duration: boton.apretado ? 60 : 240
+                duration: (boton.apretado ? 60 : 240) * tema.ritmo
                 easing.type: boton.apretado ? Easing.OutQuad : Easing.OutBack
                 easing.overshoot: 2.4
             }
@@ -88,7 +88,7 @@ Item {
             border.width: boton.soloTinta || (boton.discreto && !boton.encima && !boton.activo) ? 0 : 1
             border.color: (boton.activo && !boton.soloTinta) || boton.principal ? tema.seleccion
                           : (boton.encima ? tema.textoTenue : tema.borde)
-            Behavior on border.color { ColorAnimation { duration: 90 } }
+            Behavior on border.color { ColorAnimation { duration: 90 * tema.ritmo } }
         }
 
         // El tinte del activo.
@@ -98,7 +98,7 @@ Item {
             radius: tema.radio - 1
             color: tema.seleccion
             opacity: boton.fundido ? 0 : boton.activo && !boton.principal && !boton.soloTinta ? (boton.encima ? 0.24 : 0.16) : 0
-            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
 
         // El velo de encima y de apretar.
@@ -110,7 +110,7 @@ Item {
             opacity: boton.fundido || boton.soloTinta && tema.liquido ? 0
                      : boton.activo && !boton.principal && !boton.soloTinta ? 0
                      : (boton.apretado ? tema.realce * 2 : (boton.encima ? tema.realce : 0))
-            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
 
         Row {

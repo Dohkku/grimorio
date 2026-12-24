@@ -14,7 +14,7 @@ Item {
     visible: abierto || opacity > 0
     enabled: abierto
     opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 150 * tema.ritmo; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
     /// Todas las versiones, o solo las que no se habían visto.

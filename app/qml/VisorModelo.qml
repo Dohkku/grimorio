@@ -111,9 +111,9 @@ Item {
 
     ParallelAnimation {
         id: anim
-        NumberAnimation { id: animGiro; target: visor; property: "giro"; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { id: animIncl; target: visor; property: "inclinacion"; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { id: animZoom; target: visor; property: "acercar"; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { id: animGiro; target: visor; property: "giro"; duration: 220 * tema.ritmo; easing.type: Easing.OutCubic }
+        NumberAnimation { id: animIncl; target: visor; property: "inclinacion"; duration: 220 * tema.ritmo; easing.type: Easing.OutCubic }
+        NumberAnimation { id: animZoom; target: visor; property: "acercar"; duration: 220 * tema.ritmo; easing.type: Easing.OutCubic }
     }
 
     MouseArea {

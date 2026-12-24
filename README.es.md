@@ -27,7 +27,8 @@
 
 ## Qué hace
 
-- **Todo en un sitio.** Imágenes (también PSD, AI, EPS, Krita, Sketch y RAW),
+- **Todo en un sitio.** Imágenes (también HEIC, AVIF, JPEG XL, SVG, PSD, AI,
+  EPS, Krita, Sketch y RAW),
   vídeo que se reproduce al pasar el ratón, sonido con su onda y su espectro,
   PDF con visor, modelos 3D (STL, OBJ, PLY, glTF, 3MF, y `.blend`/`.fbx` con
   Blender instalado) y **páginas web enteras**, guardadas desde el navegador
@@ -46,11 +47,19 @@
 - **Mirar de verdad.** Visor con zoom hasta el píxel y cuentagotas, onda de
   los sonidos, páginas de los PDF y modelos 3D con ejes como en Blender.
 - **Con el teclado.** Estrellas con los números, `Ctrl+K` para etiquetar,
-  `F2` para renombrar (también en lote, con patrón), `Ctrl+Z` para deshacer
+  `F` para archivar, `F2` para renombrar (también en lote, con patrón), `Ctrl+Z` para deshacer
   cualquier cosa.
 - **Una referencia siempre a la vista.** `Ctrl+T` deja una imagen, un vídeo, un
   PDF o un modelo 3D flotando en una ventana pequeña por encima de las demás,
   para dibujar o modelar al lado.
+- **Lienzos.** Coloca imágenes de tu biblioteca en una mesa sin bordes, con
+  notas. Un lienzo apunta a tus elementos sin copiarlos y vive en la biblioteca
+  como un archivo más.
+- **Complementos, solo los que quieras.** Encontrar las parecidas a una, buscar
+  en museos, Wikimedia Commons, Poly Haven o Freesound y guardar con autor y
+  licencia, quitar fondos, o que una IA elegida por ti proponga nombres,
+  etiquetas e ideas. La IA está apagada hasta que pones una: Ollama en tu
+  ordenador o tu propia clave de Claude.
 - **¿Vienes de Eagle?** Trae tu biblioteca entera, con sus carpetas, etiquetas,
   estrellas y notas.
 - **La misma imagen, en varios pesos.** Las versiones de una imagen se apilan

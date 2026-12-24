@@ -25,6 +25,8 @@ Rectangle {
     property int nivel: 0
     /// El color que le ha puesto quien la usa, en "#rrggbb", o "" sin color.
     property string colorCarpeta: ""
+    /// Un emoji o «:dibujo» (ver IconoCarpeta.qml), o "" sin icono.
+    property string icono: ""
     property bool elegida: false
     signal pulsada()
     /// El «+» de la fila: crear una carpeta dentro de esta.
@@ -74,13 +76,13 @@ Rectangle {
     // igual no se sabía cuál de los dos tenía el foco.
     color: (soltar.containsDrag && admite && banda === 0) ? tema.borde
            : (elegida ? tema.marcador : (raton.containsMouse ? tema.borde : "transparent"))
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { ColorAnimation { duration: 120 * tema.ritmo } }
     // Hundirse al apretar, como las filas de arriba. No mientras se arrastra:
     // la fila encogida debajo del bulto parecía otro destino.
     scale: raton.pressed && !raton.drag.active ? 0.97 : 1
     Behavior on scale {
         NumberAnimation {
-            duration: raton.pressed ? 60 : 220
+            duration: (raton.pressed ? 60 : 220) * tema.ritmo
             easing.type: raton.pressed ? Easing.OutQuad : Easing.OutBack
             easing.overshoot: 2
         }
@@ -99,28 +101,24 @@ Rectangle {
                  && fila.carpetaEncima.length > 0
     }
 
-    // El punto de color. Sin color puesto es un aro: dice «aquí va un color»
-    // sin inventarse uno.
-    Rectangle {
+    // El icono o, sin él, el punto de color. Centrado donde el punto, y el
+    // nombre siempre en la misma columna: con unas carpetas con icono y otras
+    // sin él, los nombres no bailan.
+    IconoCarpeta {
         id: punto
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
         // La sangría es lo único que dice de quién cuelga una carpeta: sin
         // ella, un árbol de tres niveles se lee como una lista plana.
-        anchors.leftMargin: tema.hueco * 0.9 + fila.nivel * tema.hueco * 1.4
-        width: Math.round(tema.fuente * 0.62)
-        height: width
-        radius: width / 2
-        color: fila.colorCarpeta.length > 0 ? fila.colorCarpeta : "transparent"
-        border.color: fila.colorCarpeta.length > 0 ? "transparent" : tema.textoTenue
-        border.width: 1
+        x: tema.hueco * 0.9 + fila.nivel * tema.hueco * 1.4 - (width - tema.fuente * 0.62) / 2
+        icono: fila.icono
+        tinte: fila.colorCarpeta
     }
 
     Text {
         id: etiqueta
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: punto.right
-        anchors.leftMargin: tema.hueco * 0.8
+        anchors.leftMargin: tema.hueco * 0.8 - tema.fuente * 0.3
         anchors.right: ojo.visible ? ojo.left : numero.left
         anchors.rightMargin: tema.hueco * 0.5
         elide: Text.ElideMiddle

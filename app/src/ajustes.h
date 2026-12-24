@@ -68,6 +68,11 @@ class Ajustes : public QObject {
     /// paneles—, como un factor sobre lo que diga el tema. 1 es el tema tal
     /// cual. Las miniaturas no: esas ya tienen su tamaño con Ctrl+±.
     Q_PROPERTY(qreal escala READ escala WRITE setEscala NOTIFY cambio)
+    /// Las recetas, como JSON (ver Recetas.qml).
+    Q_PROPERTY(QString recetas READ recetas WRITE setRecetas NOTIFY cambio)
+    /// Cuánto duran las animaciones, como un factor sobre lo suyo: 1 es lo
+    /// normal, 0,5 la mitad y 0 sin animaciones.
+    Q_PROPERTY(qreal ritmo READ ritmo WRITE setRitmo NOTIFY cambio)
     /// El tema de los que vienen dentro: "oscuro", "papel" o "cristal". En una
     /// instalación nueva lo elige `grafica.h` según el ordenador.
     Q_PROPERTY(QString tema READ tema WRITE setTema NOTIFY cambio)
@@ -120,6 +125,7 @@ public:
     bool avisoPapelera() const { return m_avisoPapelera; }
     int vista() const { return m_vista; }
     qreal escala() const { return m_escala; }
+    qreal ritmo() const { return m_ritmo; }
     QString tema() const { return m_tema; }
     QString ambiente() const { return m_ambiente; }
     bool vidrio() const { return m_vidrio; }
@@ -149,6 +155,9 @@ public:
     void setAvisoPapelera(bool v);
     void setVista(int v);
     void setEscala(qreal v);
+    void setRitmo(qreal v);
+    QString recetas() const { return m_recetas; }
+    void setRecetas(const QString &v);
     void setTema(const QString &v);
     void setAmbiente(const QString &v);
     void setVidrio(bool v);
@@ -198,6 +207,8 @@ private:
     bool m_avisoPapelera = true;
     int m_vista = -1;
     qreal m_escala = 1.0;
+    qreal m_ritmo = 0.5;
+    QString m_recetas;
     QString m_tema;
     QString m_ambiente;
     bool m_vidrio = true;

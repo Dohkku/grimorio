@@ -30,6 +30,15 @@ pub struct Folder {
     /// el programa; el tema solo pone el color por defecto.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Lo que se pinta en lugar del punto: un emoji (o un par de letras) o,
+    /// con dos puntos delante, uno de los dibujos de la interfaz («:estrella»),
+    /// que coge el color de la carpeta. Va aparte del nombre para que ordenar
+    /// y buscar sigan mirando solo el nombre.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Las etiquetas que gana lo que entra en esta carpeta o en una de dentro.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
     /// Orden entre hermanas. Se deja hueco al insertar para no renumerar todo.
     #[serde(default)]
     pub pos: i64,
@@ -42,6 +51,8 @@ impl Folder {
             name: name.trim().to_string(),
             parent: parent.map(|s| s.to_string()),
             color: None,
+            icon: None,
+            tags: Vec::new(),
             pos: 0,
         }
     }
@@ -221,6 +232,63 @@ impl Folders {
             }
             None => Err(Error::Invalid(if crate::idioma::ingles() { format!("folder {id} doesn't exist") } else { format!("no existe la carpeta {id}") })),
         }
+    }
+
+    /// Le pone icono a la carpeta, o se lo quita con `None`.
+    ///
+    /// Un emoji puede ser una ristra larga de caracteres (una familia, una
+    /// bandera), así que el tope es holgado: solo evita que alguien guarde
+    /// aquí una frase.
+    pub fn poner_icono(&mut self, id: &str, icono: Option<&str>) -> Result<()> {
+        let icono = match icono.map(str::trim).filter(|c| !c.is_empty()) {
+            None => None,
+            Some(c) if c.chars().count() <= 16
+                && !c.chars().any(|x| x.is_whitespace() || x.is_control()) => Some(c.to_string()),
+            Some(c) => return Err(Error::Invalid(if crate::idioma::ingles() { format!("«{c}» can't be a folder icon") } else { format!("«{c}» no vale como icono de carpeta") })),
+        };
+        match self.folders.iter_mut().find(|f| f.id == id) {
+            Some(f) => {
+                f.icon = icono;
+                Ok(())
+            }
+            None => Err(Error::Invalid(if crate::idioma::ingles() { format!("folder {id} doesn't exist") } else { format!("no existe la carpeta {id}") })),
+        }
+    }
+
+    /// Las etiquetas que pone sola, sin repetir ni vacías.
+    pub fn etiquetar_solas(&mut self, id: &str, tags: &[String]) -> Result<()> {
+        let mut limpias: Vec<String> = Vec::new();
+        for t in tags.iter().map(|t| t.trim().trim_start_matches('#').trim()) {
+            if !t.is_empty() && !limpias.iter().any(|x| x == t) {
+                limpias.push(t.to_string());
+            }
+        }
+        match self.folders.iter_mut().find(|f| f.id == id) {
+            Some(f) => {
+                f.tags = limpias;
+                Ok(())
+            }
+            None => Err(Error::Invalid(if crate::idioma::ingles() { format!("folder {id} doesn't exist") } else { format!("no existe la carpeta {id}") })),
+        }
+    }
+
+    /// Las que le tocan a algo que entra en estas carpetas: las suyas y las de
+    /// sus madres.
+    pub fn etiquetas_solas(&self, ids: &[String]) -> Vec<String> {
+        let mut v: Vec<String> = Vec::new();
+        for id in ids {
+            let mut actual = Some(id.as_str());
+            for _ in 0..self.folders.len() + 1 {
+                let Some(f) = actual.and_then(|a| self.get(a)) else { break };
+                for t in &f.tags {
+                    if !v.contains(t) {
+                        v.push(t.clone());
+                    }
+                }
+                actual = f.parent.as_deref();
+            }
+        }
+        v
     }
 
     /// Cuelga la carpeta de otra y la deja la última de sus hermanas.
@@ -432,6 +500,44 @@ mod tests {
     }
 
     #[test]
+    fn el_icono_admite_emojis_compuestos_y_no_frases() {
+        let (mut f, raiz, _tipo, _rotulos) = arbol();
+        for bueno in ["🎨", "👩‍👩‍👧‍👦", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", ":estrella", "Aa"] {
+            f.poner_icono(&raiz, Some(bueno)).unwrap();
+            assert_eq!(f.get(&raiz).unwrap().icon.as_deref(), Some(bueno));
+        }
+        assert!(f.poner_icono(&raiz, Some("esto es una frase")).is_err());
+        assert!(f.poner_icono(&raiz, Some("demasiadolargoparaserunicono")).is_err());
+        assert_eq!(f.get(&raiz).unwrap().icon.as_deref(), Some("Aa"), "un error no lo toca");
+        f.poner_icono(&raiz, Some("  ")).unwrap();
+        assert_eq!(f.get(&raiz).unwrap().icon, None);
+        assert!(f.poner_icono("no-existe", Some("🎨")).is_err());
+    }
+
+    #[test]
+    fn los_nombres_admiten_emojis_y_cualquier_alfabeto() {
+        let mut f = Folders::default();
+        for n in ["🎨 Paletas", "日本語", "مراجع", "Ω≈ç√ «raro» / \\ \"x\""] {
+            let id = f.crear(n, None).unwrap();
+            assert_eq!(f.get(&id).unwrap().name, n);
+        }
+        let d = tempfile::tempdir().unwrap();
+        f.guardar(d.path()).unwrap();
+        let leido = Folders::cargar(d.path()).unwrap();
+        assert_eq!(leido.folders, f.folders);
+    }
+
+    #[test]
+    fn las_etiquetas_solas_bajan_de_la_madre() {
+        let (mut f, raiz, _tipo, rotulos) = arbol();
+        f.etiquetar_solas(&raiz, &["#ref".into(), " ref ".into(), "".into()]).unwrap();
+        f.etiquetar_solas(&rotulos, &["letra".into()]).unwrap();
+        assert_eq!(f.etiquetas_solas(&[rotulos.clone()]), ["letra", "ref"]);
+        assert_eq!(f.etiquetas_solas(&[raiz]), ["ref"]);
+        assert!(f.etiquetas_solas(&["nada".into()]).is_empty());
+    }
+
+    #[test]
     fn la_ruta_se_lee_de_la_raiz_a_la_hoja() {
         let (f, _raiz, _tipo, rotulos) = arbol();
         assert_eq!(f.ruta(&rotulos), "Referencias / Tipografía / Rótulos");
@@ -446,6 +552,8 @@ mod tests {
             name: "a".into(),
             parent: Some("B".into()),
             color: None,
+            icon: None,
+            tags: Vec::new(),
             pos: 0,
         });
         f.folders.push(Folder {
@@ -453,6 +561,8 @@ mod tests {
             name: "b".into(),
             parent: Some("A".into()),
             color: None,
+            icon: None,
+            tags: Vec::new(),
             pos: 0,
         });
         assert_eq!(f.con_descendientes("A").len(), 2);

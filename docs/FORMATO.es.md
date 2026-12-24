@@ -29,11 +29,13 @@ MiBiblioteca.grimorio/
 │   ├── onda/             onda y espectro de cada sonido (`.onda`)
 │   ├── pdf/              páginas dibujadas, por número y ancho
 │   ├── malla/            modelos 3D listos para el visor (`.malla`)
+│   ├── huellas.bin       lo que compara «parecidas a esta»
 │   └── versiones/        temporal de una versión mientras se importa
 ├── thumbs/
 │   ├── grid.pack         miniaturas de 320 px concatenadas
 │   └── preview/01/…jpg   previsualizaciones de 1024 px
 ├── trash/                borrado reversible
+├── iconos/               iconos propios de carpetas, PNG de 128 px
 ├── themes/
 └── plugins/
 ```
@@ -186,8 +188,10 @@ atómica. Ninguno es imprescindible: sin ellos la biblioteca abre igual, sin
 carpetas, grupos, carpetas dinámicas ni carpetas vigiladas.
 
 - **`folders.json`**: qué carpetas existen: `{"schema", "folders": [{"id",
-  "name", "parent", "color", "pos"}]}`. `parent` falta en las de la raíz y
-  `pos` ordena entre hermanas. En qué carpetas está cada elemento lo dice su
+  "name", "parent", "color", "icon", "tags", "pos"}]}`. `parent` falta en las
+  de la raíz y `pos` ordena entre hermanas. `icon` es un emoji, un dibujo de
+  la interfaz (`:estrella`) o un archivo de `iconos/` (`@0a1b2c3d4e.png`), y `tags`, las etiquetas que gana lo que entra en
+  ella o en una de dentro. En qué carpetas está cada elemento lo dice su
   `item.json` (`folders`), no este archivo.
 - **`etiquetas.json`**: grupos de etiquetas: `{"schema", "grupos": [{"id",
   "nombre", "color", "etiquetas"}]}`. Una etiqueta está en un grupo o en
@@ -273,3 +277,21 @@ find MiBiblioteca.grimorio/items -name item.json -exec cat {} + | jq -c .
 # los originales, con su nombre real
 find MiBiblioteca.grimorio/items -name 'original.*'
 ```
+
+## Lienzos (`.lienzo`)
+
+Un lienzo es un elemento normal cuyo original es un JSON con punteros a otros
+elementos. No lleva copias dentro.
+
+```json
+{ "schema": 1, "id": "01J…", "piezas": [
+    { "id": "01JKX7…", "x": 0, "y": 0, "w": 260 },
+    { "texto": "probar con más aire", "x": 300, "y": 40, "w": 26 } ] }
+```
+
+- `id` de una pieza es el del elemento. Si no existe o está en la papelera, la
+  pieza se conserva y se enseña su hueco.
+- `x`, `y` y `w` van en las unidades de la mesa; el alto sale de las medidas del
+  elemento. En una nota (`texto`), `w` es el tamaño de la letra.
+- El orden de la lista es el de dibujo: lo último queda encima.
+- A diferencia de los demás originales, este archivo cambia al editarlo.

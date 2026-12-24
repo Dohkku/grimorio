@@ -115,7 +115,7 @@ una). Con [winget](https://learn.microsoft.com/windows/package-manager/):
 
 | Para | Programa | Instalar |
 |---|---|---|
-| vídeo (miniatura, duración, onda, copia en H.264) | ffmpeg y ffprobe | `winget install Gyan.FFmpeg` |
+| vídeo (miniatura, duración, onda, copia en H.264) y fotos HEIC, AVIF y JPEG XL | ffmpeg y ffprobe | `winget install Gyan.FFmpeg` |
 | PDF y `.ai` | pdftoppm y pdfinfo (Poppler) | `winget install oschwartz10612.Poppler` (o descargar Poppler para Windows y añadir su `Library\bin` al `PATH`) |
 | PSD, XCF, muestras de tipografías | ImageMagick (`magick`) | `winget install ImageMagick.ImageMagick` |
 | EPS | Ghostscript (`gswin64c`) | `winget install ArtifexSoftware.GhostScript` (añadir su `bin` al `PATH`) |

@@ -50,7 +50,7 @@ Item {
         radius: width / 2
         color: tema.texto
         opacity: zona.containsMouse || zona.pressed ? tema.realce * 1.5 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
     }
 
     MouseArea {
@@ -105,7 +105,7 @@ Item {
                 // profundidad sin tener que pensarla.
                 opacity: eje.p.z < -0.05 ? 0.6 : 1
                 scale: sobre.containsMouse ? 1.15 : 1
-                Behavior on scale { NumberAnimation { duration: 80 } }
+                Behavior on scale { NumberAnimation { duration: 80 * tema.ritmo } }
 
                 // El de detrás se rellena un poco para que se vea a qué
                 // eje pertenece.

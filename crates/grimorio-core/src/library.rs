@@ -810,6 +810,22 @@ impl Library {
         Ok(id)
     }
 
+    /// Lo mismo que [`Library::tag_folder`], sin pasar por el deshacer.
+    pub fn etiquetas_automaticas(&mut self, id: &str, tags: &[String]) -> Result<()> {
+        self.folders.etiquetar_solas(id, tags)?;
+        self.commit_folders()
+    }
+
+    /// Color para una carpeta que pone la biblioteca sola. El que alguien haya
+    /// elegido no se cambia.
+    pub fn color_automatico(&mut self, id: &str, color: &str) -> Result<()> {
+        if self.folders.get(id).is_some_and(|f| f.color.is_none()) {
+            self.folders.colorear(id, Some(color))?;
+            self.commit_folders()?;
+        }
+        Ok(())
+    }
+
     pub fn rename_folder(&mut self, id: &str, name: &str) -> Result<()> {
         let antes = self.folders.clone();
         self.folders.renombrar(id, name)?;
@@ -833,6 +849,60 @@ impl Library {
             t("quitar el color de una carpeta", "remove a folder's color")
         };
         self.anotar_arbol(titulo, antes);
+        Ok(())
+    }
+
+    pub fn icon_folder(&mut self, id: &str, icon: Option<&str>) -> Result<()> {
+        let antes = self.folders.clone();
+        self.folders.poner_icono(id, icon)?;
+        self.commit_folders()?;
+        let titulo = if icon.is_some_and(|c| !c.trim().is_empty()) {
+            t("cambiar el icono de una carpeta", "change a folder's icon")
+        } else {
+            t("quitar el icono de una carpeta", "remove a folder's icon")
+        };
+        self.anotar_arbol(titulo, antes);
+        Ok(())
+    }
+
+    /// Guarda una imagen como icono propio en `iconos/` y devuelve cómo se
+    /// nombra en una carpeta: «@» y su archivo. La misma imagen dos veces es el
+    /// mismo icono.
+    pub fn anadir_icono(&self, ruta: &Path) -> Result<String> {
+        const LADO: u32 = 128;
+        let ext = ruta.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let img = if crate::foto::es_foto(&ext) {
+            crate::foto::leer(ruta, &ext, Some(LADO * 2)).map_err(Error::Invalid)?.0
+        } else {
+            let bytes = std::fs::read(ruta).map_err(|e| Error::io(ruta, e))?;
+            crate::image_ops::decode_como(&bytes, &ext)?
+        };
+        // Sin deformarla ni recortarla: lo que falte hasta el cuadrado, vacío.
+        let img = if img.width().max(img.height()) > LADO {
+            img.resize(LADO, LADO, image::imageops::FilterType::Lanczos3)
+        } else {
+            img
+        }
+        .to_rgba8();
+        let lado = img.width().max(img.height()).max(1);
+        let mut cuadro = image::RgbaImage::new(lado, lado);
+        image::imageops::replace(&mut cuadro, &img, ((lado - img.width()) / 2).into(), ((lado - img.height()) / 2).into());
+        let mut png = std::io::Cursor::new(Vec::new());
+        cuadro.write_to(&mut png, image::ImageFormat::Png)?;
+        let png = png.into_inner();
+        let nombre = format!("{}.png", &blake3::hash(&png).to_hex()[..10]);
+        let dir = self.root().join("iconos");
+        std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
+        let destino = dir.join(&nombre);
+        std::fs::write(&destino, png).map_err(|e| Error::io(&destino, e))?;
+        Ok(format!("@{nombre}"))
+    }
+
+    pub fn tag_folder(&mut self, id: &str, tags: &[String]) -> Result<()> {
+        let antes = self.folders.clone();
+        self.folders.etiquetar_solas(id, tags)?;
+        self.commit_folders()?;
+        self.anotar_arbol(t("cambiar las etiquetas de una carpeta", "change a folder's tags"), antes);
         Ok(())
     }
 
@@ -987,6 +1057,25 @@ impl Library {
     pub fn reindex(&mut self) -> Result<crate::index::Reindexado> {
         let root = self.root.clone();
         self.index.reconstruir(&root)
+    }
+}
+
+#[cfg(test)]
+mod iconos_propios {
+    #[test]
+    fn entra_cuadrado_no_se_repite_y_vale_para_una_carpeta() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut lib = crate::Library::create(&dir.path().join("b.grimorio"), "b").unwrap();
+        let ruta = dir.path().join("logo.png");
+        image::RgbaImage::from_pixel(400, 200, image::Rgba([9, 200, 9, 255])).save(&ruta).unwrap();
+        let icono = lib.anadir_icono(&ruta).unwrap();
+        assert_eq!(lib.anadir_icono(&ruta).unwrap(), icono);
+        let hecho = image::open(lib.root().join("iconos").join(&icono[1..])).unwrap().to_rgba8();
+        assert_eq!(hecho.dimensions(), (128, 128));
+        assert_eq!((hecho.get_pixel(64, 5)[3], hecho.get_pixel(64, 64)[3]), (0, 255), "lo que sobra, vacío");
+        let c = lib.create_folder("Marca", None).unwrap();
+        lib.icon_folder(&c, Some(&icono)).unwrap();
+        assert!(lib.anadir_icono(&dir.path().join("no-esta.png")).is_err());
     }
 }
 

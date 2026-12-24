@@ -34,7 +34,7 @@ Rectangle {
              : encima || !(hayRep && rep.enMarcha)
              ? 0.96 : 0.55
     enabled: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+    Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
 
     MouseArea {
         id: raton
@@ -136,12 +136,12 @@ Rectangle {
         visible: opacity > 0
         opacity: !hay ? 0 : fuera ? 0.6 : 1
         scale: !hay ? 0.4 : fuera ? 0.85 : 1
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: 150 * tema.ritmo } }
+        Behavior on scale { NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutBack } }
         // Soltada sin llegar a despegarse, vuelve sola a la barra.
         Behavior on subida {
             enabled: !agarre.pressed
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200 * tema.ritmo; easing.type: Easing.OutCubic }
         }
 
         Rectangle {
@@ -150,7 +150,7 @@ Rectangle {
             color: punto.viva && !punto.fuera ? tema.seleccion : tema.texto
             border.color: tema.fondo
             border.width: 1
-            Behavior on color { ColorAnimation { duration: 90 } }
+            Behavior on color { ColorAnimation { duration: 90 * tema.ritmo } }
         }
         Text {
             anchors.centerIn: parent
@@ -246,7 +246,7 @@ Rectangle {
             height: barraRaton.containsMouse ? barra.grosor * 1.8 : barra.grosor
             radius: height / 2
             color: tema.marcador
-            Behavior on height { NumberAnimation { duration: 90 } }
+            Behavior on height { NumberAnimation { duration: 90 * tema.ritmo } }
         }
         // El tramo A-B, encima del carril y debajo del avance. Se apaga al
         // despegar una de sus asas: es lo que se pierde si se suelta ahí.
@@ -258,7 +258,7 @@ Rectangle {
             height: barra.height * 0.8
             color: tema.seleccion
             opacity: puntoA.fuera || puntoB.fuera ? 0.1 : 0.3
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
         }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter

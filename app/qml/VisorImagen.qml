@@ -385,7 +385,7 @@ Item {
         border.width: 1
         opacity: vi.interfazFuera ? 0 : vi.ajustada && !vi.dentro ? 0.55 : 0.95
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 } }
+        Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
 
         Row {
             id: fila

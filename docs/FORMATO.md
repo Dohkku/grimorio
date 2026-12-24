@@ -29,11 +29,13 @@ MiBiblioteca.grimorio/
 │   ├── onda/             waveform and spectrum of each sound (`.onda`)
 │   ├── pdf/              rendered pages, by number and width
 │   ├── malla/            3D models ready for the viewer (`.malla`)
+│   ├── huellas.bin       what «similar to this one» compares
 │   └── versiones/        temporary space for a version while it is imported
 ├── thumbs/
 │   ├── grid.pack         320 px thumbnails, concatenated
 │   └── preview/01/…jpg   1024 px previews
 ├── trash/                reversible deletion
+├── iconos/               custom folder icons, 128 px PNGs
 ├── themes/
 └── plugins/
 ```
@@ -186,8 +188,10 @@ atomically. None is essential: without them the library still opens, with no
 folders, groups, smart folders or watched folders.
 
 - **`folders.json`**: which folders exist: `{"schema", "folders": [{"id",
-  "name", "parent", "color", "pos"}]}`. `parent` is missing on root folders
-  and `pos` orders siblings. Which folders each item is in is stated by its
+  "name", "parent", "color", "icon", "tags", "pos"}]}`. `parent` is missing on
+  root folders and `pos` orders siblings. `icon` is an emoji, one of the
+  interface drawings (`:estrella`) or a file in `iconos/` (`@0a1b2c3d4e.png`), and `tags` are the tags given to whatever
+  goes into it or into one inside it. Which folders each item is in is stated by its
   `item.json` (`folders`), not by this file.
 - **`etiquetas.json`**: tag groups: `{"schema", "grupos": [{"id",
   "nombre", "color", "etiquetas"}]}`. A tag is in one group or in none; its
@@ -272,3 +276,21 @@ find MiBiblioteca.grimorio/items -name item.json -exec cat {} + | jq -c .
 # the originals, with their real name
 find MiBiblioteca.grimorio/items -name 'original.*'
 ```
+
+## Canvases (`.lienzo`)
+
+A canvas is a normal item whose original is a JSON with pointers to other items.
+It holds no copies.
+
+```json
+{ "schema": 1, "id": "01J…", "piezas": [
+    { "id": "01JKX7…", "x": 0, "y": 0, "w": 260 },
+    { "texto": "try it with more air", "x": 300, "y": 40, "w": 26 } ] }
+```
+
+- A piece's `id` is the item's. If the item is missing or in the trash, the
+  piece is kept and its gap is shown.
+- `x`, `y` and `w` are in table units; the height comes from the item's size. In
+  a note (`texto`), `w` is the font size.
+- The order of the list is the drawing order: the last one goes on top.
+- Unlike other originals, this file changes when you edit it.

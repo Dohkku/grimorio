@@ -14,7 +14,7 @@ Item {
 
     /// 0, el triángulo; 1, las dos barras.
     property real paso: enMarcha ? 1 : 0
-    Behavior on paso { NumberAnimation { duration: 200; easing.type: Easing.InOutCubic } }
+    Behavior on paso { NumberAnimation { duration: 200 * tema.ritmo; easing.type: Easing.InOutCubic } }
     function entre(a, b) { return a + (b - a) * paso }
 
     layer.enabled: true

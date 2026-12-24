@@ -11,8 +11,9 @@
 //     aquí y no en la barra de arriba porque la barra de arriba es de lo que se
 //     mira, y esto es de dónde se mira.
 //   * las vistas fijas: «Todo», «Sin etiquetar», «Recientes» y la papelera,
-//     en una sola fila de iconos. Solo lleva su nombre la que se mira —o la
-//     que se tiene debajo del ratón—, que se estira para hacerle sitio.
+//     en una sola fila de iconos que no se mueve: cada una siempre en su
+//     sitio, y su nombre en la pista. Antes la que se miraba se estiraba para
+//     enseñarlo, y al cruzar la fila los demás iconos se iban del ratón.
 //     Son búsquedas escritas en el buscador como cualquier otra —el buscador
 //     sigue siendo lo único que decide qué se ve—, pero con sitio fijo porque
 //     son las cuatro que se usan todos los días. No parecen carpetas a
@@ -70,6 +71,8 @@ Rectangle {
     property string creandoDentro: ""
 
     function nuevaCarpeta(padre) {
+        // Con el árbol filtrado, la fila de escribir no tendría su sitio.
+        cerrarFiltro()
         creandoDentro = padre
         creando = true
         Qt.callLater(editor.empezar)
@@ -79,6 +82,75 @@ Rectangle {
         const cs = nucleo.carpetas
         for (let i = 0; i < cs.length; i++) if (cs[i].id === id) return i
         return -1
+    }
+
+    // ----------------------------------------------------- buscar carpetas
+    //
+    // Se filtra el árbol donde está, sin otra lista: las que encajan salen con
+    // sus madres, más tenues, para que se vea de dónde cuelga cada una.
+    property bool filtrando: false
+    /// Los colores puestos en el filtro (basta con uno de ellos) y si solo se
+    /// quieren las vacías o las vinculadas a una carpeta del disco.
+    property var filtroColores: []
+    property bool soloVacias: false
+    property bool soloVinculadas: false
+    readonly property bool conFiltros: filtrando && (filtroColores.length > 0 || soloVacias || soloVinculadas)
+    /// Solo se ofrece lo que hay: los colores que alguna carpeta lleva puestos.
+    readonly property var coloresEnUso: {
+        let v = []
+        const cs = nucleo.carpetas
+        for (let i = 0; i < cs.length; i++)
+            if (cs[i].color && v.indexOf(cs[i].color) < 0) v.push(cs[i].color)
+        return v
+    }
+    readonly property bool hayVacias: nucleo.carpetas.some(function (c) { return c.cuenta === 0 })
+    readonly property bool hayVinculadas: nucleo.vigiladas.length > 0
+    function pasaFiltros(c) {
+        return (filtroColores.length === 0 || filtroColores.indexOf(c.color) >= 0)
+               && (!soloVacias || c.cuenta === 0)
+               && (!soloVinculadas || nucleo.vigiladaDe(c.id).length > 0)
+    }
+    function alternarColor(color) {
+        filtroColores = filtroColores.indexOf(color) >= 0
+            ? filtroColores.filter(function (x) { return x !== color }) : filtroColores.concat([color])
+    }
+    function sinTildes(t) { return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+    readonly property var arbolVisible: {
+        const cs = nucleo.carpetas
+        const palabras = filtrando ? sinTildes(campoFiltro.text).split(/\s+/).filter(function (p) { return p.length > 0 }) : []
+        if (palabras.length === 0 && !conFiltros) return cs
+        let salida = []
+        // Las madres de la que se mira, por nivel, que aún no han salido.
+        let madres = []
+        for (let i = 0; i < cs.length; i++) {
+            const c = cs[i]
+            madres.length = Math.min(madres.length, c.nivel)
+            const nombre = sinTildes(c.nombre)
+            if (palabras.every(function (p) { return nombre.indexOf(p) >= 0 }) && pasaFiltros(c)) {
+                for (let k = 0; k < madres.length; k++) {
+                    if (madres[k]) salida.push(Object.assign({ dePaso: true }, madres[k]))
+                    madres[k] = null
+                }
+                salida.push(c)
+                madres[c.nivel] = null
+            } else {
+                madres[c.nivel] = c
+            }
+        }
+        return salida
+    }
+    function buscarCarpeta() {
+        filtrando = true
+        campoFiltro.forceActiveFocus()
+        campoFiltro.selectAll()
+    }
+    function cerrarFiltro() {
+        campoFiltro.text = ""
+        campoFiltro.focus = false
+        filtroColores = []
+        soloVacias = false
+        soloVinculadas = false
+        filtrando = false
     }
 
     readonly property real altoFila: Math.round(tema.fuente * 2.3)
@@ -135,11 +207,11 @@ Rectangle {
         height: lateral.altoFila
         radius: tema.radio
         color: elegida ? tema.marcador : (encima ? tema.borde : "transparent")
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on color { ColorAnimation { duration: 120 * tema.ritmo } }
         scale: sobreFila.pressed ? 0.97 : 1
         Behavior on scale {
             NumberAnimation {
-                duration: sobreFila.pressed ? 60 : 220
+                duration: (sobreFila.pressed ? 60 : 220) * tema.ritmo
                 easing.type: sobreFila.pressed ? Easing.OutQuad : Easing.OutBack
                 easing.overshoot: 2
             }
@@ -154,7 +226,7 @@ Rectangle {
             height: width
             nombre: fila.icono
             color: fila.elegida ? tema.texto : tema.textoTenue
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: 120 * tema.ritmo } }
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -209,6 +281,11 @@ Rectangle {
         property string texto: ""
         property string pista: ""
         property bool conMas: true
+        /// Una lupa al lado del «+».
+        property bool conLupa: false
+        property bool lupaPuesta: false
+        property string pistaLupa: ""
+        signal lupa()
         /// Lo que es la sección, para quien se quede encima del rótulo.
         property string explicacion: ""
         signal mas()
@@ -227,6 +304,16 @@ Rectangle {
             font.letterSpacing: tema.fuente * 0.06
         }
         BotonIcono {
+            visible: cab.conLupa
+            anchors.right: botonMas.left
+            icono: "buscar"
+            activo: cab.lupaPuesta
+            soloTinta: true
+            pista: cab.pistaLupa
+            onPulsado: cab.lupa()
+        }
+        BotonIcono {
+            id: botonMas
             visible: cab.conMas
             anchors.right: parent.right
             // Se alinea el signo, no el botón: el trazo del «+» ocupa el
@@ -248,66 +335,48 @@ Rectangle {
         }
     }
 
-    // Una de las vistas fijas: un icono, y su nombre cuando toca.
+    // Una de las vistas fijas: un icono. Cuál es lo dicen su pista y, puesta,
+    // el título de arriba.
     component Vista: Item {
         id: vista
         property string icono: ""
         property string texto: ""
         property string cuenta: ""
         property bool elegida: false
-        /// Si es la que enseña su nombre ahora.
-        property bool extendida: false
-        property real ancho: 0
         readonly property bool encima: sobreVista.containsMouse
         signal pulsada()
 
-        width: ancho
+        width: vistas.width / 4
         height: lateral.altoFila
-        clip: true
-        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
+        Rectangle {
+            anchors.fill: parent
+            radius: tema.radio
+            color: tema.borde
+            opacity: vista.encima && !vista.elegida ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 * tema.ritmo } }
+        }
         Icono {
-            id: iconoVista
-            anchors.verticalCenter: parent.verticalCenter
-            x: lateral.relleno
+            anchors.centerIn: parent
             width: lateral.ladoIcono
             height: width
             nombre: vista.icono
             color: vista.elegida || vista.encima ? tema.texto : tema.textoTenue
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: 120 * tema.ritmo } }
             scale: sobreVista.pressed ? 0.88 : 1
-            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+            Behavior on scale { NumberAnimation { duration: 180 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 2 } }
         }
-        Text {
-            id: nombreVista
-            anchors.verticalCenter: parent.verticalCenter
-            x: lateral.inicioTexto
-            // Al ancho que tendrá abierta, no al de ahora: recortando el
-            // texto mientras se estira, los puntos suspensivos parpadeaban.
-            width: Math.max(0, vistas.anchoExtendida - x - lateral.relleno
-                               - (cuentaVista.text.length > 0 ? cuentaVista.implicitWidth + lateral.relleno : 0))
-            elide: Text.ElideRight
-            text: vista.texto
-            color: tema.texto
-            opacity: vista.extendida ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
-            font.pixelSize: tema.fuente
-            font.weight: vista.elegida ? Font.DemiBold : Font.Normal
-        }
-        Text {
-            id: cuentaVista
-            anchors.verticalCenter: parent.verticalCenter
-            x: vistas.anchoExtendida - implicitWidth - lateral.relleno
-            text: vista.cuenta
-            color: tema.textoTenue
-            opacity: nombreVista.opacity
-            font.pixelSize: tema.fuente * 0.88
+        Timer {
+            interval: 250
+            running: vista.encima
+            onTriggered: ventana.pistas.mostrar(vista, vista.cuenta.length > 0 ? vista.texto + " · " + vista.cuenta : vista.texto)
         }
         MouseArea {
             id: sobreVista
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onContainsMouseChanged: if (!containsMouse) ventana.pistas.ocultar(vista)
             onClicked: {
                 // Como las filas: tocar el panel se lleva el foco de la malla.
                 lateral.forceActiveFocus()
@@ -453,33 +522,15 @@ Rectangle {
             for (let i = 0; i < piezas.length; i++) if (piezas[i].elegida) return i
             return -1
         }
-        readonly property int rozada: {
-            for (let i = 0; i < piezas.length; i++) if (piezas[i].encima) return i
-            return -1
-        }
-        /// La que está estirada. Cambia con un respiro: al estirarse una, las
-        /// demás se mueven, y cruzar la fila deprisa era una persecución.
-        property int extendida: puesta
-        onPuestaChanged: extendida = puesta
-        onRozadaChanged: cambio.restart()
-        Timer {
-            id: cambio
-            interval: vistas.rozada >= 0 ? 160 : 320
-            onTriggered: vistas.extendida = vistas.rozada >= 0 ? vistas.rozada : vistas.puesta
-        }
-        readonly property real anchoIcono: lateral.ladoIcono + lateral.relleno * 2
-        readonly property real anchoExtendida: width - anchoIcono * (piezas.length - 1)
-        // Sin ninguna estirada, los iconos se reparten la fila.
-        function anchoDe(i) { return extendida < 0 ? width / piezas.length : i === extendida ? anchoExtendida : anchoIcono }
 
         // La marca de la puesta: una sola, que se desliza y se estira con ella.
         Rectangle {
             readonly property Item pieza: vistas.puesta >= 0 ? vistas.piezas[vistas.puesta] : null
             visible: opacity > 0 && !tema.liquido
             opacity: pieza ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Behavior on opacity { NumberAnimation { duration: 160 * tema.ritmo } }
             x: pieza ? pieza.x : 0
-            width: pieza ? pieza.width : vistas.anchoIcono
+            width: pieza ? pieza.width : 0
             height: parent.height
             radius: tema.radio
             color: tema.marcador
@@ -499,8 +550,6 @@ Rectangle {
                 texto: qsTr("Todo")
                 cuenta: nucleo.total > 0 ? Textos.numero(nucleo.total) : ""
                 elegida: ventana.vistaFija === "todo"
-                extendida: vistas.extendida === 0
-                ancho: vistas.anchoDe(0)
                 // Desde una carpeta dinámica o una vista fija, «Todo» es quitar
                 // su búsqueda; desde una carpeta, salir de ella.
                 onPulsada: {
@@ -513,8 +562,6 @@ Rectangle {
                 icono: "etiqueta"
                 texto: qsTr("Sin etiquetar")
                 elegida: ventana.vistaFija === "sinEtiquetar"
-                extendida: vistas.extendida === 1
-                ancho: vistas.anchoDe(1)
                 onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaSinEtiquetar)
             }
             Vista {
@@ -522,8 +569,6 @@ Rectangle {
                 icono: "reloj"
                 texto: qsTr("Recientes")
                 elegida: ventana.vistaFija === "recientes"
-                extendida: vistas.extendida === 2
-                ancho: vistas.anchoDe(2)
                 onPulsada: ventana.aplicarBusqueda(elegida ? "" : ventana.consultaRecientes)
             }
             Vista {
@@ -532,8 +577,6 @@ Rectangle {
                 texto: qsTr("Papelera")
                 cuenta: nucleo.tirados > 0 ? Textos.numero(nucleo.tirados) : ""
                 elegida: ventana.enPapelera
-                extendida: vistas.extendida === 3
-                ancho: vistas.anchoDe(3)
                 onPulsada: ventana.verPapelera(!ventana.enPapelera)
             }
         }
@@ -672,21 +715,144 @@ Rectangle {
         texto: qsTr("carpetas")
         pista: qsTr("nueva carpeta") + ventana.tecla("carpeta")
         onMas: lateral.nuevaCarpeta("")
+        conLupa: nucleo.carpetas.length > 0
+        lupaPuesta: lateral.filtrando
+        pistaLupa: qsTr("buscar y filtrar carpetas") + ventana.tecla("buscarCarpeta")
+        onLupa: lateral.filtrando ? lateral.cerrarFiltro() : lateral.buscarCarpeta()
+    }
+
+    // El filtro: Intro va a la primera que encaja y Esc lo quita.
+    Item {
+        id: filtroCarpetas
+        anchors { top: cabecera.bottom; left: parent.left; right: parent.right }
+        height: !lateral.filtrando ? 0
+                : lateral.altoFila + tema.hueco * 0.5 + (chips.height > 0 ? chips.height + tema.hueco * 0.5 : 0)
+        visible: lateral.filtrando
+
+        Rectangle {
+            x: lateral.sangria
+            width: lateral.anchoFila
+            height: lateral.altoFila
+            radius: tema.radio
+            color: tema.fondo
+            border.color: campoFiltro.activeFocus ? tema.seleccion : tema.borde
+            border.width: 1
+
+            TextInput {
+                id: campoFiltro
+                anchors.fill: parent
+                anchors.leftMargin: lateral.relleno
+                anchors.rightMargin: lateral.relleno
+                verticalAlignment: TextInput.AlignVCenter
+                clip: true
+                color: tema.texto
+                selectionColor: tema.seleccion
+                selectedTextColor: tema.fondo
+                font.pixelSize: tema.fuente
+                onTextChanged: arbol.positionViewAtBeginning()
+                onAccepted: {
+                    const cs = lateral.arbolVisible
+                    for (let i = 0; i < cs.length; i++) {
+                        if (cs[i].dePaso || (text.trim().length === 0 && !lateral.conFiltros)) continue
+                        ventana.irACarpeta(cs[i].id)
+                        return
+                    }
+                }
+                Keys.onEscapePressed: lateral.cerrarFiltro()
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    elide: Text.ElideRight
+                    visible: campoFiltro.text.length === 0
+                    text: qsTr("buscar carpeta…")
+                    color: tema.textoTenue
+                    font.pixelSize: tema.fuente
+                }
+            }
+        }
+        // Debajo, lo que se puede pedir además del nombre. Se suman: rojas y
+        // vacías son las rojas que están vacías.
+        Flow {
+            id: chips
+            x: lateral.orilla
+            y: lateral.altoFila + tema.hueco * 0.6
+            width: parent.width - lateral.orilla * 2
+            spacing: Math.round(tema.hueco * 0.5)
+
+            Repeater {
+                model: lateral.coloresEnUso
+                delegate: Item {
+                    id: chipColor
+                    required property string modelData
+                    readonly property bool puesto: lateral.filtroColores.indexOf(modelData) >= 0
+                    width: Math.round(tema.fuente * 1.6)
+                    height: width
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: "transparent"
+                        border.color: chipColor.puesto ? tema.texto : sobreChip.containsMouse ? tema.textoTenue : "transparent"
+                        border.width: 1.5
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.round(tema.fuente * 0.9)
+                        height: width
+                        radius: width / 2
+                        color: chipColor.modelData
+                    }
+                    MouseArea {
+                        id: sobreChip
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: lateral.alternarColor(chipColor.modelData)
+                    }
+                }
+            }
+            Boton {
+                centrado: false
+                visible: lateral.hayVacias || lateral.soloVacias
+                altura: Math.round(tema.fuente * 1.7)
+                texto: qsTr("vacías")
+                activo: lateral.soloVacias
+                onPulsado: lateral.soloVacias = !lateral.soloVacias
+            }
+            Boton {
+                centrado: false
+                visible: lateral.hayVinculadas || lateral.soloVinculadas
+                altura: Math.round(tema.fuente * 1.7)
+                texto: qsTr("vinculadas")
+                activo: lateral.soloVinculadas
+                onPulsado: lateral.soloVinculadas = !lateral.soloVinculadas
+            }
+        }
+        Text {
+            visible: lateral.arbolVisible.length === 0
+            x: lateral.orilla
+            y: parent.height
+            width: parent.width - lateral.orilla * 2
+            elide: Text.ElideRight
+            text: qsTr("ninguna carpeta encaja")
+            color: tema.textoTenue
+            font.pixelSize: tema.fuente * 0.9
+        }
     }
 
     ListView {
         id: arbol
-        anchors { top: cabecera.bottom; left: parent.left; right: parent.right }
+        anchors { top: filtroCarpetas.bottom; left: parent.left; right: parent.right }
         // Lo que ocupe, no todo el panel: debajo tiene que quedar hueco de
         // verdad, porque ese hueco es «Todo» y es zona de soltar. Un `ListView`
         // estirado hasta abajo se queda con los clics de su parte vacía y no
         // deja que lleguen a nada.
         height: Math.max(0, Math.min(contentHeight,
-                                     pie.y - cabecera.y - cabecera.height
+                                     pie.y - filtroCarpetas.y - filtroCarpetas.height
                                      - (raiz.visible ? raiz.height : 0)))
         clip: true
         spacing: 1
-        model: nucleo.carpetas
+        model: lateral.arbolVisible
         boundsBehavior: Flickable.StopAtBounds
 
         // Cada fila deja debajo el sitio de la fila de escritura si es su
@@ -711,6 +877,8 @@ Rectangle {
                 idCarpeta: ranura.modelData.id
                 padre: ranura.modelData.padre
                 colorCarpeta: ranura.modelData.color || ""
+                icono: ranura.modelData.icono || ""
+                opacity: ranura.modelData.dePaso ? 0.55 : 1
                 elegida: ventana.carpetaActual === ranura.modelData.id && !ventana.enPapelera
                 // Pinchar la que ya está elegida vuelve a «Todo»: es la salida
                 // que está siempre a mano, tenga el árbol el alto que tenga.
@@ -800,7 +968,7 @@ Rectangle {
             color: tema.seleccion
             opacity: soltarHueco.containsDrag ? tema.realce * 2 : 0
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
     }
 

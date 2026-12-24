@@ -59,6 +59,11 @@ QString buscarPrograma()
 Recorte::Recorte(Nucleo *nucleo, bool conRed, QObject *padre)
     : QObject(padre), m_nucleo(nucleo), m_conRed(conRed), m_programa(buscarPrograma())
 {
+    connect(nucleo, &Nucleo::aplanado, this, [this](const QString &id, const QString &ruta) {
+        m_cola.enqueue({ id, ruta });
+        emit cambio();
+        siguiente();
+    });
     m_tope.setSingleShot(true);
     m_tope.setInterval(TOPE_MS);
     connect(&m_tope, &QTimer::timeout, this, [this] {
@@ -175,7 +180,13 @@ void Recorte::quitarFondo(const QStringList &ids, const QList<QUrl> &originales)
         return;
     }
     for (int i = 0; i < ids.size() && i < originales.size(); ++i)
-        if (originales[i].isLocalFile()) m_cola.enqueue({ ids[i], originales[i].toLocalFile() });
+        if (originales[i].isLocalFile()) {
+            const QString ruta = originales[i].toLocalFile();
+            // Los que grim-recorte no abre los convierte antes el núcleo.
+            static const QStringList RAROS { "heic", "heif", "hif", "avif", "jxl", "svg" };
+            if (RAROS.contains(QFileInfo(ruta).suffix().toLower())) m_nucleo->aplanar(ids[i]);
+            else m_cola.enqueue({ ids[i], ruta });
+        }
     emit cambio();
     if (!hayModelo()) {
         // Lo encolado espera a que el modelo llegue; la ventana es la que
@@ -196,6 +207,7 @@ void Recorte::siguiente()
     const QString dir = raiz + QStringLiteral("/cache/versiones");
     QDir().mkpath(dir);
     m_idActual = id;
+    m_plano = QFileInfo(original).fileName().startsWith(QLatin1String("plano-")) && original.startsWith(dir) ? original : QString();
     m_salida = dir + QLatin1Char('/') + QUuid::createUuid().toString(QUuid::WithoutBraces)
                + QStringLiteral(".png");
 
@@ -220,6 +232,7 @@ void Recorte::terminado(int codigo)
     const QString error = QString::fromUtf8(m_proceso->readAllStandardError()).trimmed();
     m_proceso->deleteLater();
     m_proceso = nullptr;
+    if (!m_plano.isEmpty()) QFile::remove(m_plano);
 
     if (codigo == 0 && QFileInfo::exists(m_salida)) {
         m_nucleo->anadirVersion(m_idActual, m_salida, QString::fromLatin1(NOMBRE_MODELO));

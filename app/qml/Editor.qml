@@ -560,7 +560,7 @@ Item {
                 height: parent.height
                 color: tema.seleccion
                 opacity: bloque.enabled && (bloque.containsMouse || bloque.pressed) ? 0.16 : 0
-                Behavior on opacity { NumberAnimation { duration: 90 } }
+                Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
             }
 
             // El cabezal.
@@ -591,7 +591,7 @@ Item {
                     radius: tema.radio
                     color: tema.seleccion
                     scale: asa.viva ? 1.08 : 1
-                    Behavior on scale { NumberAnimation { duration: 90 } }
+                    Behavior on scale { NumberAnimation { duration: 90 * tema.ritmo } }
                     // El agarre: tres rayas, como en cualquier asa.
                     Column {
                         anchors.centerIn: parent

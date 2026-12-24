@@ -9,6 +9,10 @@
 
 #include "ajustes.h"
 #include "captura.h"
+#include "complementos.h"
+#include "fuera.h"
+#include "ia.h"
+#include "parecidas.h"
 #include "recorte.h"
 #include "puerta.h"
 #include "banco.h"
@@ -223,7 +227,7 @@ QString bibliotecaPorDefecto(QString *error, const QString &menos = QString())
     const QString nueva = QDir(docs).filePath(QStringLiteral("Grimorio.grimorio"));
     const QByteArray b = nueva.toUtf8();
     const auto *p = reinterpret_cast<const uint8_t *>(b.constData());
-    if (!esBiblioteca(nueva) && !grim_crear_biblioteca(p, uint32_t(b.size()))) {
+    if (!esBiblioteca(nueva) && !grim_crear_biblioteca(p, uint32_t(b.size()), nullptr, 0)) {
         *error = QCoreApplication::translate("Arranque", "no pude crear una biblioteca en «%1»").arg(nueva);
         return {};
     }
@@ -418,6 +422,7 @@ int main(int argc, char **argv)
     Tema tema;
     tema.setPlano(!ajustes.vidrio());
     tema.setEscala(ajustes.escala());
+    tema.setRitmo(ajustes.ritmo());
     tema.setAmbiente(ajustes.ambiente());
     // `--tema` manda al arrancar; si no, el elegido en los ajustes, de los que
     // vienen dentro.
@@ -469,6 +474,7 @@ int main(int argc, char **argv)
         }
         tema.setAmbiente(ajustes.ambiente());
         tema.setPlano(!ajustes.vidrio());
+        tema.setRitmo(ajustes.ritmo());
         if (!qFuzzyCompare(ajustes.escala(), escalaPuesta)) {
             escalaPuesta = ajustes.escala();
             tema.setEscala(escalaPuesta);
@@ -552,6 +558,11 @@ int main(int argc, char **argv)
     // Una instalación que se completa sola (ver novedades.h) trae `grim-recorte`
     // y su modelo: quitar fondos aparece sin tener que reiniciar.
     QObject::connect(&novedades, &Novedades::completado, &recorte, &Recorte::refrescar);
+    const bool conRed = !automatica && qEnvironmentVariableIsEmpty("GRIMORIO_SIN_RED");
+    Parecidas parecidas(&nucleo, &recorte, conRed);
+    Ia ia(conRed);
+    Fuera fuera(&nucleo, conRed);
+    Complementos complementos(&nucleo, &recorte, &parecidas, &ia);
 
     // El visor 3D pinta con OpenGL dentro de la escena de Qt Quick, y eso solo
     // funciona si la escena entera va por OpenGL. En Linux ya es lo que elige
@@ -583,6 +594,10 @@ int main(int argc, char **argv)
     ctx->setContextProperty(QStringLiteral("traer"), &traer);
     ctx->setContextProperty(QStringLiteral("captura"), &captura);
     ctx->setContextProperty(QStringLiteral("recorte"), &recorte);
+    ctx->setContextProperty(QStringLiteral("complementos"), &complementos);
+    ctx->setContextProperty(QStringLiteral("parecidas"), &parecidas);
+    ctx->setContextProperty(QStringLiteral("ia"), &ia);
+    ctx->setContextProperty(QStringLiteral("fuera"), &fuera);
     ctx->setContextProperty(QStringLiteral("puerta"), &puerta);
     ctx->setContextProperty(QStringLiteral("bibliotecas"), &bibliotecas);
     ctx->setContextProperty(QStringLiteral("exportar"), &exportar);

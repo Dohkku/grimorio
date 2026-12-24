@@ -30,8 +30,8 @@ Item {
         property color relleno: "transparent"
         width: 24
         height: 24
-        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: 160 * tema.ritmo; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutBack } }
         ShapePath {
             strokeColor: icono.color
             strokeWidth: icono.grosor

@@ -16,7 +16,7 @@ Item {
     enabled: abierto
     /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
     property real avance: abierto ? 1 : 0
-    Behavior on avance { NumberAnimation { duration: menu.abierto ? 620 : 380 } }
+    Behavior on avance { NumberAnimation { duration: (menu.abierto ? 620 : 380) * tema.ritmo } }
 
     /// El nombre de la biblioteca, del que cuelga fundido (Liquido.qml).
     property Item boton: null
@@ -41,7 +41,10 @@ Item {
 
     Rectangle {
         id: cuadro
-        width: Math.max(tema.fuente * 20, tema.lateral)
+        // Lo que pida la acción más larga, que cambia con el idioma: con un
+        // ancho fijo, en inglés se cortaba por la derecha.
+        width: Math.min(menu.width - tema.hueco * 2,
+                        Math.max(tema.fuente * 20, tema.lateral, columna.masLarga + tema.hueco * 2))
         height: columna.height + tema.hueco
         // El relleno, el filo y la sombra los pone el líquido.
         color: "transparent"
@@ -51,6 +54,14 @@ Item {
 
         Column {
             id: columna
+            readonly property real masLarga: {
+                let m = 0
+                for (let i = 0; i < acciones.count; i++) {
+                    const a = acciones.itemAt(i)
+                    if (a) m = Math.max(m, a.pide)
+                }
+                return Math.ceil(m)
+            }
             y: tema.hueco * 0.5
             width: parent.width
 
@@ -166,7 +177,7 @@ Item {
                     radius: Math.max(2, tema.radio * 0.7)
                     color: tema.borde
                     opacity: sobreVinculos.containsMouse ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 90 } }
+                    Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                 }
                 Icono {
                     id: iconoVinculos
@@ -206,6 +217,7 @@ Item {
             }
 
             Repeater {
+                id: acciones
                 model: [{ "renombrar": true, "texto": qsTr("renombrar esta biblioteca…") },
                         { "nueva": false, "texto": qsTr("abrir otra…") },
                         { "nueva": false, "aparte": true, "texto": qsTr("abrir otra en una ventana nueva…") },
@@ -216,6 +228,7 @@ Item {
                 delegate: Rectangle {
                     id: accion
                     required property var modelData
+                    readonly property real pide: rotuloAccion.implicitWidth
                     width: columna.width
                     height: Math.round(tema.fuente * 2.2)
                     color: "transparent"
@@ -228,12 +241,15 @@ Item {
                         radius: Math.max(2, tema.radio * 0.7)
                         color: tema.borde
                         opacity: sobreAccion.containsMouse ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 90 } }
+                        Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                     }
                     Text {
+                        id: rotuloAccion
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.leftMargin: tema.hueco
+                        width: accion.width - tema.hueco * 2
+                        elide: Text.ElideRight
                         text: accion.modelData.texto
                         color: tema.texto
                         font.pixelSize: tema.fuente
@@ -249,6 +265,7 @@ Item {
                             else if (accion.modelData.enlazar) vigilancia.enlazar("")
                             else if (accion.modelData.vigilar) vigilancia.vigilar("")
                             else if (accion.modelData.eagle) vigilancia.importarEagle()
+                            else if (accion.modelData.nueva) ventana.bibliotecaNueva()
                             else bibliotecas.elegir(accion.modelData.nueva, accion.modelData.aparte === true)
                         }
                     }

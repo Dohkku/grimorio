@@ -1,15 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#3a2d22"/><stop offset="1" stop-color="#15100c"/>
-    </linearGradient>
-  </defs>
-  <rect x="0" y="0" width="512" height="512" rx="104" fill="url(#bg)"/>
-  <path d="M250 150 C196 112 120 104 52 116 V410 C120 398 196 408 250 446 Z" fill="#f4e8d4"/>
-  <path d="M262 150 C316 112 392 104 460 116 V410 C392 398 316 408 262 446 Z" fill="#f4e8d4"/>
-  <rect x="88" y="156" width="130" height="112" rx="22" fill="#5fb3b9"/>
-  <rect x="88" y="288" width="130" height="104" rx="22" fill="#b9566c"/>
-  <rect x="294" y="156" width="130" height="150" rx="22" fill="#e09a48"/>
-  <rect x="294" y="326" width="130" height="66" rx="22" fill="#86a46e"/>
-  <path d="M256 20 L272 70 L322 86 L272 102 L256 152 L240 102 L190 86 L240 70 Z" fill="#f4c96f"/>
+<rect width="512" height="512" rx="104" fill="#14111f"/>
+<g transform="translate(-15 7)">
+<path fill="#9583e0" d="M242 244C206 208 146 194 58 194C56 250 56 300 60 352Q64 388 100 389C158 392 208 406 242 440Z"/>
+<path fill="#e9b44c" stroke="#14111f" stroke-width="46" stroke-linejoin="round" d="M253 440C246 360 210 318 158 300Q126 288 128 252C130 184 140 124 160 58C226 100 254 160 253 240Z"/>
+<path fill="#e9b44c" d="M253 440C246 360 210 318 158 300Q126 288 128 252C130 184 140 124 160 58C226 100 254 160 253 240Z"/>
+<path fill="#f7f2e8" transform="translate(12 0)" d="M266 440V240C290 150 352 98 452 74C468 150 474 206 466 268Q462 296 434 303C366 320 304 360 266 440Z"/>
+</g>
 </svg>

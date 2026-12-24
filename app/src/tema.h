@@ -92,6 +92,10 @@ class Tema : public QObject {
     /// esquinas y paneles— sale ya multiplicado, así que el QML no se entera:
     /// sigue pidiendo `tema.fuente` y le llega la de ese tamaño.
     Q_PROPERTY(qreal escala READ escala WRITE setEscala NOTIFY cambio)
+    /// El factor de `Ajustes::ritmo`. Toda animación que acompaña a un gesto
+    /// multiplica por él su duración; las que laten sin parar (esperas,
+    /// avisos), no.
+    Q_PROPERTY(qreal ritmo READ ritmo WRITE setRitmo NOTIFY cambio)
 
 public:
     explicit Tema(QObject *padre = nullptr);
@@ -118,6 +122,8 @@ public:
     QColor vidrioDenso() const { return m_vidrioDenso.isValid() ? m_vidrioDenso : vidrio(); }
     QString letra() const { return m_letra; }
     void setEscala(qreal e);
+    qreal ritmo() const { return m_ritmo; }
+    void setRitmo(qreal r);
     /// La luz elegida en los ajustes; vacía, la primera del tema.
     void setAmbiente(const QString &nombre);
     QColor seleccion() const;
@@ -136,6 +142,7 @@ private:
     QFileSystemWatcher *m_vigia = nullptr;
     // No es del archivo: aplicarDefectos() no lo toca.
     qreal m_escala = 1.0;
+    qreal m_ritmo = 1.0;
     QString m_ambiente;
     bool m_plano = false;
 

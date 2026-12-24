@@ -40,6 +40,8 @@ Para una biblioteca de pruebas: `grim synth ~/bench.grimorio --items 100000`.
 | `Ctrl+Z` / `Ctrl+Mayús+Z` | deshacer y rehacer |
 | `Supr` | a la papelera (dentro de la papelera, recuperar) |
 | `Ctrl+K` | poner etiquetas a lo elegido |
+| `F` | en la malla: llevar lo elegido a una carpeta escribiendo unas letras de su nombre |
+| `Mayús+D` | llevar lo elegido a la última carpeta usada |
 | `F2` | renombrar (con varios elegidos, renombrar con patrón) |
 | `Ctrl+C` | copiar lo elegido (archivos, y la imagen si es una) |
 | `Ctrl+V` | pegar: imagen, archivos o una dirección web |
@@ -105,13 +107,13 @@ arriba abajo; la barra de arriba y la de estado son solo del centro.
 * **Izquierda.** El nombre de la biblioteca (pinchándolo, las demás), las
   vistas fijas —«Todo», «Sin etiquetar», «Recientes», «Papelera»—, las
   carpetas inteligentes y el árbol de carpetas, cada una con su punto de
-  color. Al pie, cuántos elementos hay y cuánto pesan, con el reparto por tipo
+  color o su icono (un emoji o un dibujo), y una lupa que lo filtra. Al pie, cuántos elementos hay y cuánto pesan, con el reparto por tipo
   en una raya (al pasar por cada trozo dice de qué es).
 * **Centro.** Arriba, el nombre de lo que se mira y cuántos tiene; a la
   derecha, el buscador, las tres vistas (justificado, cuadrícula, lista), el
   orden y «filtros», que despliega la fila de filtros y dice cuántos hay
   puestos aunque esté plegada. En esa fila están también «nombres» (el nombre
-  bajo cada celda) y el tamaño de celda.
+  bajo cada celda). El tamaño de celda va en su barra, junto a las vistas.
 * **Derecha.** El panel de detalle, siempre puesto aunque no haya nada elegido:
   así la malla no cambia de ancho cada vez que se elige algo. Vista grande (con
   varios elegidos, un mosaico de los primeros), nombre —se cambia pinchándolo—,
@@ -277,6 +279,22 @@ Estas tres se arreglaron mientras existía el modo que movía todos los vídeos 
 se veían. Ese modo ya no está —las cifras que lo mataron están en
 «Reproducir»— pero los arreglos siguen valiendo: el reproductor de la malla es
 uno y va y viene igual, y el visor y el panel montan tuberías por su cuenta.
+
+## Complementos
+
+`src/complementos.cpp` los lista; cada uno está encendido o apagado, y lo
+apagado no sale en ningún menú. Hablan con la biblioteca por el mismo bus de
+comandos que lo demás, así que todo lo que hacen se deshace.
+
+* **Parecidas a esta** (`src/parecidas.cpp`, `crates/grimorio-recorte/src/huella.rs`):
+  un proceso aparte convierte cada previsualización en 384 números, que se
+  guardan en `cache/huellas.bin`, y el núcleo los compara.
+* **Buscar fuera** (`src/fuera.cpp`): una función por fuente, y todas acaban en
+  el mismo resultado. Lo que se guarda entra como una importación normal, con su
+  autor, su licencia y su página.
+* **Nombrar y etiquetar, inspirarme** (`src/ia.cpp`, `qml/Recetas.qml`,
+  `qml/PanelBuscar.qml`): el motor solo pregunta y devuelve propuestas con una
+  forma fija; no se escribe nada hasta que alguien las acepta.
 
 ## Ni un fotograma a JavaScript
 

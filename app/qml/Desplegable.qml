@@ -53,7 +53,7 @@ Item {
     NumberAnimation {
         id: brotar
         target: menu; property: "avance"
-        from: 0; to: 1; duration: 620
+        from: 0; to: 1; duration: 620 * tema.ritmo
     }
     // Sale cuando ya se ha pintado una vez: montar una lista larga se lleva un
     // fotograma largo, y la animación, que va por reloj, llegaba empezada.
@@ -73,7 +73,7 @@ Item {
         id: recoger
         NumberAnimation {
             target: menu; property: "avance"
-            to: 0; duration: 380
+            to: 0; duration: 380 * tema.ritmo
         }
         ScriptAction { script: { menu.visible = false; menu.boton = null } }
     }
@@ -212,7 +212,7 @@ Item {
                             radius: Math.max(2, tema.radio * 0.7)
                             color: tema.borde
                             opacity: !op.raya && sobre.containsMouse ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 90 } }
+                            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                         }
 
                         Rectangle {
@@ -290,7 +290,7 @@ Item {
                             border.width: puesta ? 2 : 1
                             border.color: puesta ? tema.texto : tema.borde
                             scale: sobreM.containsMouse ? 1.1 : 1
-                            Behavior on scale { NumberAnimation { duration: 80 } }
+                            Behavior on scale { NumberAnimation { duration: 80 * tema.ritmo } }
                             MouseArea {
                                 id: sobreM
                                 anchors.fill: parent
@@ -435,7 +435,7 @@ Item {
                             radius: Math.max(2, tema.radio * 0.7)
                             color: tema.borde
                             opacity: sobreE.containsMouse ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 90 } }
+                            Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                         }
 
                         // Clic en el nombre: dentro, o quitar si ya lo estaba.

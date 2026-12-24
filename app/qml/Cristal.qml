@@ -40,12 +40,12 @@ Item {
         ScriptAction { script: cristal.parent.transformOrigin = cristal.desde }
         NumberAnimation {
             target: cristal.parent; property: "opacity"
-            from: 0; to: 1; duration: 140; easing.type: Easing.OutQuad
+            from: 0; to: 1; duration: 140 * tema.ritmo; easing.type: Easing.OutQuad
         }
         NumberAnimation {
             target: cristal.parent; property: "scale"
             from: cristal.desde === Item.Center ? 0.94 : 0.97; to: 1
-            duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.3
+            duration: 260 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.3
         }
     }
     readonly property bool conSombra: tema.sombra.a > 0

@@ -14,6 +14,8 @@
 //! Se ejecuta con `tract`, en Rust puro: sin onnxruntime ni nada de C que
 //! haya que empaquetar para cada sistema.
 
+pub mod huella;
+
 use image::{DynamicImage, GenericImageView, ImageBuffer, Luma, RgbaImage};
 use std::path::Path;
 use tract_onnx::prelude::*;

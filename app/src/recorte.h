@@ -46,6 +46,7 @@ public:
 
     bool hayModelo() const;
     bool hayPrograma() const { return !m_programa.isEmpty(); }
+    QString programa() const { return m_programa; }
     bool bajando() const { return m_bajada != nullptr; }
     qreal progreso() const { return m_progreso; }
     int pendientes() const { return m_cola.size() + (m_proceso ? 1 : 0); }
@@ -84,6 +85,7 @@ private:
     QProcess *m_proceso = nullptr;
     QString m_idActual;
     QString m_salida;
+    QString m_plano; // el PNG de un HEIC, para borrarlo al acabar
     QTimer m_tope;
     int m_hechos = 0;
 };

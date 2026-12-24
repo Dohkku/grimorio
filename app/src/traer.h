@@ -33,6 +33,10 @@ public:
     Q_INVOKABLE void pegar(const QString &carpeta);
     /// Lo que se soltó en la ventana.
     Q_INVOKABLE void soltar(const QList<QUrl> &urls, const QString &carpeta);
+    /// Como `soltar`, pero contando cómo acaba: lo nuevo llega con
+    /// `Nucleo::importado` y esta `etiqueta`. Devuelve los ids de lo que ya
+    /// era de esta biblioteca, que no hace falta traer.
+    Q_INVOKABLE QStringList soltarCon(const QList<QUrl> &urls, const QString &etiqueta);
     /// Lo que se soltó desde la ventana de otra biblioteca, la de `raiz`: se
     /// copia con lo que se sabe de cada cosa, no solo el archivo.
     Q_INVOKABLE void deOtra(const QList<QUrl> &urls, const QString &raiz,
@@ -43,6 +47,8 @@ public:
     /// Descarga una URL y la importa con ella como origen.
     Q_INVOKABLE void descargar(const QUrl &url, const QString &carpeta);
     /// Pregunta qué archivos importar (diálogo del escritorio) y los importa.
+    /// Pide una imagen y se la pone de icono a la carpeta.
+    Q_INVOKABLE void elegirIcono(const QString &carpeta);
     Q_INVOKABLE void elegirEImportar(const QString &carpeta);
 
     /// Lo que llega del navegador (ver puerta.h). `origen` es la página de la

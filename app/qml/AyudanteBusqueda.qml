@@ -36,7 +36,7 @@ Item {
     enabled: abierto
     /// Cuánto ha inundado su sitio, de 0 a 1 (Liquido.qml).
     property real avance: abierto ? 1 : 0
-    Behavior on avance { NumberAnimation { duration: ayudante.abierto ? 620 : 380 } }
+    Behavior on avance { NumberAnimation { duration: (ayudante.abierto ? 620 : 380) * tema.ritmo } }
 
     /// La palabra que se escribe ahora.
     readonly property string palabra: campo ? Consulta.ultimaPalabra(campo.text) : ""

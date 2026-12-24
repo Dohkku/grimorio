@@ -115,7 +115,7 @@ launch it from one). With [winget](https://learn.microsoft.com/windows/package-m
 
 | For | Program | Install |
 |---|---|---|
-| video (thumbnail, duration, waveform, H.264 copy) | ffmpeg and ffprobe | `winget install Gyan.FFmpeg` |
+| video (thumbnail, duration, waveform, H.264 copy), and HEIC, AVIF and JPEG XL photos | ffmpeg and ffprobe | `winget install Gyan.FFmpeg` |
 | PDF and `.ai` | pdftoppm and pdfinfo (Poppler) | `winget install oschwartz10612.Poppler` (or download Poppler for Windows and add its `Library\bin` to the `PATH`) |
 | PSD, XCF, font samples | ImageMagick (`magick`) | `winget install ImageMagick.ImageMagick` |
 | EPS | Ghostscript (`gswin64c`) | `winget install ArtifexSoftware.GhostScript` (add its `bin` to the `PATH`) |

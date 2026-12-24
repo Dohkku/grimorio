@@ -404,11 +404,16 @@ fn run(cli: &Cli) -> Result<(), Box<dyn std::error::Error>> {
                 (r.duplicates, "repetidos, no se vuelven a traer"),
                 (inf.en_papelera, "estaban en la papelera de Eagle"),
                 (r.unsupported, "de un formato que Grimorio no guarda"),
-                (inf.ilegibles.len(), "sin ficha o sin archivo"),
+                (inf.ilegibles.len(), "sin archivo"),
+                (inf.sin_ficha, "con la ficha dañada: entran sin etiquetas"),
+                (inf.inteligentes, "carpetas inteligentes, que no se traen"),
             ] {
                 if n > 0 {
                     println!("{}", fmt::dim(&format!("  {n} {que}")));
                 }
+            }
+            for (ext, n) in &inf.sin_soporte {
+                println!("{}", fmt::dim(&format!("    {n} .{ext}")));
             }
             for (path, err) in r.failed.iter().take(10) {
                 println!("  {} {}: {}", fmt::warn("falló"), path.display(), err);

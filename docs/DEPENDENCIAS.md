@@ -48,12 +48,13 @@ Direct dependencies of the core and the CLI:
 |---|---|---|---|
 | `rusqlite` (+ `bundled`) | index and search | MIT | compiles SQLite inside; SQLite is public domain |
 | `serde` / `serde_json` | `item.json`, `library.json`, themes | MIT/Apache-2 | |
-| `image` | decode and scale JPEG/PNG/GIF/WebP/BMP | MIT/Apache-2 | with `default-features = false` |
+| `image` | decode and scale JPEG/PNG/GIF/WebP/BMP/TIFF/ICO/TGA | MIT/Apache-2 | with `default-features = false` |
 | `blake3` | content identity | CC0/Apache-2 | |
 | `rayon` | parallel import | MIT/Apache-2 | |
 | `memmap2` | mapping the thumbnail pack | MIT/Apache-2 | |
 | `thiserror` | core errors | MIT/Apache-2 | |
 | `miniz_oxide` | inflating the zips of 3MF, and of `.kra`, `.ora` and `.sketch` (without `unzip`, which Windows does not have) | MIT/Apache-2/Zlib | it was already compiled in for `image`'s PNG support; naming it adds no code |
+| `resvg` | drawing SVGs | MIT/Apache-2 | pure Rust, without its `svgz` support; brings about 40 small crates. It does not follow links to other files |
 | `clap` | CLI interface | MIT/Apache-2 | only in the `grim` binary |
 | `webp` | lossy WebP for lighter versions | MIT/Apache-2 | compiles libwebp (BSD-3) inside; `image` only writes lossless WebP, and a VP8 encoder of our own would take months |
 | `tract-onnx`, `tract-linalg` | running the background removal model | MIT/Apache-2 | **only in `grim-recorte`**, a separate binary: the core does not link it. Pure Rust, with no onnxruntime to package per system |
@@ -65,6 +66,26 @@ of 179) with the same computation: `herramientas/modelo/preparar.py` rebuilds it
 from the original and checks both hashes. The packages take it from the
 project's own `modelo-isnet-1` release, never from another project's. A build
 from source without it downloads it from there, asking first.
+
+«Similar to this one» uses DINOv2 small (Meta, Apache-2.0), in the same
+`grim-recorte`. It **does not ship with the program**: it is an 88 MB download
+when you install the add-on, from a fixed revision of the `Xenova/dinov2-small`
+repository on Hugging Face, and its SHA-256 is checked before it is used.
+
+## Outside services
+
+Grimorio needs none of them and never calls one on its own. Only if you use the
+add-on:
+
+| Service | When | What is sent |
+|---|---|---|
+| Art Institute of Chicago, Cleveland Museum of Art, The Met, Wikimedia Commons, Poly Haven, Openverse | when searching outside | the words typed |
+| Freesound | when searching outside, with your own key | the words and the key |
+| Ollama | when running a recipe or asking for ideas, if chosen | the chosen images, scaled down, to the address set (this computer by default) |
+| Claude (Anthropic) | the same, if chosen | the chosen images, scaled down, with your own key |
+
+From museums, only what they mark as public domain or CC0 is shown. Keys are
+kept apart from the settings, in `claves.ini`, which only its owner can read.
 
 The **Inter** typeface (Rasmus Andersson, SIL Open Font License 1.1) ships
 inside the program, in `app/letras/` with its license next to it. The glass
@@ -91,7 +112,7 @@ warnings to keep in mind before choosing it for the interface:
 3. There is no `qsb` and no QtShaderTools in the base installation: without an
    extra package no custom `ShaderEffect` can be compiled.
 
-## Pending decisions for v1
+## Pending decisions
 
 | Area | Choice | License | Why |
 |---|---|---|---|
@@ -109,9 +130,10 @@ is required: without them files are still imported, just missing something.
 
 | Program | What for | Without it |
 |---|---|---|
-| `ffmpeg` / `ffprobe` | frame and duration of videos; H.264 copy of what Qt cannot open; waveform and spectrum | video with no thumbnail, sound with no waveform |
+| `ffmpeg` / `ffprobe` | frame and duration of videos; H.264 copy of what Qt cannot open; waveform and spectrum; HEIC, AVIF and JPEG XL photos | video with no thumbnail, sound with no waveform |
 | `pdftoppm` / `pdfinfo` | first page and the viewer's pages | PDF with no thumbnail or viewer |
 | `blender` | opening `.blend` and `.fbx` (`blender -b`, with no window) | imported blind |
+| `heif-dec` (libheif) | HEIC, HEIF and AVIF, if ffmpeg can't | ImageMagick is tried |
 | ImageMagick (`magick`, or `convert` in version 6) | PSD, XCF and font samples | imported blind |
 | `gs` (Ghostscript; `gswin64c` on Windows) | EPS | imported blind |
 

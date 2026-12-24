@@ -40,7 +40,7 @@ Item {
         anchors.fill: parent
         color: divisor.vivo ? tema.seleccion : tema.borde
         opacity: divisor.vivo ? 1 : 0.7
-        Behavior on color { ColorAnimation { duration: 90 } }
+        Behavior on color { ColorAnimation { duration: 90 * tema.ritmo } }
     }
 
     Rectangle {
@@ -52,9 +52,9 @@ Item {
         color: raton.pressed ? tema.seleccion : tema.texto
         // Arrastrando, quien va con el ratón es el borde del fantasma.
         opacity: raton.pressed ? (Math.abs(raton.total) > 2 ? 0 : 1) : divisor.vivo ? 0.55 : 0
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on height { NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+        Behavior on opacity { NumberAnimation { duration: 140 * tema.ritmo } }
+        Behavior on color { ColorAnimation { duration: 120 * tema.ritmo } }
     }
 
     MouseArea {

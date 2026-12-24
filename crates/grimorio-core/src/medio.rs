@@ -40,6 +40,8 @@ pub enum Familia {
     Modelo,
     /// Páginas web guardadas enteras, en un `.html` que se abre sin conexión.
     Web,
+    /// Una mesa con elementos de la biblioteca colocados (ver lienzo.rs).
+    Lienzo,
 }
 
 impl Familia {
@@ -53,6 +55,7 @@ impl Familia {
             Familia::Tipografia => "tipografia",
             Familia::Modelo => "modelo",
             Familia::Web => "web",
+            Familia::Lienzo => "lienzo",
         }
     }
 
@@ -70,6 +73,7 @@ impl Familia {
             "tipografia" | "tipografía" | "fuente" | "font" => Some(Familia::Tipografia),
             "modelo" | "model" | "3d" | "malla" | "pieza" => Some(Familia::Modelo),
             "web" | "pagina" | "página" | "page" | "html" => Some(Familia::Web),
+            "lienzo" | "canva" | "canvas" | "moodboard" | "tablero" => Some(Familia::Lienzo),
             _ => None,
         }
     }
@@ -86,6 +90,7 @@ const TABLA: &[(Familia, &[&str])] = &[
         Familia::Imagen,
         &[
             "jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "ico", "tga", "avif", "svg",
+            "heic", "heif", "hif", "jxl",
             // Los de diseño entran como imágenes: lo que se mira de ellos es
             // cómo quedan. La imagen la saca diseno.rs con su herramienta.
             "psd", "psb", "xcf", "kra", "ora", "sketch", "ai", "eps",
@@ -116,6 +121,7 @@ const TABLA: &[(Familia, &[&str])] = &[
         &["stl", "obj", "ply", "glb", "gltf", "3mf", "blend", "fbx"],
     ),
     (Familia::Web, &["html", "htm"]),
+    (Familia::Lienzo, &[crate::lienzo::EXT]),
 ];
 
 /// La familia de una extensión, o `None` si no es nada que sepamos guardar.
@@ -221,7 +227,7 @@ pub fn que_leer(ext: &str) -> Lectura {
     match familia_de(&e) {
         Some(Familia::Imagen) if crate::diseno::es_diseno(&e) => Lectura::Nada,
         Some(Familia::Imagen) if !image_ops::is_supported(&e) => Lectura::Nada,
-        Some(Familia::Imagen) | Some(Familia::Raw) => Lectura::Entero,
+        Some(Familia::Imagen) | Some(Familia::Raw) | Some(Familia::Lienzo) => Lectura::Entero,
         Some(Familia::Modelo) if crate::modelo3d::PROPIAS.contains(&e.as_str()) => {
             Lectura::Entero
         }
@@ -238,6 +244,12 @@ pub fn que_leer(ext: &str) -> Lectura {
 /// Basta con pasar lo que pide [`que_leer`]; con más no cambia nada.
 pub fn abrir(ruta: &Path, ext: &str, bytes: &[u8]) -> Result<Lienzo> {
     match familia_de(ext) {
+        Some(Familia::Imagen) if crate::foto::es_foto(ext) => {
+            Ok(match crate::foto::leer(ruta, ext, Some(crate::foto::LADO_CARA)) {
+                Ok((img, ancho, alto)) => Lienzo { ancho, alto, ..Lienzo::de_imagen(img) },
+                Err(e) => Lienzo::a_ciegas(e),
+            })
+        }
         Some(Familia::Imagen) if crate::diseno::es_diseno(ext) => {
             Ok(match crate::diseno::previa(ruta, ext) {
                 Ok(img) => Lienzo::de_imagen(img),
@@ -256,20 +268,32 @@ pub fn abrir(ruta: &Path, ext: &str, bytes: &[u8]) -> Result<Lienzo> {
         Some(Familia::Imagen) => {
             if !image_ops::is_supported(ext) {
                 // Un formato de la familia que este núcleo todavía no decodifica
-                // —SVG, AVIF— entra igual.
+                // entra igual.
                 return Ok(Lienzo::a_ciegas(if idioma::ingles() {
                     format!("can't draw .{ext} yet")
                 } else {
                     format!("todavía no sé dibujar .{ext}")
                 }));
             }
-            Ok(Lienzo::de_imagen(image_ops::decode(bytes)?))
+            match image_ops::decode_como(bytes, ext) {
+                Ok(img) => Ok(Lienzo::de_imagen(img)),
+                // De un TIFF hay mil variantes, y una que no se sepa leer no
+                // está rota: entra a ciegas, como antes de saber leer ninguna.
+                Err(e) if matches!(ext.to_ascii_lowercase().as_str(), "tif" | "tiff" | "ico" | "tga") => {
+                    Ok(Lienzo::a_ciegas(e.to_string()))
+                }
+                Err(e) => Err(e),
+            }
         }
         Some(Familia::Video) => Ok(de_video(ruta)),
         Some(Familia::Audio) => Ok(de_audio(ruta, bytes)),
         Some(Familia::Documento) => Ok(de_pdf(ruta)),
         Some(Familia::Modelo) => Ok(de_modelo(ruta, ext, bytes)),
         Some(Familia::Web) => Ok(de_web(bytes)),
+        Some(Familia::Lienzo) => Ok(match crate::lienzo::dibujar(ruta, bytes) {
+            Some(img) => Lienzo::de_imagen(img),
+            None => Lienzo::a_ciegas(t("el lienzo está dañado", "the canvas is damaged")),
+        }),
         Some(Familia::Raw) => match crate::raw::previa(bytes) {
             // Las medidas son las de la vista previa, no las del negativo: son
             // las únicas que conocemos sin revelarlo, y decir un número
@@ -502,24 +526,32 @@ fn datos_de_video(ruta: &Path) -> Option<(u32, u32, Option<u64>)> {
             "-select_streams",
             "v:0",
             "-show_entries",
-            "stream=width,height",
+            "stream=width,height:stream_side_data=rotation:stream_tags=rotate",
             "-show_entries",
             "format=duration",
             "-of",
-            "default=nw=1:nk=1",
+            "default=nw=1",
             &ruta.to_string_lossy(),
         ],
         TOPE_INFORME,
     )
     .ok()?;
-    let mut lineas = dijo.lines();
-    let w = lineas.next()?.trim().parse().unwrap_or(0);
-    let h = lineas.next()?.trim().parse().unwrap_or(0);
-    let dur = lineas
-        .next()
-        .and_then(|l| l.trim().parse::<f64>().ok())
-        .filter(|d| d.is_finite() && *d > 0.0)
-        .map(|d| (d * 1000.0) as u64);
+    // Con nombre y no por orden: el giro solo sale si lo hay.
+    let dato = |claves: &[&str]| {
+        dijo.lines()
+            .filter_map(|l| l.split_once('='))
+            .find(|(k, _)| claves.contains(k))
+            .and_then(|(_, v)| v.trim().parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+    };
+    let (mut w, mut h) = (dato(&["width"])? as u32, dato(&["height"])? as u32);
+    // Un móvil graba tumbado y apunta aparte que hay que girarlo. Lo que
+    // cuenta es cómo se ve: sin esto, un vídeo vertical tenía hueco apaisado.
+    let giro = dato(&["rotation", "TAG:rotate"]).unwrap_or(0.0).abs() as u32 % 180;
+    if giro == 90 {
+        std::mem::swap(&mut w, &mut h);
+    }
+    let dur = dato(&["duration"]).filter(|d| *d > 0.0).map(|d| (d * 1000.0) as u64);
     Some((w, h, dur))
 }
 
@@ -761,6 +793,18 @@ mod tests_fuera {
         );
         let d = l.duracion_ms.expect("y su duración");
         assert!((2500..3500).contains(&d), "duró {d} ms");
+
+        // El mismo, como lo deja un móvil en vertical: tumbado y con la nota
+        // de que hay que girarlo. Los ffmpeg viejos no saben ponerla.
+        let girado = tmp.con_extension("mov");
+        let (de, a) = (video.to_string_lossy(), girado.to_string_lossy());
+        let args = ["-v", "error", "-display_rotation", "90", "-i", &de, "-c", "copy", "-y", &a];
+        if externo::correr("ffmpeg", &args, Duration::from_secs(30)).is_ok() {
+            let l = abrir(&girado, "mov", &[]).unwrap();
+            assert_eq!((l.ancho, l.alto), (240, 320), "las medidas son las que se ven");
+            assert!(l.duracion_ms.is_some());
+            let _ = std::fs::remove_file(&girado);
+        }
         let _ = std::fs::remove_file(&video);
     }
 

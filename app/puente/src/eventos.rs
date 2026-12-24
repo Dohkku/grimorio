@@ -134,6 +134,24 @@ pub enum Evento<'a> {
         repetidos: Vec<ElementoJson>,
         fallos: Vec<String>,
     },
+    /// Lo que hay en un lienzo y cómo es cada elemento de los que apunta. Con
+    /// `id` vacío, solo los elementos: los pidió `piezas_de`.
+    Lienzo {
+        id: &'a str,
+        piezas: &'a [grimorio_core::lienzo::Pieza],
+        elementos: Vec<PiezaJson>,
+    },
+    /// Lo que encontró el panel de buscar, y con qué.
+    Panel { que: &'a str, elementos: Vec<PiezaJson> },
+    Aplanado { id: &'a str, ruta: &'a str },
+    /// Las huellas que faltan: `[id, previsualización]`.
+    Huellas { faltan: Vec<(&'a str, String)> },
+    /// La miniatura de un lienzo cambió: la URL es la misma y hay que decirlo.
+    LienzoCara { id: &'a str },
+    Lienzos { lista: Vec<ElementoJson> },
+    /// Los ids de lo que acaba de entrar, venga de donde venga. Es a lo que se
+    /// agarran los complementos que trabajan al importar.
+    Entraron { ids: &'a [String] },
     /// Lo que pesaría una versión, antes de crearla.
     Estimacion {
         cmd: u64,
@@ -214,6 +232,24 @@ pub struct VersionJson {
     pub receta: Option<String>,
 }
 
+/// Un elemento visto desde un lienzo. Los que ya no están no salen.
+#[derive(Serialize)]
+pub struct PiezaJson {
+    pub id: String,
+    pub nombre: String,
+    /// Alto entre ancho, con el giro ya contado.
+    pub proporcion: f64,
+    pub giro: u16,
+    pub previa: String,
+    pub adulto: bool,
+    pub duracion: u64,
+    pub lienzo: bool,
+    /// Lo que ya tiene puesto: para que una receta no lo pise.
+    pub nota: bool,
+    pub etiquetas: Vec<String>,
+    pub carpetas: Vec<String>,
+}
+
 #[derive(Serialize)]
 pub struct RepartoJson {
     pub familia: String,
@@ -227,6 +263,8 @@ pub struct CarpetaJson<'a> {
     pub nombre: &'a str,
     pub padre: Option<&'a str>,
     pub color: Option<&'a str>,
+    pub icono: Option<&'a str>,
+    pub etiquetas: &'a [String],
     pub pos: i64,
 }
 
@@ -329,6 +367,8 @@ pub fn carpetas(aviso: &Aviso, lib: &Library) {
             nombre: &f.name,
             padre: f.parent.as_deref(),
             color: f.color.as_deref(),
+            icono: f.icon.as_deref(),
+            etiquetas: &f.tags,
             pos: f.pos,
         })
         .collect();
@@ -417,6 +457,70 @@ fn versiones(lib: &Library, it: &grimorio_core::Item) -> Vec<VersionJson> {
             alto: v.height,
         })
         .collect()
+}
+
+pub fn lienzo(
+    aviso: &Aviso,
+    lib: &Library,
+    id: &str,
+    piezas: &[grimorio_core::lienzo::Pieza],
+    ids: &[String],
+) {
+    manda(aviso, &Evento::Lienzo { id, piezas, elementos: elementos(lib, ids) });
+}
+
+pub fn panel(aviso: &Aviso, lib: &Library, que: &str, ids: &[String]) {
+    manda(aviso, &Evento::Panel { que, elementos: elementos(lib, ids) });
+}
+
+pub fn huellas(aviso: &Aviso, faltan: &[(String, std::path::PathBuf)]) {
+    let faltan = faltan.iter().map(|(id, p)| (id.as_str(), p.to_string_lossy().into_owned())).collect();
+    manda(aviso, &Evento::Huellas { faltan });
+}
+
+fn elementos(lib: &Library, ids: &[String]) -> Vec<PiezaJson> {
+    let mut vistos = std::collections::HashSet::new();
+    ids
+        .iter()
+        .filter(|i| vistos.insert(i.as_str()))
+        .filter_map(|i| lib.load_item(i).ok())
+        .filter(|i| !i.trashed)
+        .map(|i| PiezaJson {
+            proporcion: grimorio_core::lienzo::proporcion(&i),
+            giro: i.rotation,
+            previa: Some(lib.preview_path(&i.id))
+                .filter(|p| p.is_file())
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            adulto: i.adult,
+            duracion: i.duration_ms.unwrap_or(0),
+            lienzo: i.ext == grimorio_core::lienzo::EXT,
+            nota: i.note.as_deref().is_some_and(|n| !n.trim().is_empty()),
+            etiquetas: i.tags,
+            carpetas: i.folders,
+            nombre: i.name,
+            id: i.id,
+        })
+        .collect()
+}
+
+pub fn aplanado(aviso: &Aviso, id: &str, ruta: &str) {
+    manda(aviso, &Evento::Aplanado { id, ruta });
+}
+
+pub fn lienzo_cara(aviso: &Aviso, id: &str) {
+    manda(aviso, &Evento::LienzoCara { id });
+}
+
+pub fn lienzos(aviso: &Aviso, lista: impl Iterator<Item = (String, String)>) {
+    let lista = lista.map(|(id, nombre)| ElementoJson { id, nombre }).collect();
+    manda(aviso, &Evento::Lienzos { lista });
+}
+
+pub fn entraron(aviso: &Aviso, ids: &[String]) {
+    if !ids.is_empty() {
+        manda(aviso, &Evento::Entraron { ids });
+    }
 }
 
 pub fn importado(aviso: &Aviso, lib: &Library, etiqueta: &str, r: &grimorio_core::import::ImportReport) {

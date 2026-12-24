@@ -47,12 +47,13 @@ Dependencias directas del núcleo y el CLI:
 |---|---|---|---|
 | `rusqlite` (+ `bundled`) | índice y búsqueda | MIT | compila SQLite dentro; SQLite es dominio público |
 | `serde` / `serde_json` | `item.json`, `library.json`, temas | MIT/Apache-2 | |
-| `image` | decodificar y escalar JPEG/PNG/GIF/WebP/BMP | MIT/Apache-2 | con `default-features = false` |
+| `image` | decodificar y escalar JPEG/PNG/GIF/WebP/BMP/TIFF/ICO/TGA | MIT/Apache-2 | con `default-features = false` |
 | `blake3` | identidad de contenido | CC0/Apache-2 | |
 | `rayon` | importación en paralelo | MIT/Apache-2 | |
 | `memmap2` | mapear el pack de miniaturas | MIT/Apache-2 | |
 | `thiserror` | errores del núcleo | MIT/Apache-2 | |
 | `miniz_oxide` | inflar los zip de 3MF, y de `.kra`, `.ora` y `.sketch` (sin `unzip`, que en Windows no está) | MIT/Apache-2/Zlib | ya venía compilado dentro por el PNG de `image`; nombrarla no añade código |
+| `resvg` | dibujar los SVG | MIT/Apache-2 | Rust puro, sin sus funciones de descompresión `svgz`; trae unos 40 crates pequeños. No sigue enlaces a otros archivos |
 | `clap` | interfaz del CLI | MIT/Apache-2 | solo en el binario `grim` |
 | `webp` | WebP con pérdida para las versiones ligeras | MIT/Apache-2 | compila libwebp (BSD-3) dentro; `image` solo escribe WebP sin pérdida, y un codificador VP8 propio son meses |
 | `tract-onnx`, `tract-linalg` | ejecutar el modelo que quita fondos | MIT/Apache-2 | **solo en `grim-recorte`**, un binario aparte: el núcleo no lo enlaza. Rust puro, sin onnxruntime que empaquetar por sistema |
@@ -64,6 +65,28 @@ de 179) y el mismo cálculo: `herramientas/modelo/preparar.py` lo rehace desde
 el original y comprueba las dos huellas. Los paquetes lo toman de la release
 propia `modelo-isnet-1`, no de la de otro proyecto. Lo que se compila desde el
 código sin él lo baja de ahí, preguntando antes.
+
+«Parecidas a esta» usa DINOv2 small (Meta, Apache-2.0), en el mismo
+`grim-recorte`. **No viene con el programa**: son 88 MB que se bajan al
+instalar el complemento, de una revisión fija del repositorio
+`Xenova/dinov2-small` en Hugging Face, y se comprueba su SHA-256 antes de
+usarlo.
+
+## Servicios de fuera
+
+Grimorio no los necesita para nada y no llama a ninguno por su cuenta. Solo si
+se usa el complemento:
+
+| Servicio | Cuándo | Qué se le manda |
+|---|---|---|
+| Art Institute of Chicago, Cleveland Museum of Art, The Met, Wikimedia Commons, Poly Haven, Openverse | al buscar fuera | las palabras escritas |
+| Freesound | al buscar fuera, con una clave propia | las palabras y la clave |
+| Ollama | al pasar una receta o pedir ideas, si se elige | las imágenes elegidas, reducidas, a la dirección puesta (de fábrica, el propio ordenador) |
+| Claude (Anthropic) | lo mismo, si se elige | las imágenes elegidas, reducidas, con la clave de quien lo usa |
+
+De los museos solo se enseña lo que ellos marcan como dominio público o CC0. Las
+claves se guardan aparte de los ajustes, en `claves.ini`, que solo puede leer su
+dueño.
 
 La letra **Inter** (Rasmus Andersson, SIL Open Font License 1.1) va dentro
 del programa, en `app/letras/` con su licencia al lado. La usan los temas de
@@ -90,7 +113,7 @@ avisos que hay que tener en cuenta antes de elegirlo como interfaz:
 3. No hay `qsb` ni QtShaderTools en la instalación base: sin un paquete extra no
    se puede compilar ningún `ShaderEffect` propio.
 
-## Decisiones pendientes de cara a v1
+## Decisiones pendientes
 
 | Área | Elección | Licencia | Por qué |
 |---|---|---|---|
@@ -108,9 +131,10 @@ es obligatoria: sin ellas los archivos entran igual y les falta algo.
 
 | Programa | Para qué | Sin él |
 |---|---|---|
-| `ffmpeg` / `ffprobe` | fotograma y duración de vídeos; copia en H.264 de lo que Qt no abre; onda y espectro | vídeo sin cara, sonido sin onda |
+| `ffmpeg` / `ffprobe` | fotograma y duración de vídeos; copia en H.264 de lo que Qt no abre; onda y espectro; fotos HEIC, AVIF y JPEG XL | vídeo sin cara, sonido sin onda |
 | `pdftoppm` / `pdfinfo` | primera página y páginas del visor | PDF sin cara ni visor |
 | `blender` | abrir `.blend` y `.fbx` (`blender -b`, sin ventana) | entran a ciegas |
+| `heif-dec` (libheif) | HEIC, HEIF y AVIF, si ffmpeg no puede | se prueba con ImageMagick |
 | ImageMagick (`magick`, o `convert` en la versión 6) | PSD, XCF y muestras de tipografías | entran a ciegas |
 | `gs` (Ghostscript; `gswin64c` en Windows) | EPS | entra a ciegas |
 

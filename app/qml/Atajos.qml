@@ -28,6 +28,8 @@ QtObject {
             { clave: "copiar", texto: qsTr("copiar"), teclas: ["Ctrl+C", "Ctrl+Ins"] },
             { clave: "ruta", texto: qsTr("copiar la ruta"), teclas: ["Ctrl+Shift+C"] },
             { clave: "flotar", texto: qsTr("dejar flotando encima"), teclas: ["Ctrl+T"] },
+            { clave: "archivar", texto: qsTr("mover a una carpeta"), teclas: ["F"] },
+            { clave: "repetir", texto: qsTr("mover a la última carpeta"), teclas: ["Shift+D"] },
             { clave: "etiquetar", texto: qsTr("etiquetar"), teclas: ["Ctrl+K"] },
             { clave: "renombrar", texto: qsTr("renombrar"), teclas: ["F2"] },
             { clave: "exportar", texto: qsTr("exportar"), teclas: ["Ctrl+E"] },
@@ -37,6 +39,7 @@ QtObject {
             { clave: "pegar", texto: qsTr("pegar"), teclas: ["Ctrl+V", "Shift+Ins"] },
             { clave: "capturar", texto: qsTr("capturar una zona"), teclas: ["Ctrl+Shift+X"] },
             { clave: "carpeta", texto: qsTr("nueva carpeta"), teclas: ["Ctrl+Shift+N"] },
+            { clave: "buscarCarpeta", texto: qsTr("buscar carpeta"), teclas: ["Ctrl+Shift+F"] },
             { clave: "deshacer", texto: qsTr("deshacer"), teclas: ["Ctrl+Z"] },
             { clave: "rehacer", texto: qsTr("rehacer"), teclas: ["Ctrl+Shift+Z", "Ctrl+Y"] }
         ] },

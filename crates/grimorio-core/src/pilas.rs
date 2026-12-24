@@ -405,24 +405,41 @@ impl Library {
             }));
         }
         let fuente = self.load_item(id)?;
-        if !crate::image_ops::is_supported(&fuente.ext) {
+        let foto = crate::foto::es_foto(&fuente.ext);
+        if !foto && !crate::image_ops::is_supported(&fuente.ext) {
             return Err(Error::Invalid(if idioma::ingles() {
                 format!(
-                    "for now versions can only be made from jpg, png, webp, gif or bmp images, and this is {}",
+                    "versions can only be made from images, and this is {}",
                     fuente.ext
                 )
             } else {
                 format!(
-                    "por ahora solo se sacan versiones de imágenes jpg, png, webp, gif o bmp, y esto es {}",
+                    "solo se sacan versiones de imágenes, y esto es {}",
                     fuente.ext
                 )
             }));
         }
         let ruta = self.original_path(&fuente);
-        let bytes = std::fs::read(&ruta).map_err(|e| Error::io(&ruta, e))?;
-        let img = crate::image_ops::decode(&bytes)?;
+        let img = if foto {
+            crate::foto::leer(&ruta, &fuente.ext, None).map_err(Error::Invalid)?.0
+        } else {
+            let bytes = std::fs::read(&ruta).map_err(|e| Error::io(&ruta, e))?;
+            crate::image_ops::decode_como(&bytes, &fuente.ext)?
+        };
         let salida = codificar(&img, &formato, receta)?;
         Ok((fuente, formato, salida))
+    }
+
+    /// El original como PNG en `cache/versiones`, para quien solo sabe abrir los
+    /// formatos corrientes. Quien lo pide lo borra.
+    pub fn aplanar(&self, id: &str) -> Result<std::path::PathBuf> {
+        let i = self.load_item(id)?;
+        let (img, ..) = crate::foto::leer(&self.original_path(&i), &i.ext, None).map_err(Error::Invalid)?;
+        let dir = self.root().join("cache").join("versiones");
+        std::fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
+        let ruta = dir.join(format!("plano-{id}.png"));
+        img.save(&ruta).map_err(|e| Error::Invalid(e.to_string()))?;
+        Ok(ruta)
     }
 
     /// Lo que una principal nueva toma de la vieja, más salir de la pila.

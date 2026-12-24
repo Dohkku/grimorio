@@ -44,7 +44,7 @@ Rectangle {
     property real abertura: abierta ? 1 : 0
     Behavior on abertura {
         NumberAnimation {
-            duration: estado.abierta ? 360 : 240
+            duration: (estado.abierta ? 360 : 240) * tema.ritmo
             easing.type: estado.abierta ? Easing.OutBack : Easing.InOutCubic
             easing.overshoot: 0.8
         }
@@ -59,7 +59,7 @@ Rectangle {
     onPedidoChanged: if (abierta) ancho = pedido
     onAbiertaChanged: if (abierta) ancho = pedido
     property real anchoVivo: ancho
-    Behavior on anchoVivo { enabled: estado.abertura > 0.5; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on anchoVivo { enabled: estado.abertura > 0.5; NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutCubic } }
     width: Math.min(tope, height + Math.max(0, anchoVivo - height) * abertura)
 
     HoverHandler {
@@ -81,7 +81,7 @@ Rectangle {
         width: estado.trabajando ? parent.width * Math.max(0.02, estado.hechos / estado.deCuantos) : 0
         visible: width > 0
         clip: true
-        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 220 * tema.ritmo; easing.type: Easing.OutCubic } }
 
         Rectangle {
             // Del ancho de la gota entera y recortado por `relleno`: así la

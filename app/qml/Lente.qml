@@ -47,18 +47,18 @@ Item {
     property bool suelta: false
     Timer { interval: 150; running: lente.visible && !lente.suelta; onTriggered: lente.suelta = true }
     onVisibleChanged: if (!visible) suelta = false
-    Behavior on cabeza { enabled: lente.suelta; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on cola { enabled: lente.suelta; NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
-    Behavior on anchoVivo { enabled: lente.suelta; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on cabeza { enabled: lente.suelta; NumberAnimation { duration: 200 * tema.ritmo; easing.type: Easing.OutCubic } }
+    Behavior on cola { enabled: lente.suelta; NumberAnimation { duration: 460 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
+    Behavior on anchoVivo { enabled: lente.suelta; NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
     // Mientras viaja se aplasta un poco: se estira a lo largo y adelgaza.
     readonly property real estiron: Math.min(1, Math.abs(cabeza - cola) / Math.max(1, anchoVivo))
     readonly property bool viajando: Math.abs(cabeza - cola) > 0.5
     property real asomo: rozada && rozada !== pieza
                          ? (vertical ? rozada.y + rozada.height / 2 : rozada.x + rozada.width / 2) : destino + ancho / 2
-    Behavior on asomo { enabled: lente.suelta; NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+    Behavior on asomo { enabled: lente.suelta; NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
     /// Cuánto dobla de más: todo de viaje, lo justo en su sitio.
     property real agitada: viajando ? 1 : 0
-    Behavior on agitada { NumberAnimation { duration: lente.viajando ? 90 : 260; easing.type: Easing.OutCubic } }
+    Behavior on agitada { NumberAnimation { duration: (lente.viajando ? 90 : 260) * tema.ritmo; easing.type: Easing.OutCubic } }
 
     // Lo que hay debajo, para capturarlo. No se pinta en pantalla
     // (`esconderFuente`): una lente no puede mirar a algo que la contenga.

@@ -84,7 +84,7 @@ function etiquetados(n) {
 }
 
 /// Los números de `GrimFamilia`, repetidos aquí porque QML no ve el enum de C.
-var IMAGEN = 0, RAW = 1, VIDEO = 2, AUDIO = 3, DOCUMENTO = 4, TIPOGRAFIA = 5, MODELO = 6, WEB = 7
+var IMAGEN = 0, RAW = 1, VIDEO = 2, AUDIO = 3, DOCUMENTO = 4, TIPOGRAFIA = 5, MODELO = 6, WEB = 7, LIENZO = 8
 
 /// Segundos en "1:23" o "1:02:03". Sin ceros a la izquierda en la primera
 /// cifra: "0:07" y no "00:07", que es como lo escribe todo el mundo.
@@ -113,6 +113,8 @@ function insignia(familia, ext, segundos) {
         return String(ext || "").toUpperCase()
     case WEB:
         return "WEB"
+    case LIENZO:
+        return en() ? "canvas" : "lienzo"
     default:
         return ""
     }
@@ -128,6 +130,7 @@ function nombreFamilia(f) {
         case RAW: return "raw photo"
         case MODELO: return "3D model"
         case WEB: return "web page"
+        case LIENZO: return "canvas"
         default: return "image"
         }
     }
@@ -139,6 +142,7 @@ function nombreFamilia(f) {
     case RAW: return "negativo"
     case MODELO: return "modelo 3D"
     case WEB: return "página web"
+    case LIENZO: return "lienzo"
     default: return "imagen"
     }
 }
@@ -147,7 +151,8 @@ function nombreFamilia(f) {
 /// "tipografia"…): así llega en el reparto del pie de la barra lateral.
 function nombreFamiliaPorClave(clave) {
     var n = { "imagen": IMAGEN, "raw": RAW, "video": VIDEO, "audio": AUDIO,
-              "documento": DOCUMENTO, "tipografia": TIPOGRAFIA, "modelo": MODELO, "web": WEB }[clave]
+              "documento": DOCUMENTO, "tipografia": TIPOGRAFIA, "modelo": MODELO, "web": WEB,
+              "lienzo": LIENZO }[clave]
     return nombreFamilia(n === undefined ? IMAGEN : n)
 }
 

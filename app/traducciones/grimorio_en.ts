@@ -79,6 +79,14 @@
         <translation>float on top</translation>
     </message>
     <message>
+        <source>mover a una carpeta</source>
+        <translation>move to a folder</translation>
+    </message>
+    <message>
+        <source>mover a la última carpeta</source>
+        <translation>move to the last folder</translation>
+    </message>
+    <message>
         <source>etiquetar</source>
         <translation>tag</translation>
     </message>
@@ -109,6 +117,10 @@
     <message>
         <source>nueva carpeta</source>
         <translation>new folder</translation>
+    </message>
+    <message>
+        <source>buscar carpeta</source>
+        <translation>find folder</translation>
     </message>
     <message>
         <source>deshacer</source>
@@ -308,6 +320,26 @@
         <translation>new folder</translation>
     </message>
     <message>
+        <source>buscar y filtrar carpetas</source>
+        <translation>find and filter folders</translation>
+    </message>
+    <message>
+        <source>buscar carpeta…</source>
+        <translation>find folder…</translation>
+    </message>
+    <message>
+        <source>vacías</source>
+        <translation>empty</translation>
+    </message>
+    <message>
+        <source>vinculadas</source>
+        <translation>linked</translation>
+    </message>
+    <message>
+        <source>ninguna carpeta encaja</source>
+        <translation>no folder matches</translation>
+    </message>
+    <message>
         <source>nombre de la carpeta…</source>
         <translation>folder name…</translation>
     </message>
@@ -431,6 +463,10 @@
         <translation>list</translation>
     </message>
     <message>
+        <source>tamaño de las celdas (Ctrl+rueda)</source>
+        <translation>thumbnail size (Ctrl+wheel)</translation>
+    </message>
+    <message>
         <source>nombre, de la Z a la A</source>
         <translation>name, Z to A</translation>
     </message>
@@ -501,6 +537,10 @@
     <message>
         <source>páginas web</source>
         <translation>web pages</translation>
+    </message>
+    <message>
+        <source>lienzos</source>
+        <translation>canvases</translation>
     </message>
     <message>
         <source>etiquetas</source>
@@ -588,6 +628,45 @@
     </message>
 </context>
 <context>
+    <name>BibliotecaNueva</name>
+    <message>
+        <source>Biblioteca nueva</source>
+        <translation>New library</translation>
+    </message>
+    <message>
+        <source>Nombre</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Referencias, Cliente, Personajes…</source>
+        <translation>References, Client, Characters…</translation>
+    </message>
+    <message>
+        <source>Dónde</source>
+        <translation>Where</translation>
+    </message>
+    <message>
+        <source>elegir…</source>
+        <translation>choose…</translation>
+    </message>
+    <message>
+        <source>Carpeta</source>
+        <translation>Folder</translation>
+    </message>
+    <message>
+        <source>sale del nombre</source>
+        <translation>follows the name</translation>
+    </message>
+    <message>
+        <source>cancelar</source>
+        <translation>cancel</translation>
+    </message>
+    <message>
+        <source>crear y abrir</source>
+        <translation>create and open</translation>
+    </message>
+</context>
+<context>
     <name>Bibliotecas</name>
     <message>
         <source>«%1» no es una biblioteca de Grimorio (o ya no está)</source>
@@ -600,6 +679,34 @@
     <message>
         <source>no pude arrancar Grimorio con «%1»</source>
         <translation>could not start Grimorio with «%1»</translation>
+    </message>
+    <message>
+        <source>Dónde guardar la biblioteca nueva</source>
+        <translation>Where to keep the new library</translation>
+    </message>
+    <message>
+        <source>falta el nombre de la carpeta</source>
+        <translation>the folder name is missing</translation>
+    </message>
+    <message>
+        <source>falta dónde guardarla</source>
+        <translation>the place to keep it is missing</translation>
+    </message>
+    <message>
+        <source>la dirección tiene que ser completa</source>
+        <translation>the path has to be a full one</translation>
+    </message>
+    <message>
+        <source>esa dirección no existe</source>
+        <translation>that path doesn&apos;t exist</translation>
+    </message>
+    <message>
+        <source>no tienes permiso para escribir ahí</source>
+        <translation>you don&apos;t have permission to write there</translation>
+    </message>
+    <message>
+        <source>ahí ya hay algo con ese nombre</source>
+        <translation>there is already something with that name there</translation>
     </message>
     <message>
         <source>Carpeta para la biblioteca nueva</source>
@@ -646,6 +753,85 @@
     <message>
         <source>captura %1.png</source>
         <translation>capture %1.png</translation>
+    </message>
+</context>
+<context>
+    <name>Complementos</name>
+    <message>
+        <source>quitar el fondo</source>
+        <translation>remove background</translation>
+    </message>
+    <message>
+        <source>Deja solo la figura. El original no se toca.</source>
+        <translation>Keeps only the subject. The original is not touched.</translation>
+    </message>
+    <message>
+        <source>Mira la imagen que elijas y guarda una versión nueva en su pila. Trabaja en tu ordenador.</source>
+        <translation>Looks at the image you pick and saves a new version in its stack. It works on your computer.</translation>
+    </message>
+    <message>
+        <source>Elige una imagen y salen las tuyas que se le parecen.</source>
+        <translation>Pick an image and see the ones you have that look like it.</translation>
+    </message>
+    <message>
+        <source>parecidas</source>
+        <translation>similar</translation>
+    </message>
+    <message>
+        <source>Compara forma, composición y textura. La primera vez recorre la biblioteca y guarda una huella de cada imagen. Trabaja en tu ordenador; solo usa internet para bajar el modelo.</source>
+        <translation>Compares shape, composition and texture. The first time it goes through the library and keeps a fingerprint of each image. It works on your computer; it only goes online to download the model.</translation>
+    </message>
+    <message>
+        <source>mirando tu biblioteca: %1 de %2</source>
+        <translation>looking through your library: %1 of %2</translation>
+    </message>
+    <message>
+        <source>nombrar y etiquetar</source>
+        <translation>name and tag</translation>
+    </message>
+    <message>
+        <source>Pone nombre, nota, etiquetas y carpeta a muchas a la vez.</source>
+        <translation>Gives many images a name, note, tags and folder at once.</translation>
+    </message>
+    <message>
+        <source>Mira las imágenes que elijas con la IA que pongas abajo y te enseña lo que propone antes de guardar nada. Se usa con recetas, desde el clic derecho.</source>
+        <translation>Looks at the images you pick with the AI you set below, and shows you what it suggests before saving anything. You use it through recipes, from the right-click menu.</translation>
+    </message>
+    <message>
+        <source>inspirarme</source>
+        <translation>inspire me</translation>
+    </message>
+    <message>
+        <source>Propone hacia dónde llevar tus referencias.</source>
+        <translation>Suggests where to take your references.</translation>
+    </message>
+    <message>
+        <source>La IA mira hasta seis imágenes y da tres direcciones, cada una con su paleta y qué buscar. En un lienzo, lo que encuentra se posa medio transparente hasta que digas si te lo quedas.</source>
+        <translation>The AI looks at up to six images and gives three directions, each with a palette and what to search for. On a canvas, what it finds sits half transparent until you decide whether to keep it.</translation>
+    </message>
+    <message>
+        <source>buscar fuera</source>
+        <translation>search outside</translation>
+    </message>
+    <message>
+        <source>Museos, Commons, Poly Haven y Freesound sin salir de aquí.</source>
+        <translation>Museums, Commons, Poly Haven and Freesound without leaving the app.</translation>
+    </message>
+    <message>
+        <source>Manda las palabras que escribas a las fuentes que actives; tus imágenes, no. Lo que guardes entra con su autor, su licencia y su página.</source>
+        <translation>Sends the words you type to the sources you turn on, never your images. What you save comes in with its author, licence and page.</translation>
+    </message>
+    <message>
+        <source>cómo se generó</source>
+        <translation>how it was generated</translation>
+    </message>
+    <message>
+        <source>Saca el prompt de las imágenes hechas con IA.</source>
+        <translation>Gets the prompt out of AI-made images.</translation>
+    </message>
+    <message>
+        <source>Lee lo que ComfyUI, Stable Diffusion, InvokeAI o NovelAI dejan dentro del archivo y lo apunta en la nota, para poder buscarlo. Si ya hay nota, no la toca. No usa internet.</source>
+        <translation>Reads what ComfyUI, Stable Diffusion, InvokeAI or NovelAI leave inside the file and writes it in the note, so you can search it. If there is a note already, it leaves it alone. It doesn&apos;t use the internet.</translation>
     </message>
 </context>
 <context>
@@ -860,6 +1046,21 @@
     </message>
 </context>
 <context>
+    <name>ElegirCarpeta</name>
+    <message>
+        <source>crear «%1»</source>
+        <translation>create “%1”</translation>
+    </message>
+    <message>
+        <source>¿a qué carpeta?</source>
+        <translation>which folder?</translation>
+    </message>
+    <message>
+        <source>¿a qué carpeta estos %1?</source>
+        <translation>which folder for these %1?</translation>
+    </message>
+</context>
+<context>
     <name>Etiquetas</name>
     <message>
         <source>etiqueta nueva, de su nombre</source>
@@ -978,6 +1179,45 @@
     </message>
 </context>
 <context>
+    <name>Fuera</name>
+    <message>
+        <source>Museos</source>
+        <translation>Museums</translation>
+    </message>
+    <message>
+        <source>pide una clave gratuita</source>
+        <translation>asks for a free key</translation>
+    </message>
+    <message>
+        <source>ha llegado a su límite de búsquedas por hoy</source>
+        <translation>has reached its search limit for today</translation>
+    </message>
+    <message>
+        <source>no acepta la clave</source>
+        <translation>does not accept the key</translation>
+    </message>
+    <message>
+        <source>no contesta</source>
+        <translation>is not answering</translation>
+    </message>
+    <message>
+        <source>sin red: no se puede buscar fuera</source>
+        <translation>offline: can&apos;t search outside</translation>
+    </message>
+    <message>
+        <source>dominio público</source>
+        <translation>public domain</translation>
+    </message>
+    <message>
+        <source>está saturado; prueba en un momento</source>
+        <translation>is busy; try again in a moment</translation>
+    </message>
+    <message>
+        <source>no se pudo bajar «%1»</source>
+        <translation>could not download “%1”</translation>
+    </message>
+</context>
+<context>
     <name>GestorEtiquetas</name>
     <message>
         <source>sin grupo</source>
@@ -1021,11 +1261,62 @@
     </message>
 </context>
 <context>
-    <name>Inspector</name>
+    <name>Ia</name>
     <message>
-        <source>mover a</source>
-        <translation>move to</translation>
+        <source>la IA está apagada</source>
+        <translation>the AI is off</translation>
     </message>
+    <message>
+        <source>sin red</source>
+        <translation>there is no network</translation>
+    </message>
+    <message>
+        <source>falta la clave de Claude</source>
+        <translation>the Claude key is missing</translation>
+    </message>
+    <message>
+        <source>falta elegir el modelo de Ollama</source>
+        <translation>no Ollama model has been chosen</translation>
+    </message>
+    <message>
+        <source>Ollama no tiene ningún modelo; prueba «ollama pull qwen3-vl:8b»</source>
+        <translation>Ollama has no models; try “ollama pull qwen3-vl:8b”</translation>
+    </message>
+    <message>
+        <source>contesta bien</source>
+        <translation>it answers fine</translation>
+    </message>
+    <message>
+        <source>Ollama no contesta en %1; ¿está abierto?</source>
+        <translation>Ollama is not answering at %1; is it running?</translation>
+    </message>
+    <message>
+        <source>Claude no reconoce la clave</source>
+        <translation>Claude does not recognise the key</translation>
+    </message>
+    <message>
+        <source>demasiadas peticiones seguidas; prueba en un rato</source>
+        <translation>too many requests in a row; try again in a while</translation>
+    </message>
+    <message>
+        <source>Claude está saturado; prueba en un rato</source>
+        <translation>Claude is overloaded; try again in a while</translation>
+    </message>
+    <message>
+        <source>Claude ha preferido no contestar sobre esta imagen</source>
+        <translation>Claude chose not to answer about this image</translation>
+    </message>
+    <message>
+        <source>la respuesta llegó a medias</source>
+        <translation>the answer was cut short</translation>
+    </message>
+    <message>
+        <source>la respuesta no se entiende</source>
+        <translation>the answer makes no sense</translation>
+    </message>
+</context>
+<context>
+    <name>Inspector</name>
     <message>
         <source>Elige algo para ver sus detalles.
 
@@ -1212,12 +1503,32 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>color of «%1»</translation>
     </message>
     <message>
+        <source>etiquetas para lo que entre en «%1»</source>
+        <translation>tags for whatever goes into “%1”</translation>
+    </message>
+    <message>
+        <source>icono de «%1»</source>
+        <translation>icon for «%1»</translation>
+    </message>
+    <message>
         <source>nueva dentro de «%1»</source>
         <translation>new inside «%1»</translation>
     </message>
     <message>
         <source>nueva carpeta</source>
         <translation>new folder</translation>
+    </message>
+    <message>
+        <source>escribe o pega un emoji…</source>
+        <translation>type or paste an emoji…</translation>
+    </message>
+    <message>
+        <source>separadas por comas…</source>
+        <translation>separated by commas…</translation>
+    </message>
+    <message>
+        <source>usar una imagen…</source>
+        <translation>use an image…</translation>
     </message>
     <message>
         <source>+ carpeta dentro</source>
@@ -1230,6 +1541,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>color…</source>
         <translation>color…</translation>
+    </message>
+    <message>
+        <source>icono…</source>
+        <translation>icon…</translation>
+    </message>
+    <message>
+        <source>etiquetas automáticas…</source>
+        <translation>automatic tags…</translation>
     </message>
     <message>
         <source>desvincular %1</source>
@@ -1605,6 +1924,42 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>library</translation>
     </message>
     <message>
+        <source>tu opinión</source>
+        <translation>your feedback</translation>
+    </message>
+    <message>
+        <source>contar una idea</source>
+        <translation>share an idea</translation>
+    </message>
+    <message>
+        <source>qué echas en falta o qué cambiarías</source>
+        <translation>what you miss or what you would change</translation>
+    </message>
+    <message>
+        <source>Idea: </source>
+        <translation>Idea: </translation>
+    </message>
+    <message>
+        <source>¿Qué te gustaría poder hacer?</source>
+        <translation>What would you like to be able to do?</translation>
+    </message>
+    <message>
+        <source>algo va mal</source>
+        <translation>something is wrong</translation>
+    </message>
+    <message>
+        <source>se abre GitHub con la versión y el sistema ya escritos; pide una cuenta y no se envía nada hasta que tú lo envíes</source>
+        <translation>opens GitHub with the version and system already filled in; it needs an account, and nothing is sent until you send it</translation>
+    </message>
+    <message>
+        <source>Fallo: </source>
+        <translation>Bug: </translation>
+    </message>
+    <message>
+        <source>¿Qué hiciste, qué pasó y qué esperabas?</source>
+        <translation>What did you do, what happened and what did you expect?</translation>
+    </message>
+    <message>
         <source>quién</source>
         <translation>who</translation>
     </message>
@@ -1717,6 +2072,126 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>none</translation>
     </message>
     <message>
+        <source>complementos</source>
+        <translation>add-ons</translation>
+    </message>
+    <message>
+        <source>lo que Grimorio sabe hacer de más; enciende solo lo que uses</source>
+        <translation>extra things Grimorio can do; turn on only what you use</translation>
+    </message>
+    <message>
+        <source>instalar · %1 MB</source>
+        <translation>install · %1 MB</translation>
+    </message>
+    <message>
+        <source>requiere IA · ponerla</source>
+        <translation>needs AI · set it up</translation>
+    </message>
+    <message>
+        <source>requiere IA · lista</source>
+        <translation>needs AI · ready</translation>
+    </message>
+    <message>
+        <source>IA incluida, en tu ordenador</source>
+        <translation>AI included, on your computer</translation>
+    </message>
+    <message>
+        <source>sin IA</source>
+        <translation>no AI</translation>
+    </message>
+    <message>
+        <source>leer las que ya tengo</source>
+        <translation>read the ones I already have</translation>
+    </message>
+    <message>
+        <source>la IA que usan nombrar e inspirarme</source>
+        <translation>the AI behind naming and inspire me</translation>
+    </message>
+    <message>
+        <source>quién mira las imágenes</source>
+        <translation>who looks at the images</translation>
+    </message>
+    <message>
+        <source>las que elijas se mandan a Anthropic, reducidas, y se cobran en tu cuenta; según el modelo, las guarda hasta 30 días</source>
+        <translation>the ones you pick are sent to Anthropic, scaled down, and billed to your account; depending on the model, they are kept for up to 30 days</translation>
+    </message>
+    <message>
+        <source>un modelo en tu ordenador; no sale nada de aquí</source>
+        <translation>a model on your computer; nothing leaves it</translation>
+    </message>
+    <message>
+        <source>apagada: Grimorio no manda ninguna imagen a ningún sitio</source>
+        <translation>off: Grimorio sends no images anywhere</translation>
+    </message>
+    <message>
+        <source>nadie</source>
+        <translation>nobody</translation>
+    </message>
+    <message>
+        <source>clave</source>
+        <translation>key</translation>
+    </message>
+    <message>
+        <source>guardada en un archivo que solo lees tú; pega otra para cambiarla</source>
+        <translation>kept in a file only you can read; paste another to replace it</translation>
+    </message>
+    <message>
+        <source>de console.anthropic.com; se guarda en un archivo que solo lees tú</source>
+        <translation>from console.anthropic.com; kept in a file only you can read</translation>
+    </message>
+    <message>
+        <source>dirección</source>
+        <translation>address</translation>
+    </message>
+    <message>
+        <source>donde escucha Ollama; de fábrica, en este ordenador</source>
+        <translation>where Ollama listens; this computer by default</translation>
+    </message>
+    <message>
+        <source>modelo</source>
+        <translation>model</translation>
+    </message>
+    <message>
+        <source>cualquiera de Claude que vea imágenes; los pequeños salen más baratos</source>
+        <translation>any Claude model that sees images; the small ones are cheaper</translation>
+    </message>
+    <message>
+        <source>tienes: %1</source>
+        <translation>you have: %1</translation>
+    </message>
+    <message>
+        <source>uno que vea imágenes, como qwen3-vl</source>
+        <translation>one that sees images, like qwen3-vl</translation>
+    </message>
+    <message>
+        <source>comprobar</source>
+        <translation>check</translation>
+    </message>
+    <message>
+        <source>pregunta si contesta, sin mandar nada</source>
+        <translation>asks if it answers, without sending anything</translation>
+    </message>
+    <message>
+        <source>animaciones</source>
+        <translation>animations</translation>
+    </message>
+    <message>
+        <source>lo que tardan los menús, los paneles y los botones en moverse</source>
+        <translation>how long menus, panels and buttons take to move</translation>
+    </message>
+    <message>
+        <source>rápidas</source>
+        <translation>fast</translation>
+    </message>
+    <message>
+        <source>normales</source>
+        <translation>normal</translation>
+    </message>
+    <message>
+        <source>lentas</source>
+        <translation>slow</translation>
+    </message>
+    <message>
         <source>vídeo al dejar el ratón encima</source>
         <translation>play video when the mouse rests on it</translation>
     </message>
@@ -1747,6 +2222,22 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>privacidad</source>
         <translation>privacy</translation>
+    </message>
+    <message>
+        <source>miniaturas</source>
+        <translation>thumbnails</translation>
+    </message>
+    <message>
+        <source>rehacer las que faltan</source>
+        <translation>redo the missing ones</translation>
+    </message>
+    <message>
+        <source>vuelve a mirar lo que sale sin imagen en la galería</source>
+        <translation>has another go at whatever shows without an image in the gallery</translation>
+    </message>
+    <message>
+        <source>rehacer</source>
+        <translation>redo</translation>
     </message>
     <message>
         <source>atajos de fábrica</source>
@@ -1894,6 +2385,125 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
 </context>
 <context>
+    <name>PanelBuscar</name>
+    <message>
+        <source>guardada en tu biblioteca</source>
+        <translation>saved to your library</translation>
+    </message>
+    <message>
+        <source>trayendo «%1»…</source>
+        <translation>fetching “%1”…</translation>
+    </message>
+    <message>
+        <source>biblioteca</source>
+        <translation>library</translation>
+    </message>
+    <message>
+        <source>parecidas</source>
+        <translation>similar</translation>
+    </message>
+    <message>
+        <source>fuera</source>
+        <translation>outside</translation>
+    </message>
+    <message>
+        <source>ideas</source>
+        <translation>ideas</translation>
+    </message>
+    <message>
+        <source>nombre, #etiqueta, tipo:vídeo…</source>
+        <translation>name, #tag, type:video…</translation>
+    </message>
+    <message>
+        <source>qué buscar; en inglés sale más</source>
+        <translation>what to search for</translation>
+    </message>
+    <message>
+        <source>se abre en el navegador; con la extensión, lo que guardes entra aquí</source>
+        <translation>opens in the browser; with the extension, what you save comes in here</translation>
+    </message>
+    <message>
+        <source>Freesound pide una clave tuya, gratuita y para uso no comercial. &lt;a href=&quot;https://freesound.org/apiv2/apply&quot;&gt;Pedirla&lt;/a&gt; y pegarla aquí:</source>
+        <translation>Freesound asks for a key of your own, free and for non-commercial use. &lt;a href=&quot;https://freesound.org/apiv2/apply&quot;&gt;Request it&lt;/a&gt; and paste it here:</translation>
+    </message>
+    <message>
+        <source>clave de Freesound</source>
+        <translation>Freesound key</translation>
+    </message>
+    <message>
+        <source>Compara tus imágenes por lo que se ve en ellas, en tu ordenador. Se enciende en Ajustes → complementos.</source>
+        <translation>Compares your images by what they show, on your computer. Turn it on in Settings → add-ons.</translation>
+    </message>
+    <message>
+        <source>Elige una imagen para buscar las que se le parecen.</source>
+        <translation>Pick an image to find the ones that look like it.</translation>
+    </message>
+    <message>
+        <source>Mirando tu biblioteca: %1 de %2. Puede que salgan más.</source>
+        <translation>Looking through your library: %1 of %2. More may turn up.</translation>
+    </message>
+    <message>
+        <source>No hay ninguna que se le parezca.</source>
+        <translation>None of them look like it.</translation>
+    </message>
+    <message>
+        <source>Nada con eso.</source>
+        <translation>Nothing with that.</translation>
+    </message>
+    <message>
+        <source>Buscando…</source>
+        <translation>Searching…</translation>
+    </message>
+    <message>
+        <source>Nada con eso. Prueba con menos palabras o en inglés.</source>
+        <translation>Nothing with that. Try fewer words.</translation>
+    </message>
+    <message>
+        <source>Elige unas imágenes y vuelve aquí: propone hacia dónde llevarlas.</source>
+        <translation>Pick some images and come back here: it suggests where to take them.</translation>
+    </message>
+    <message>
+        <source>Una IA mira tus referencias y propone hacia dónde llevarlas, con paleta y búsquedas. Se enciende en Ajustes → complementos.</source>
+        <translation>An AI looks at your references and suggests where to take them, with a palette and searches. Turn it on in Settings → add-ons.</translation>
+    </message>
+    <message>
+        <source>Para dar ideas hace falta la IA, y %1. Se pone en Ajustes → complementos.</source>
+        <translation>Ideas need the AI, and %1. Set it up in Settings → add-ons.</translation>
+    </message>
+    <message>
+        <source>Mirando tus imágenes…</source>
+        <translation>Looking at your images…</translation>
+    </message>
+    <message>
+        <source>abrir complementos</source>
+        <translation>open add-ons</translation>
+    </message>
+    <message>
+        <source>probar otra vez</source>
+        <translation>try again</translation>
+    </message>
+    <message>
+        <source>otras ideas</source>
+        <translation>other ideas</translation>
+    </message>
+    <message>
+        <source>escuchar</source>
+        <translation>listen</translation>
+    </message>
+    <message>
+        <source>probar en el lienzo</source>
+        <translation>try on the canvas</translation>
+    </message>
+    <message>
+        <source>busca fuera y te deja unas cuantas propuestas en la mesa</source>
+        <translation>searches outside and leaves a few suggestions on the table</translation>
+    </message>
+    <message>
+        <source>buscar este sonido en Freesound</source>
+        <translation>look for this sound on Freesound</translation>
+    </message>
+</context>
+<context>
     <name>PanelNovedades</name>
     <message>
         <source>Novedades de Grimorio</source>
@@ -2003,6 +2613,29 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     </message>
 </context>
 <context>
+    <name>Parecidas</name>
+    <message>
+        <source>sin red: el modelo no se puede bajar ahora</source>
+        <translation>offline: the model can&apos;t be downloaded now</translation>
+    </message>
+    <message>
+        <source>no pude escribir en %1</source>
+        <translation>could not write to %1</translation>
+    </message>
+    <message>
+        <source>no se pudo bajar el modelo: %1</source>
+        <translation>could not download the model: %1</translation>
+    </message>
+    <message>
+        <source>el modelo bajado no es el que debería (la huella no coincide); no se usa</source>
+        <translation>the downloaded model is not the right one (the checksum does not match); it will not be used</translation>
+    </message>
+    <message>
+        <source>el programa que compara imágenes se paró</source>
+        <translation>the program that compares images stopped</translation>
+    </message>
+</context>
+<context>
     <name>PreguntaPila</name>
     <message>
         <source>Algunas de estas tienen versiones debajo</source>
@@ -2108,6 +2741,177 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>no he podido abrir el paquete</source>
         <translation>could not open the package</translation>
+    </message>
+</context>
+<context>
+    <name>Recetas</name>
+    <message>
+        <source>poner en orden</source>
+        <translation>tidy up</translation>
+    </message>
+    <message>
+        <source>solo etiquetas</source>
+        <translation>just tags</translation>
+    </message>
+    <message>
+        <source>repartir en carpetas</source>
+        <translation>sort into folders</translation>
+    </message>
+    <message>
+        <source>receta nueva</source>
+        <translation>new recipe</translation>
+    </message>
+    <message>
+        <source>todas tienen ya lo que pide esta receta</source>
+        <translation>they all have what this recipe asks for already</translation>
+    </message>
+    <message>
+        <source>mirando: %1 de %2</source>
+        <translation>looking: %1 of %2</translation>
+    </message>
+    <message>
+        <source>esto es lo que propone; quita lo que no te convenza</source>
+        <translation>this is what it suggests; remove what you don&apos;t like</translation>
+    </message>
+    <message>
+        <source>borrar esta receta</source>
+        <translation>delete this recipe</translation>
+    </message>
+    <message>
+        <source>una imagen</source>
+        <translation>one image</translation>
+    </message>
+    <message>
+        <source>%1 imágenes</source>
+        <translation>%1 images</translation>
+    </message>
+    <message>
+        <source>y sola, con lo que entre en «%1»</source>
+        <translation>and on its own, with whatever goes into “%1”</translation>
+    </message>
+    <message>
+        <source>solo cuando la pidas</source>
+        <translation>only when you ask</translation>
+    </message>
+    <message>
+        <source>cuándo…</source>
+        <translation>when…</translation>
+    </message>
+    <message>
+        <source>solo cuando la pida</source>
+        <translation>only when I ask</translation>
+    </message>
+    <message>
+        <source>al entrar en «%1»</source>
+        <translation>when added to “%1”</translation>
+    </message>
+    <message>
+        <source>Claude las mira</source>
+        <translation>Claude looks</translation>
+    </message>
+    <message>
+        <source>Ollama las mira</source>
+        <translation>Ollama looks</translation>
+    </message>
+    <message>
+        <source>nadie las mira</source>
+        <translation>nobody looks</translation>
+    </message>
+    <message>
+        <source>Hace falta poner una IA: una en tu ordenador o la tuya de Claude.</source>
+        <translation>It needs an AI: one on your computer or your own Claude account.</translation>
+    </message>
+    <message>
+        <source>Con %1. Las imágenes que elijas se mandan a Anthropic, reducidas, y se cobran en tu cuenta.</source>
+        <translation>With %1. The images you pick are sent to Anthropic, scaled down, and billed to your account.</translation>
+    </message>
+    <message>
+        <source>Con %1, en tu ordenador.</source>
+        <translation>With %1, on your computer.</translation>
+    </message>
+    <message>
+        <source>cambiar…</source>
+        <translation>change…</translation>
+    </message>
+    <message>
+        <source>y rellena</source>
+        <translation>and fills in</translation>
+    </message>
+    <message>
+        <source>nombre</source>
+        <translation>name</translation>
+    </message>
+    <message>
+        <source>nota</source>
+        <translation>note</translation>
+    </message>
+    <message>
+        <source>etiquetas</source>
+        <translation>tags</translation>
+    </message>
+    <message>
+        <source>carpeta</source>
+        <translation>folder</translation>
+    </message>
+    <message>
+        <source>a tu manera</source>
+        <translation>your way</translation>
+    </message>
+    <message>
+        <source>respetar lo ya puesto</source>
+        <translation>keep what&apos;s there</translation>
+    </message>
+    <message>
+        <source>Solo rellena lo vacío y los nombres de cámara o de captura.</source>
+        <translation>Only fills in what&apos;s empty, and names left by cameras or screenshots.</translation>
+    </message>
+    <message>
+        <source>algo más que deba saber: «etiqueta también la época y la técnica»</source>
+        <translation>anything else it should know: “tag the period and technique too”</translation>
+    </message>
+    <message>
+        <source>ponerlo</source>
+        <translation>put it back</translation>
+    </message>
+    <message>
+        <source>quitar solo esto</source>
+        <translation>remove just this</translation>
+    </message>
+    <message>
+        <source>a la carpeta «%1»</source>
+        <translation>to the folder “%1”</translation>
+    </message>
+    <message>
+        <source>ponerla</source>
+        <translation>put it back</translation>
+    </message>
+    <message>
+        <source>dejarla como está</source>
+        <translation>leave it as it is</translation>
+    </message>
+    <message>
+        <source>volver a la receta</source>
+        <translation>back to the recipe</translation>
+    </message>
+    <message>
+        <source>aplicar a una</source>
+        <translation>apply to one</translation>
+    </message>
+    <message>
+        <source>aplicar a %1</source>
+        <translation>apply to %1</translation>
+    </message>
+    <message>
+        <source>probar con 3</source>
+        <translation>try with 3</translation>
+    </message>
+    <message>
+        <source>mirarla</source>
+        <translation>look at it</translation>
+    </message>
+    <message>
+        <source>mirar las %1</source>
+        <translation>look at all %1</translation>
     </message>
 </context>
 <context>
@@ -2283,6 +3087,25 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
 </context>
 <context>
+    <name>SugerenciaReceta</name>
+    <message>
+        <source>«%1» tiene una propuesta para lo que acaba de entrar</source>
+        <translation>“%1” has a suggestion for what just came in</translation>
+    </message>
+    <message>
+        <source>«%1» tiene %2 propuestas para lo que acaba de entrar</source>
+        <translation>“%1” has %2 suggestions for what just came in</translation>
+    </message>
+    <message>
+        <source>descartar</source>
+        <translation>discard</translation>
+    </message>
+    <message>
+        <source>revisar</source>
+        <translation>review</translation>
+    </message>
+</context>
+<context>
     <name>Traer</name>
     <message>
         <source>no hay nada que pegar</source>
@@ -2355,6 +3178,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>guardando la página de %1…</source>
         <translation>saving the page from %1…</translation>
+    </message>
+    <message>
+        <source>Elegir un icono</source>
+        <translation>Choose an icon</translation>
     </message>
     <message>
         <source>Importar a Grimorio</source>
@@ -2546,6 +3373,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>that is %1: too many to drag out (%2 at most). To get them all out, use Export</translation>
     </message>
     <message>
+        <source>flotando los %1 primeros</source>
+        <translation>floating the first %1</translation>
+    </message>
+    <message>
         <source>ver</source>
         <translation>view</translation>
     </message>
@@ -2594,6 +3425,14 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>rename</translation>
     </message>
     <message>
+        <source>llevar a un lienzo…</source>
+        <translation>take to a canvas…</translation>
+    </message>
+    <message>
+        <source>a un lienzo</source>
+        <translation>to a canvas</translation>
+    </message>
+    <message>
         <source>dejar flotando encima</source>
         <translation>float on top</translation>
     </message>
@@ -2628,6 +3467,34 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>deshacer la pila</source>
         <translation>unstack</translation>
+    </message>
+    <message>
+        <source>parecidas en mi biblioteca</source>
+        <translation>similar in my library</translation>
+    </message>
+    <message>
+        <source>parecidas</source>
+        <translation>similar</translation>
+    </message>
+    <message>
+        <source>buscar fuera</source>
+        <translation>search outside</translation>
+    </message>
+    <message>
+        <source>ideas a partir de esto</source>
+        <translation>ideas from this</translation>
+    </message>
+    <message>
+        <source>ideas</source>
+        <translation>ideas</translation>
+    </message>
+    <message>
+        <source>nombrar y etiquetar…</source>
+        <translation>name and tag…</translation>
+    </message>
+    <message>
+        <source>receta</source>
+        <translation>recipe</translation>
     </message>
     <message>
         <source>girar a la izquierda</source>
@@ -2698,8 +3565,16 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>The copies Grimorio keeps are deleted. Referenced items only leave the library: their files on disk stay where they were. This cannot be undone.</translation>
     </message>
     <message>
+        <source>lienzo nuevo</source>
+        <translation>new canvas</translation>
+    </message>
+    <message>
         <source>Se borran las copias que guarda Grimorio. Lo enlazado solo sale de la biblioteca: sus archivos del disco siguen donde estaban. No se puede deshacer, y también se pierde el resto del historial.</source>
         <translation>The copies Grimorio keeps are deleted. Referenced items only leave the library: their files on disk stay where they were. This cannot be undone, and the rest of the history is lost too.</translation>
+    </message>
+    <message>
+        <source>Lienzo</source>
+        <translation>Canvas</translation>
     </message>
     <message>
         <source>Ahora ves el tema &lt;b&gt;cristal&lt;/b&gt;: aquí se cambian sus colores, o se pone &lt;b&gt;noche&lt;/b&gt; o &lt;b&gt;papel&lt;/b&gt;, que son más sobrios. También el idioma, el tamaño y la extensión del navegador, y esta visita otra vez.</source>
@@ -3081,6 +3956,97 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>girar a la derecha (R)</source>
         <translation>rotate right (R)</translation>
+    </message>
+</context>
+<context>
+    <name>VisorLienzo</name>
+    <message>
+        <source>en la papelera</source>
+        <translation>in the trash</translation>
+    </message>
+    <message>
+        <source>quedármela</source>
+        <translation>keep it</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>no</translation>
+    </message>
+    <message>
+        <source>Pulsa «añadir» para buscar en tu biblioteca, o suelta aquí archivos.</source>
+        <translation>Press “add” to search your library, or drop files here.</translation>
+    </message>
+    <message>
+        <source>traer al frente</source>
+        <translation>bring to front</translation>
+    </message>
+    <message>
+        <source>mandar al fondo</source>
+        <translation>send to back</translation>
+    </message>
+    <message>
+        <source>quitar del lienzo</source>
+        <translation>remove from the canvas</translation>
+    </message>
+    <message>
+        <source>Supr</source>
+        <translation>Del</translation>
+    </message>
+    <message>
+        <source>añadir imágenes…</source>
+        <translation>add images…</translation>
+    </message>
+    <message>
+        <source>escribir una nota</source>
+        <translation>write a note</translation>
+    </message>
+    <message>
+        <source>ver todo</source>
+        <translation>see everything</translation>
+    </message>
+    <message>
+        <source>parecidas en mi biblioteca</source>
+        <translation>similar in my library</translation>
+    </message>
+    <message>
+        <source>buscar fuera</source>
+        <translation>search outside</translation>
+    </message>
+    <message>
+        <source>ideas a partir de esto</source>
+        <translation>ideas from this</translation>
+    </message>
+    <message>
+        <source>ideas para este lienzo</source>
+        <translation>ideas for this canvas</translation>
+    </message>
+    <message>
+        <source>volver a la galería (Esc)</source>
+        <translation>back to the grid (Esc)</translation>
+    </message>
+    <message>
+        <source>%1 elegidas</source>
+        <translation>%1 selected</translation>
+    </message>
+    <message>
+        <source>añadir</source>
+        <translation>add</translation>
+    </message>
+    <message>
+        <source>deshacer (Ctrl+Z)</source>
+        <translation>undo (Ctrl+Z)</translation>
+    </message>
+    <message>
+        <source>rehacer (Ctrl+Y)</source>
+        <translation>redo (Ctrl+Y)</translation>
+    </message>
+    <message>
+        <source>ver todo (F)</source>
+        <translation>see everything (F)</translation>
+    </message>
+    <message>
+        <source>al 100 %</source>
+        <translation>to 100 %</translation>
     </message>
 </context>
 <context>

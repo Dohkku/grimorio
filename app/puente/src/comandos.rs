@@ -69,6 +69,18 @@ pub enum Comando {
         #[serde(default)]
         color: Option<String>,
     },
+    /// Icono de la carpeta: un emoji o «:dibujo»; vacío o sin poner, se lo
+    /// quita.
+    IconoCarpeta {
+        id: String,
+        #[serde(default)]
+        icono: Option<String>,
+    },
+    /// Un icono propio desde un archivo de imagen, y se lo pone a la carpeta.
+    IconoPropio {
+        id: String,
+        ruta: PathBuf,
+    },
     MoverCarpeta {
         id: String,
         #[serde(default)]
@@ -327,10 +339,100 @@ pub enum Comando {
     SugerirEtiquetas {
         ids: Vec<String>,
     },
+    /// Un lienzo nuevo con estos elementos colocados.
+    CrearLienzo {
+        #[serde(default)]
+        nombre: String,
+        #[serde(default)]
+        ids: Vec<String>,
+        #[serde(default)]
+        carpeta: Option<String>,
+    },
+    /// Pide las piezas de un lienzo, con lo que hace falta para pintarlas.
+    AbrirLienzo {
+        id: String,
+    },
+    /// Guarda las piezas como están. Con `cara`, rehace la miniatura.
+    GuardarLienzo {
+        id: String,
+        piezas: Vec<grimorio_core::lienzo::Pieza>,
+        #[serde(default)]
+        cara: bool,
+    },
+    /// Suma elementos a un lienzo.
+    AnadirALienzo {
+        id: String,
+        ids: Vec<String>,
+    },
+    /// Pide lo que se pinta de unos elementos sueltos: los que se acaban de
+    /// soltar en un lienzo abierto.
+    PiezasDe {
+        ids: Vec<String>,
+    },
+    /// Busca sin tocar la galería, para el panel de buscar. Mismo lenguaje que
+    /// el buscador.
+    BuscarPanel {
+        texto: String,
+        #[serde(default = "tope_panel")]
+        tope: usize,
+    },
+    /// Los que más se parecen a estos, por su huella (ver huellas.rs).
+    Parecidas {
+        ids: Vec<String>,
+        #[serde(default = "tope_panel")]
+        tope: usize,
+    },
+    /// Qué huellas faltan por sacar.
+    HuellasPendientes {},
+    GuardarHuellas {
+        /// `[id, huella en hexadecimal]`.
+        lista: Vec<(String, String)>,
+    },
+    /// Lo que una receta propuso y alguien ha dado por bueno. Se deshace de
+    /// una vez.
+    AplicarPropuestas {
+        lista: Vec<Propuesta>,
+    },
+    /// Las etiquetas que pone sola una carpeta.
+    EtiquetasCarpeta {
+        id: String,
+        #[serde(default)]
+        etiquetas: Vec<String>,
+    },
+    /// Vuelve a intentar la miniatura de lo que no la tiene.
+    RehacerCaras {},
+    /// Un HEIC, un SVG… como PNG, para quitarle el fondo.
+    Aplanar {
+        id: String,
+    },
+    /// Los lienzos que hay, del más nuevo al más viejo.
+    ListaLienzos {},
+    /// Escribe en la nota cómo se generó cada imagen, si el archivo lo dice y
+    /// la nota está vacía. Sin ids, la biblioteca entera.
+    LeerGeneracion {
+        #[serde(default)]
+        ids: Vec<String>,
+    },
     /// Abre el original con el visor del sistema.
     AbrirFuera {
         id: String,
     },
+}
+
+/// Un cambio propuesto. Lo que falta no se toca; las etiquetas se suman.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Propuesta {
+    id: String,
+    nombre: Option<String>,
+    nota: Option<String>,
+    etiquetas: Vec<String>,
+    carpeta: Option<String>,
+    estrellas: Option<u8>,
+}
+
+fn tope_panel() -> usize {
+    60
 }
 
 #[derive(Debug, Deserialize)]
@@ -538,6 +640,21 @@ pub fn ejecutar(
             eventos::hecho(aviso, id_cmd, String::new());
         }
 
+        Comando::IconoCarpeta { id, icono } => {
+            lib.icon_folder(id, icono.as_deref())?;
+            eventos::carpetas(aviso, lib);
+            eventos::registro(aviso, lib);
+            eventos::hecho(aviso, id_cmd, String::new());
+        }
+
+        Comando::IconoPropio { id, ruta } => {
+            let icono = lib.anadir_icono(&ruta)?;
+            lib.icon_folder(&id, Some(&icono))?;
+            eventos::carpetas(aviso, lib);
+            eventos::registro(aviso, lib);
+            eventos::hecho(aviso, id_cmd, String::new());
+        }
+
         Comando::MoverCarpeta {
             id,
             padre,
@@ -581,6 +698,7 @@ pub fn ejecutar(
                 .filter(|f| lib.folders().existe(f))
                 .cloned()
                 .collect();
+            let solas = lib.folders().etiquetas_solas(&ponen);
             // Las dos cosas a la vez son un movimiento, y así se llama: es lo
             // que va a leerse en «deshacer …» un segundo después.
             let titulo = match (ponen.is_empty(), quitar.is_empty()) {
@@ -595,7 +713,7 @@ pub fn ejecutar(
                 aviso,
                 vista,
                 titulo,
-                Toca::carpetas(),
+                if solas.is_empty() { Toca::carpetas() } else { Toca { carpetas: true, etiquetas: true, ..Default::default() } },
                 |item| {
                     let mut v = item.folders.clone();
                     for f in &ponen {
@@ -604,7 +722,13 @@ pub fn ejecutar(
                         }
                     }
                     v.retain(|f| !quitar.iter().any(|x| x == f));
-                    Parche::carpetas(v)
+                    let mut p = Parche::carpetas(v);
+                    if solas.iter().any(|t| !item.tags.contains(t)) {
+                        let mut t = item.tags.clone();
+                        t.extend(solas.iter().filter(|x| !item.tags.contains(x)).cloned());
+                        p.etiquetas = Some(t);
+                    }
+                    p
                 },
             )?;
             eventos::carpetas(aviso, lib);
@@ -881,6 +1005,29 @@ pub fn ejecutar(
                     format!(" · {n} que no se pueden leer en Eagle")
                 });
             }
+            // Lo que se queda allí se dice con nombre: «3 sin soporte» no le
+            // sirve a quien va a borrar su biblioteca de Eagle.
+            if !inf.sin_soporte.is_empty() {
+                let cuales: Vec<String> = inf.sin_soporte.iter().map(|(e, n)| format!("{n} {e}")).collect();
+                msg.push_str(&format!(" · {}: {}", t("se quedan en Eagle", "left in Eagle"), cuales.join(", ")));
+            }
+            if inf.sin_ficha > 0 {
+                let n = inf.sin_ficha;
+                msg.push_str(&if idioma::ingles() {
+                    format!(" · {n} without tags (damaged in Eagle)")
+                } else {
+                    format!(" · {n} sin etiquetas (ficha dañada en Eagle)")
+                });
+            }
+            if inf.inteligentes > 0 {
+                let n = inf.inteligentes;
+                msg.push_str(&if idioma::ingles() {
+                    format!(" · {} not imported", n_en(n, "smart folder", "smart folders"))
+                } else {
+                    format!(" · {n} carpeta{0} inteligente{0} sin traer", plural(n))
+                });
+            }
+            eventos::grupos(aviso, lib);
             eventos::hecho(aviso, id_cmd, msg);
         }
 
@@ -1588,6 +1735,7 @@ pub fn ejecutar(
             );
             eventos::registro(aviso, lib);
             eventos::hecho(aviso, id_cmd, resumen_import(&informe));
+            eventos::entraron(aviso, &informe.ids);
             // Lo que acaba de entrar y ya estaba en otro peso: se pregunta si
             // apilarlo. Preguntar y no hacerlo solo, porque «casi igual» a
             // veces es un recorte o un retoque que se quiere aparte.
@@ -1607,6 +1755,205 @@ pub fn ejecutar(
         Comando::SugerirEtiquetas { ids } => {
             let lista = grimorio_core::sugerencias::sugerir(lib, ids, 6)?;
             eventos::sugerencias(aviso, id_cmd, ids, &lista);
+        }
+
+        Comando::CrearLienzo { nombre, ids, carpeta } => {
+            let carpeta = carpeta.as_deref().filter(|c| lib.folders().existe(c));
+            let id = grimorio_core::lienzo::crear(lib, nombre, ids, carpeta)?;
+            let q = consulta_actual(vista);
+            republicar(lib, q, id_cmd, aviso, vista)?;
+            eventos::carpetas(aviso, lib);
+            eventos::registro(aviso, lib);
+            eventos::hecho_con_id(aviso, id_cmd, String::new(), id);
+        }
+
+        Comando::AbrirLienzo { id } => {
+            let piezas = grimorio_core::lienzo::piezas(lib, id)?;
+            let ids: Vec<String> = piezas.iter().filter_map(|p| p.id.clone()).collect();
+            eventos::lienzo(aviso, lib, id, &piezas, &ids);
+        }
+
+        Comando::GuardarLienzo { id, piezas, cara } => {
+            grimorio_core::lienzo::guardar(lib, id, piezas.clone(), *cara)?;
+            if *cara {
+                let q = consulta_actual(vista);
+                republicar(lib, q, id_cmd, aviso, vista)?;
+                eventos::item(aviso, id_cmd, &lib.load_item(id)?);
+                eventos::lienzo_cara(aviso, id);
+            }
+            eventos::hecho(aviso, id_cmd, String::new());
+        }
+
+        Comando::AnadirALienzo { id, ids } => {
+            let n = grimorio_core::lienzo::anadir(lib, id, ids)?;
+            let q = consulta_actual(vista);
+            republicar(lib, q, id_cmd, aviso, vista)?;
+            eventos::lienzo_cara(aviso, id);
+            let nombre = lib.load_item(id)?.name;
+            eventos::hecho(
+                aviso,
+                id_cmd,
+                match (n, idioma::ingles()) {
+                    (0, true) => format!("already in «{nombre}»"),
+                    (0, false) => format!("ya estaba en «{nombre}»"),
+                    (_, true) => format!("{} added to «{nombre}»", n_en(n, "item", "items")),
+                    (_, false) => format!("{n} añadido{} a «{nombre}»", plural(n)),
+                },
+            );
+        }
+
+        Comando::PiezasDe { ids } => eventos::lienzo(aviso, lib, "", &[], ids),
+
+        Comando::BuscarPanel { texto, tope } => {
+            let base = Query { limit: *tope, ..Default::default() };
+            let (q, _) = filtro::parsear(texto, base);
+            let ids: Vec<String> = lib.index().search(&Query { limit: *tope, ..q })?.into_iter().map(|h| h.id).collect();
+            eventos::panel(aviso, lib, "biblioteca", &ids);
+        }
+
+        Comando::Parecidas { ids, tope } => {
+            let v = grimorio_core::huellas::parecidas(lib, ids, *tope)?;
+            eventos::panel(aviso, lib, "parecidas", &v);
+        }
+
+        Comando::HuellasPendientes {} => {
+            let v = grimorio_core::huellas::pendientes(lib)?;
+            eventos::huellas(aviso, &v);
+        }
+
+        Comando::GuardarHuellas { lista } => {
+            grimorio_core::huellas::guardar(lib, lista)?;
+        }
+
+        Comando::AplicarPropuestas { lista } => {
+            let por_id: std::collections::HashMap<&str, &Propuesta> =
+                lista.iter().map(|p| (p.id.as_str(), p)).collect();
+            let ids: Vec<String> = lista.iter().map(|p| p.id.clone()).collect();
+            let arbol = lib.folders().clone();
+            let (n, _) = en_lote(
+                lib,
+                &ids,
+                id_cmd,
+                aviso,
+                vista,
+                t("aplicar una receta", "apply a recipe"),
+                Toca { etiquetas: true, nota: true, carpetas: true, estrellas: true, nombre: true, ..Default::default() },
+                |i| {
+                    let Some(p) = por_id.get(i.id.as_str()) else { return Parche::default() };
+                    let sumar = |hay: &[String], mas: &mut dyn Iterator<Item = &String>| {
+                        let mut v = hay.to_vec();
+                        for x in mas {
+                            if !x.trim().is_empty() && !v.contains(x) {
+                                v.push(x.clone());
+                            }
+                        }
+                        (v != hay).then_some(v)
+                    };
+                    let carpeta = p.carpeta.iter().filter(|c| arbol.existe(c)).cloned().collect::<Vec<_>>();
+                    let solas = arbol.etiquetas_solas(&carpeta);
+                    Parche {
+                        nombre: p.nombre.clone().filter(|n| !n.trim().is_empty()),
+                        nota: p.nota.clone(),
+                        estrellas: p.estrellas.map(|e| e.min(5)),
+                        etiquetas: sumar(&i.tags, &mut p.etiquetas.iter().chain(&solas)),
+                        carpetas: sumar(&i.folders, &mut carpeta.iter()),
+                        ..Default::default()
+                    }
+                },
+            )?;
+            eventos::carpetas(aviso, lib);
+            eventos::etiquetas(aviso, id_cmd, lib.index().tags_con_prefijo("", tope_etiquetas())?);
+            eventos::hecho(
+                aviso,
+                id_cmd,
+                if idioma::ingles() { format!("recipe applied to {}", n_en(n, "item", "items")) }
+                else { format!("receta aplicada a {n} elemento{}", plural(n)) },
+            );
+        }
+
+        Comando::EtiquetasCarpeta { id, etiquetas } => {
+            lib.tag_folder(id, etiquetas)?;
+            eventos::carpetas(aviso, lib);
+            eventos::registro(aviso, lib);
+            eventos::hecho(aviso, id_cmd, String::new());
+        }
+
+        Comando::Aplanar { id } => {
+            let ruta = lib.aplanar(&id)?;
+            eventos::aplanado(aviso, &id, &ruta.to_string_lossy());
+        }
+
+        Comando::RehacerCaras {} => {
+            let ids = import::sin_cara(lib)?;
+            let total = ids.len();
+            // De pocas en pocas, para que se vea avanzar.
+            for (k, tanda) in ids.chunks(8).enumerate() {
+                import::refrescar(lib, tanda)?;
+                eventos::progreso(aviso, id_cmd, t("rehacer miniaturas", "redo thumbnails"), (k * 8 + tanda.len()).min(total), total);
+            }
+            let quedan = import::sin_cara(lib)?.len();
+            let n = total - quedan;
+            if n > 0 {
+                let q = consulta_actual(vista);
+                republicar(lib, q, id_cmd, aviso, vista)?;
+                for id in &ids {
+                    eventos::lienzo_cara(aviso, id);
+                }
+            }
+            eventos::hecho(
+                aviso,
+                id_cmd,
+                if idioma::ingles() { format!("{} redone, {quedan} still without one", n_en(n, "thumbnail", "thumbnails")) }
+                else { format!("{n} miniatura{} rehecha{}, {quedan} siguen sin ella", plural(n), plural(n)) },
+            );
+        }
+
+        Comando::ListaLienzos {} => {
+            let q = Query {
+                familias: vec![grimorio_core::Familia::Lienzo],
+                limit: 200,
+                ..Default::default()
+            };
+            let hay = lib.index().search(&q)?;
+            eventos::lienzos(aviso, hay.into_iter().map(|h| (h.id, h.name)));
+        }
+
+        Comando::LeerGeneracion { ids } => {
+            let todos = ids.is_empty();
+            let ids: Vec<String> = if todos {
+                lib.index().search(&Query { limit: usize::MAX >> 1, ..Default::default() })?
+                    .into_iter()
+                    .map(|h| h.id)
+                    .collect()
+            } else {
+                ids.clone()
+            };
+            // Primero se mira y luego se escribe: la mayoría no dice nada, y
+            // pasarlas por el lote sería apuntar un cambio que no cambia.
+            let notas = grimorio_core::generada::notas(lib, &ids);
+            if !notas.is_empty() {
+                let con: Vec<String> = ids.into_iter().filter(|id| notas.contains_key(id)).collect();
+                en_lote(
+                    lib,
+                    &con,
+                    id_cmd,
+                    aviso,
+                    vista,
+                    t("apuntar cómo se generó", "note how it was generated"),
+                    Toca::nota(),
+                    |i| notas.get(&i.id).map(|n| Parche::nota(n)).unwrap_or_default(),
+                )?;
+            }
+            // Al importar no se dice nada si no había nada: nadie lo ha pedido.
+            let n = notas.len();
+            let mensaje = match (n, todos) {
+                (0, false) => String::new(),
+                (0, true) if idioma::ingles() => "no image says how it was generated".into(),
+                (0, true) => "ninguna imagen dice cómo se generó".into(),
+                _ if idioma::ingles() => format!("prompt saved in the note of {}", n_en(n, "image", "images")),
+                _ => format!("prompt apuntado en la nota de {n} {}", if n == 1 { "imagen" } else { "imágenes" }),
+            };
+            eventos::hecho(aviso, id_cmd, mensaje);
         }
 
         Comando::AbrirFuera { id } => {

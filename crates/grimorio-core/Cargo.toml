@@ -21,6 +21,7 @@ miniz_oxide = "0.8"
 # WebP con pérdida para las versiones ligeras. `image` solo lo escribe sin
 # pérdida, y un codificador VP8 propio son meses. libwebp va compilada dentro.
 webp = { version = "0.3", default-features = false }
+resvg = { version = "0.51.0", default-features = false, features = ["text", "system-fonts", "raster-images"] }
 
 [dev-dependencies]
 tempfile = "3"

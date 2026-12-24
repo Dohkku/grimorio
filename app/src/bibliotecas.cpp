@@ -26,10 +26,29 @@ bool esBiblioteca(const QString &ruta)
     return grim_es_biblioteca(reinterpret_cast<const uint8_t *>(b.constData()), uint32_t(b.size())) != 0;
 }
 
-bool crearBiblioteca(const QString &ruta)
+bool crearBiblioteca(const QString &ruta, const QString &nombre = {})
 {
     const QByteArray b = ruta.toUtf8();
-    return grim_crear_biblioteca(reinterpret_cast<const uint8_t *>(b.constData()), uint32_t(b.size())) != 0;
+    const QByteArray n = nombre.toUtf8();
+    return grim_crear_biblioteca(reinterpret_cast<const uint8_t *>(b.constData()), uint32_t(b.size()),
+                                 reinterpret_cast<const uint8_t *>(n.constData()), uint32_t(n.size())) != 0;
+}
+
+/// «~/Documentos» también vale: es como se enseña y como lo escribe mucha gente.
+QString enElDisco(QString sitio)
+{
+    sitio = QDir::fromNativeSeparators(sitio.trimmed());
+    if (sitio == QLatin1String("~") || sitio.startsWith(QLatin1String("~/")))
+        sitio.replace(0, 1, QDir::homePath());
+    return sitio;
+}
+
+QString paraEnsenar(const QString &ruta)
+{
+    const QString casa = QDir::homePath();
+    if (ruta == casa || ruta.startsWith(casa + QLatin1Char('/')))
+        return QDir::toNativeSeparators(QLatin1Char('~') + ruta.mid(casa.size()));
+    return QDir::toNativeSeparators(ruta);
 }
 
 } // namespace
@@ -104,6 +123,67 @@ void Bibliotecas::abrir(const QString &ruta, bool aparte)
     if (aparte) return;
     // Irse en la vuelta siguiente: quien ha llamado está en mitad de un clic.
     QTimer::singleShot(0, qApp, &QCoreApplication::quit);
+}
+
+QString Bibliotecas::sitioPropuesto() const
+{
+    const QString alLado = QFileInfo(m_actual).absolutePath();
+    if (QFileInfo(alLado).isWritable()) return paraEnsenar(alLado);
+    return paraEnsenar(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+}
+
+void Bibliotecas::pedirSitio()
+{
+    if (!elegirCarpeta(this, tr("Dónde guardar la biblioteca nueva"),
+                       [this](const QString &r) { if (!r.isEmpty()) emit sitioElegido(paraEnsenar(r)); }))
+        emit aviso(tr("no hay diálogo de carpetas: ni el portal del escritorio ni zenity"), true);
+}
+
+QString Bibliotecas::carpetaPara(const QString &nombre) const
+{
+    // Lo que no admite Windows se quita también aquí: la biblioteca puede
+    // acabar en un disco que se enchufa a los dos.
+    static const QString MALOS = QStringLiteral("/\\:*?\"<>|");
+    QString s;
+    for (const QChar c : nombre)
+        s += c.unicode() < 32 || MALOS.contains(c) ? QLatin1Char(' ') : c;
+    s = s.simplified();
+    if (s.endsWith(QLatin1String(".grimorio"))) s.chop(9);
+    while (s.endsWith(QLatin1Char('.')) || s.startsWith(QLatin1Char('.')))
+        s = (s.startsWith(QLatin1Char('.')) ? s.mid(1) : s.chopped(1)).trimmed();
+    return s.isEmpty() ? QString() : s + QStringLiteral(".grimorio");
+}
+
+QString Bibliotecas::rutaDe(const QString &sitio, const QString &carpeta) const
+{
+    const QString c = carpetaPara(carpeta);
+    return sitio.trimmed().isEmpty() || c.isEmpty()
+           ? QString() : paraEnsenar(QDir::cleanPath(enElDisco(sitio) + QLatin1Char('/') + c));
+}
+
+QString Bibliotecas::pega(const QString &sitio, const QString &carpeta) const
+{
+    const QString d = enElDisco(sitio);
+    if (carpetaPara(carpeta).isEmpty()) return tr("falta el nombre de la carpeta");
+    if (d.isEmpty()) return tr("falta dónde guardarla");
+    const QFileInfo donde(d);
+    if (donde.isRelative()) return tr("la dirección tiene que ser completa");
+    if (!donde.isDir()) return tr("esa dirección no existe");
+    if (!donde.isWritable()) return tr("no tienes permiso para escribir ahí");
+    if (QFileInfo::exists(QDir(d).filePath(carpetaPara(carpeta)))) return tr("ahí ya hay algo con ese nombre");
+    return {};
+}
+
+bool Bibliotecas::crear(const QString &nombre, const QString &sitio, const QString &carpeta)
+{
+    const QString mal = pega(sitio, carpeta);
+    const QString destino = QDir::cleanPath(enElDisco(sitio) + QLatin1Char('/') + carpetaPara(carpeta));
+    if (!mal.isEmpty() || !crearBiblioteca(destino, nombre)) {
+        emit aviso(mal.isEmpty() ? tr("no pude crear la biblioteca en «%1»").arg(destino) : mal, true);
+        return false;
+    }
+    abrir(destino);
+    return true;
 }
 
 void Bibliotecas::elegir(bool nueva, bool aparte)

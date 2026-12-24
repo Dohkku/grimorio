@@ -30,7 +30,7 @@ Item {
     visible: abierto || opacity > 0
     enabled: abierto
     opacity: abierto ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 150 * tema.ritmo; easing.type: Easing.OutQuad } }
 
     property bool abierto: false
 
@@ -145,8 +145,8 @@ Item {
         property real extra: 0
         SequentialAnimation {
             id: latido
-            NumberAnimation { target: con; property: "extra"; to: 1.2; duration: 140; easing.type: Easing.OutQuad }
-            NumberAnimation { target: con; property: "extra"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: con; property: "extra"; to: 1.2; duration: 140 * tema.ritmo; easing.type: Easing.OutQuad }
+            NumberAnimation { target: con; property: "extra"; to: 0; duration: 900 * tema.ritmo; easing.type: Easing.InOutQuad }
         }
     }
 

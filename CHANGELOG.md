@@ -7,6 +7,51 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 1.0.0
+
+Grimorio reaches 1.0. Your library opens as always, with nothing to convert.
+
+- **Canvases.** An endless table to lay out your images and write notes next to
+  them. Pick a few, right-click → «take to a canvas…». A canvas points to your
+  items without copying them and shows up in the grid like one more file;
+  double-click to open it. With «add» you search your library and drag onto the
+  table without leaving.
+- **Add-ons.** In Settings → add-ons you turn on only what you use, and what is
+  off does not show up in any menu:
+  - **Similar**: pick an image and see the ones you have that look
+    like it. It works on your computer.
+  - **Search outside**: museums, Wikimedia Commons, Poly Haven, Openverse and
+    Freesound. What you save comes in with its author, licence and page.
+  - **Name and tag**: a recipe says what to look at and what to fill in. Try it
+    with three, go over what it suggests, remove what you don't like and apply.
+    Ctrl+Z undoes all of it.
+  - **Inspire me**: suggests three directions for your references, each with a
+    palette. What it finds sits on the canvas until you decide.
+  - **How it was made**: takes the prompt out of images made with ComfyUI,
+    Stable Diffusion, InvokeAI or NovelAI and puts it in the note.
+- **The AI comes turned off.** You turn it on and choose: Ollama, on your
+  computer, or Claude with your own key. With Claude, the images you pick are
+  sent to Anthropic and billed to your account.
+- **File with the keyboard.** With something selected, press F, type a few
+  letters of the folder and Enter. Shift+D repeats the last folder.
+- **Livelier folders.** Give them an emoji, a drawing or an image of
+  yours as an icon, search and filter them in
+  the sidebar, and set tags that whatever goes in gets on its own.
+- **Several references on top.** Pick a few and Ctrl+T floats them all, spread
+  across the screen. Esc closes one and Shift+Esc closes all.
+- **iPhone photos and more formats.** HEIC, AVIF, JPEG XL and SVG are shown and
+  edited like the rest. HEIC, AVIF and JPEG XL need ffmpeg.
+- **A better Eagle import.** It copes with odd entries without leaving anything
+  behind, tells you what it can't bring and keeps folder icons and tags.
+- **Thumbnail size with a slider**, next to the views.
+- **Faster animations**, and at your pace. In Settings you can make them slower or
+  turn them off.
+- **When you create a library** it asks for its name and where to keep it.
+- Right-clicking no longer stutters, the settings have room on both sides and
+  the fixed views in the sidebar stay still.
+- **New icon.** The same open book, simpler, with a golden page turning.
+- **Tell us.** In Settings → about you can send an idea or a bug.
+
 ## 0.1.34
 
 - **The arrows drive the video.** With a video or a sound open in the viewer,

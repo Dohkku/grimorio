@@ -206,6 +206,16 @@ pub fn import(
     let done = AtomicUsize::new(0);
     let total = candidates.len();
     let dup_count = AtomicUsize::new(0);
+    // Lo que entra en una carpeta gana las etiquetas que esa carpeta pone.
+    let mut con_solas = opts.clone();
+    if let Some(f) = &opts.folder {
+        for t in lib.folders().etiquetas_solas(std::slice::from_ref(f)) {
+            if !con_solas.tags.contains(&t) {
+                con_solas.tags.push(t);
+            }
+        }
+    }
+    let opts = &con_solas;
     let rutas = Rutas::de(lib);
 
     // El pack se abre **antes** de tocar nada. Es lo único que puede estar
@@ -627,6 +637,19 @@ pub fn rehacer_miniaturas(
     }
     progreso(total, total);
     Ok((hechos, fallos))
+}
+
+/// Los que se quedaron sin cara: entraron antes de que este núcleo supiera
+/// dibujar su formato, o cuando faltaba la herramienta.
+pub fn sin_cara(lib: &Library) -> Result<Vec<String>> {
+    let q = crate::query::Query { limit: usize::MAX >> 1, ..Default::default() };
+    Ok(lib
+        .index()
+        .search(&q)?
+        .into_iter()
+        .map(|h| h.id)
+        .filter(|id| !lib.preview_path(id).is_file())
+        .collect())
 }
 
 /// Vuelve a leer el original de elementos enlazados que cambiaron en su sitio

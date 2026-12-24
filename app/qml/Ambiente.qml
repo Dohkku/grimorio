@@ -74,7 +74,7 @@ Rectangle {
                 anchors.fill: parent
                 // El color de una foto llega macizo; el del tema ya trae su alfa.
                 opacity: tema.ambienteVivo && ambiente.vivo.a > 0 ? 0.6 : 1
-                Behavior on opacity { NumberAnimation { duration: 700 } }
+                Behavior on opacity { NumberAnimation { duration: 700 * tema.ritmo } }
                 readonly property color quiere: tema.ambienteVivo && ambiente.vivo.a > 0
                                                 ? ambiente.vivo : ambiente.luz3
                 property bool turnoA: true
@@ -91,7 +91,7 @@ Rectangle {
                     cy: luces.height * 0.22
                     r: ambiente.lado * 0.5
                     opacity: viva.turnoA ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+                    Behavior on opacity { NumberAnimation { duration: 700 * tema.ritmo; easing.type: Easing.InOutQuad } }
                 }
                 Mancha {
                     tinte: viva.colorB
@@ -99,7 +99,7 @@ Rectangle {
                     cy: luces.height * 0.22
                     r: ambiente.lado * 0.5
                     opacity: viva.turnoA ? 0 : 1
-                    Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+                    Behavior on opacity { NumberAnimation { duration: 700 * tema.ritmo; easing.type: Easing.InOutQuad } }
                 }
             }
         }
