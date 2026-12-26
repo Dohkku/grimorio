@@ -980,7 +980,8 @@ Rectangle {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: Math.round(tema.fuente * 3.6)
 
-        readonly property var reparto: nucleo.reparto
+        /// Del que más ocupa al que menos: la raya va al lado del peso.
+        readonly property var reparto: nucleo.reparto.slice().sort(function (a, b) { return b.bytes - a.bytes })
         readonly property real bytes: {
             let b = 0
             for (let i = 0; i < reparto.length; i++) b += reparto[i].bytes
@@ -1008,7 +1009,7 @@ Rectangle {
             font.pixelSize: tema.fuente * 0.85
         }
 
-        // Una pieza por tipo, del más al menos numeroso. Todas del color de
+        // Una pieza por tipo, según lo que ocupa. Todas del color de
         // selección, cada una más tenue: el tema tiene un acento, no una paleta,
         // y lo que importa aquí es la proporción, no qué tipo es cuál —eso lo
         // dice la pista al pasar—.
@@ -1019,7 +1020,23 @@ Rectangle {
             anchors.top: rotuloPie.bottom
             anchors.topMargin: tema.hueco * 0.55
             height: Math.max(3, Math.round(tema.fuente * 0.3))
-            spacing: 1
+            spacing: 2
+            /// El ancho de cada pieza. Suman justo la raya: las que no llegan al
+            /// mínimo se quedan en él, y lo que cogen de más sale de las otras.
+            readonly property var anchos: {
+                const r = pie.reparto
+                const minimo = height
+                let quedaAncho = width - spacing * (r.length - 1), quedaPeso = pie.bytes
+                let v = new Array(r.length).fill(0)
+                // De la más ligera a la más pesada, así el recorte ya está
+                // hecho al llegar a las grandes.
+                for (let i = r.length - 1; i >= 0; i--) {
+                    v[i] = quedaPeso > 0 ? Math.min(quedaAncho, Math.max(minimo, quedaAncho * r[i].bytes / quedaPeso)) : 0
+                    quedaAncho -= v[i]
+                    quedaPeso -= r[i].bytes
+                }
+                return v
+            }
 
             Repeater {
                 model: pie.reparto
@@ -1027,9 +1044,7 @@ Rectangle {
                     id: pieza
                     required property var modelData
                     required property int index
-                    width: nucleo.total > 0
-                           ? Math.max(2, (raya.width - (pie.reparto.length - 1)) * modelData.n / nucleo.total)
-                           : 0
+                    width: Math.max(0, raya.anchos[index] || 0)
                     height: raya.height
                     radius: height / 2
                     color: tema.seleccion

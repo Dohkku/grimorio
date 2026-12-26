@@ -237,11 +237,12 @@ pub fn dibujar(ruta: &Path, bytes: &[u8]) -> Option<DynamicImage> {
         let img = if it.adult {
             None
         } else {
-            image::open(crate::library::preview_path(raiz, &it.id)).ok()
+            // Por los bytes: la de algo transparente es PNG, se llame como se llame.
+            std::fs::read(crate::library::preview_path(raiz, &it.id)).ok().and_then(|b| crate::image_ops::decode(&b).ok())
         };
         let img = match img {
             Some(i) => {
-                let i = i.to_rgb8();
+                let i = crate::image_ops::sobre_blanco(&i);
                 let i = match it.rotation % 360 {
                     90 => imageops::rotate90(&i),
                     180 => imageops::rotate180(&i),

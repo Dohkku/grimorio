@@ -27,6 +27,7 @@ MiBiblioteca.grimorio/
 │   ├── proxy/01/JK/…mp4  copia en H.264 de los vídeos que Qt no abre
 │   ├── tira/             fotogramas en rejilla para la barra del vídeo
 │   ├── onda/             onda y espectro de cada sonido (`.onda`)
+│   ├── recortes/         la máscara de cada fondo quitado, y lo retocado encima
 │   ├── pdf/              páginas dibujadas, por número y ancho
 │   ├── malla/            modelos 3D listos para el visor (`.malla`)
 │   ├── huellas.bin       lo que compara «parecidas a esta»
@@ -114,6 +115,8 @@ azar. Dos propiedades que usamos en todas partes:
 - `adult` (solo si es `true`) marca lo que el modo seguro difumina.
 - `rotation` (0, 90, 180 o 270) es el giro con el que se mira. El original no
   se gira.
+- `marks` son las marcas puestas en un vídeo o un sonido: `ms`, el momento, y
+  `name`, su nombre si lo tiene.
 - `orden` guarda el orden a mano: por cada carpeta (su id, o `""` para
   «Todo»), la posición del elemento. Son números con hueco entre ellos para
   meter uno en medio sin renumerar.
@@ -229,7 +232,7 @@ cabecera (16 bytes)
 
 registro (repetido)
   0       0xA5   marca de inicio
-  1       flags  0 = JPEG
+  1       flags  0 (los bytes son JPEG, o PNG si la imagen es transparente)
   2..4    u16 LE longitud del id
   4..8    u32 LE longitud de los datos
   8..     id en UTF-8, sin terminador

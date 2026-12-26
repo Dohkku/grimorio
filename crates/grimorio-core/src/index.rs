@@ -80,6 +80,15 @@ pub struct Reindexado {
     pub rotos: Vec<(std::path::PathBuf, String)>,
 }
 
+/// Una fila de [`Index::para_comparar`].
+#[derive(Debug, Clone)]
+pub struct ParaComparar {
+    pub id: String,
+    pub hash: String,
+    pub phash: Option<u64>,
+    pub color: Option<[u8; 3]>,
+}
+
 pub struct Index {
     pub conn: Connection,
     /// Los grupos de repetidos ya calculados, para `repetidos:si`.
@@ -471,6 +480,48 @@ impl Index {
         )?;
         let filas = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u32)))?;
         Ok(filas.collect::<std::result::Result<_, _>>()?)
+    }
+
+    /// Lo justo de cada imagen a la vista para decidir con cuáles se compara
+    /// una, sin abrir su ficha: con cien mil, leer cien mil JSON no vale.
+    pub fn para_comparar(&self) -> Result<Vec<ParaComparar>> {
+        let mut st = self.conn.prepare_cached(&format!(
+            "SELECT i.id, i.hash, i.phash, i.dom_r, i.dom_g, i.dom_b FROM items i
+              WHERE i.trashed = 0 AND i.kind <> ?1 AND {A_LA_VISTA}
+              ORDER BY i.imported_at DESC, i.id DESC"
+        ))?;
+        let filas = st.query_map(params![crate::Familia::Lienzo.as_str()], |r| {
+            let dom: (Option<u8>, Option<u8>, Option<u8>) = (r.get(3)?, r.get(4)?, r.get(5)?);
+            Ok(ParaComparar {
+                id: r.get(0)?,
+                hash: r.get(1)?,
+                phash: r.get::<_, Option<i64>>(2)?.map(|x| x as u64),
+                color: match dom {
+                    (Some(r), Some(g), Some(b)) => Some([r, g, b]),
+                    _ => None,
+                },
+            })
+        })?;
+        Ok(filas.collect::<std::result::Result<_, _>>()?)
+    }
+
+    /// Los que comparten carpeta o etiquetas con `id`, con cuántas.
+    pub fn vecinos(&self, id: &str) -> Result<std::collections::HashMap<String, u32>> {
+        let mut m = std::collections::HashMap::new();
+        for sql in [
+            "SELECT b.item_id, COUNT(*) FROM item_folders a JOIN item_folders b ON b.folder_id = a.folder_id
+              WHERE a.item_id = ?1 GROUP BY b.item_id",
+            "SELECT b.item_id, COUNT(*) FROM item_tags a JOIN item_tags b ON b.tag_id = a.tag_id
+              WHERE a.item_id = ?1 GROUP BY b.item_id",
+        ] {
+            let mut st = self.conn.prepare_cached(sql)?;
+            let filas = st.query_map(params![id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?)))?;
+            for f in filas {
+                let (otro, n) = f?;
+                *m.entry(otro).or_insert(0) += n;
+            }
+        }
+        Ok(m)
     }
 
     /// Los ids de las versiones de `principal`, en la papelera o fuera.

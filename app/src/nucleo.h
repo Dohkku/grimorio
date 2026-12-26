@@ -147,8 +147,9 @@ public:
     Q_INVOKABLE void buscarPanel(const QString &texto);
     Q_INVOKABLE void parecidas(const QStringList &ids);
     /// Contesta con `aplanado`.
-    void aplanar(const QString &id);
-    void huellasPendientes();
+    quint64 aplanar(const QString &id);
+    /// Qué huellas toca sacar para comparar con `ids`; con `tope` 0, solo cuántas hay.
+    void huellasPendientes(const QStringList &ids, int tope);
     void guardarHuellas(const QVariantList &lista);
     /// `[{id, nombre?, nota?, etiquetas?, carpeta?, estrellas?}]`.
     Q_INVOKABLE void aplicarPropuestas(const QVariantList &lista);
@@ -167,6 +168,8 @@ public:
     /// Saca de su pila; de una principal, suelta todas sus versiones.
     Q_INVOKABLE void desapilar(const QStringList &ids);
     Q_INVOKABLE void hacerPrincipal(const QString &id);
+    /// Que su miniatura enseñe que no tiene fondo, si es de antes de saberlo.
+    Q_INVOKABLE void revisarCara(const QString &id);
     /// Saca una versión ligera de `id` sin tocar el original. `lado` 0 deja
     /// el tamaño; `calidad` solo cuenta en jpg.
     Q_INVOKABLE void crearVersion(const QString &id, const QString &formato,
@@ -175,7 +178,7 @@ public:
     Q_INVOKABLE void estimarVersion(const QString &id, const QString &formato,
                                     int calidad, int lado);
     /// Un archivo hecho fuera —un recorte— como versión en la pila de `id`.
-    Q_INVOKABLE void anadirVersion(const QString &id, const QString &ruta,
+    Q_INVOKABLE quint64 anadirVersion(const QString &id, const QString &ruta,
                                    const QString &recorte);
     /// `[{principal, ids}]`, como una sola cosa que se deshace.
     Q_INVOKABLE void apilarGrupos(const QVariantList &grupos);
@@ -184,6 +187,8 @@ public:
     /// Pone el giro de la vista de `ids` a `grados` (0, 90, 180 o 270). Solo
     /// cómo se mira: el archivo no se toca. Se deshace como lo demás.
     Q_INVOKABLE void girar(const QStringList &ids, int grados);
+    /// Las marcas de un vídeo o un sonido, todas: `[{ms, name}]`.
+    Q_INVOKABLE void ponerMarcas(const QString &id, const QVariantList &marcas);
     Q_INVOKABLE void vaciarPapelera();
     /// Borra de verdad lo elegido dentro de la papelera. No se deshace.
     Q_INVOKABLE void borrarParaSiempre(const QStringList &ids);
@@ -291,7 +296,7 @@ signals:
     void lienzoCara(const QString &id);
     /// `que` es "biblioteca" o "parecidas"; los elementos, como en `lienzo`.
     void panel(const QString &que, const QVariantList &elementos);
-    void huellas(const QVariantList &faltan);
+    void huellas(const QVariantList &faltan, int miradas, int total);
     /// `[{id, nombre}]`, tras `pedirLienzos`.
     void lienzos(const QVariantList &lista);
     /// Los ids de lo que acaba de entrar en la biblioteca.

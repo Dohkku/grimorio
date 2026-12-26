@@ -37,6 +37,7 @@ public:
     void contarCancelada() { m_canceladas.fetchAndAddRelaxed(1); }
 
 private:
+
     static QString rutaPrevia(const GrimVista *v, int indice);
     /// El índice de un elemento en la vista viva, o -1.
     /// La posición de un id en **esa** vista. Se le pasa la vista y no la

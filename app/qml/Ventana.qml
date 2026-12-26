@@ -299,7 +299,8 @@ Window {
     /// un campo con el foco. Los que llevan Ctrl y no chocan con nada —buscar,
     /// etiquetar— se quedan.
     /// Con un lienzo abierto, igual: sus teclas son suyas.
-    readonly property bool escribiendo: esCampoDeTexto(activeFocusItem) || visorLienzo.abierto
+    /// Retocando un recorte, también: su Ctrl+Z y su Esc son del retoque.
+    readonly property bool escribiendo: esCampoDeTexto(activeFocusItem) || visorLienzo.abierto || visor.retocando
 
     /// Se pregunta por lo que sabe hacer y no por lo que es: `activeFocusItem`
     /// llega como `Item` pelado, y un `instanceof TextInput` contra un tipo de
@@ -596,12 +597,12 @@ Window {
               corto: qsTr("copiar ruta"), valor: "ruta", icono: "copiar", atajo: atajos.rotulo("ruta") },
             { texto: qsTr("exportar…"), valor: "exportar", icono: "exportar", atajo: atajos.rotulo("exportar") },
             { separador: true },
-            { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta", atajo: atajos.rotulo("archivar") },
+            { texto: qsTr("mover a…"), valor: "mover", icono: "carpeta", atajo: teclaArchivar ? atajos.rotulo("archivar") : "" },
             { texto: varios ? qsTr("renombrar…") : qsTr("renombrar"),
               valor: "renombrar", icono: "lapiz", atajo: atajos.rotulo("renombrar") }
         ]
         if (!enPapelera && !(!varios && modelo.actual >= 0 && modelo.familiaDe(modelo.actual) === Textos.LIENZO)) {
-            a.push({ texto: qsTr("llevar a un lienzo…"), corto: qsTr("a un lienzo"), valor: "lienzo", icono: "lienzo" })
+            if (complementos.activos.lienzo === true) a.push({ texto: qsTr("llevar a un lienzo…"), corto: qsTr("a un lienzo"), valor: "lienzo", icono: "lienzo" })
         }
         if (modelo.actual >= 0)
             a.splice(1, 0, { texto: qsTr("dejar flotando encima"), corto: qsTr("flotar"),
@@ -713,6 +714,9 @@ Window {
     /// fondo en su pila. La primera vez hay que bajar el modelo, y eso se
     /// pregunta: son 170 MB, y es la única vez que esto toca la red.
     property var fondoPendiente: null
+    /// A todo lo elegido se le está quitando ya.
+    readonly property bool quitandoFondos: recorte.enCurso.length > 0
+        && modelo.seleccion.length > 0 && modelo.seleccion.every(function (x) { return recorte.enCurso.indexOf(x) >= 0 })
     function quitarFondo() {
         let ids = [], urls = []
         const elegidos = modelo.indicesElegidos()
@@ -723,6 +727,10 @@ Window {
             urls.push(modelo.urlDe(k))
         }
         if (ids.length === 0) return
+        if (ids.every(function (x) { return recorte.enCurso.indexOf(x) >= 0 })) {
+            estado.avisar(qsTr("ya se le está quitando el fondo"))
+            return
+        }
         if (recorte.hayModelo) {
             recorte.quitarFondo(ids, urls)
             return
@@ -892,7 +900,7 @@ Window {
         const v = visor.version
         switch (accion) {
         case "principal":
-            if (v) { nucleo.hacerPrincipal(v.id); visor.idVersion = "" }
+            if (v) ventana.hacerPrincipal(v.id)
             break
         case "copiar":
             if (v) {
@@ -1016,7 +1024,7 @@ Window {
                 { texto: qsTr("capturar una zona"), valor: "captura", icono: "captura", atajo: atajos.rotulo("capturar") },
                 { texto: qsTr("enlazar una carpeta del disco (sin copiar)…"), valor: "enlazar", icono: "vincular" },
                 { texto: qsTr("vincular una carpeta del disco…"), valor: "vigilar", icono: "vincular" }
-            ],
+            ].filter(function (o) { return o.valor !== "lienzo" || complementos.activos.lienzo === true }),
             alElegir: function (v) {
                 if (ventana.enPapelera) ventana.verPapelera(false)
                 switch (v) {
@@ -1597,7 +1605,11 @@ Window {
     /// Cuántas veces ha cambiado la miniatura de cada lienzo. Va en la URL:
     /// con la misma, Qt enseña la que ya tenía.
     property var caras: ({})
-    function cara(id) { return caras[id] ? "?" + caras[id] : "" }
+    /// Detrás va lo que se ve por lo transparente, que el proveedor pinta ya en
+    /// la miniatura: al cambiarlo cambia la URL, y se vuelve a pedir.
+    function cara(id) {
+        return caras[id] || ajustes.vacio !== "tablero" ? "?" + (caras[id] || 0) + "-" + ajustes.vacio : ""
+    }
     property real lienzoPedido: 0
     property var lienzos: []
     Connections {
@@ -1957,6 +1969,9 @@ Window {
         function onDesdeLaWeb() { sugerenciaExtension.ofrecer() }
     }
     property string porEnsenar: ""
+    /// Cuántas vistas puede faltar antes de darla por perdida: hay cosas que
+    /// llegan en varios pasos, y la primera vista aún no la trae.
+    property int esperasEnsenar: 0
     function mostrarElemento(id) {
         visorAbierto = false
         carpetaActual = ""
@@ -1968,10 +1983,25 @@ Window {
         ventana.raise()
         ventana.requestActivate()
     }
+    /// La que mande cambia de elemento: la de antes deja de estar en la galería.
+    /// Se apunta cuál enseñar, o el visor y el panel se quedan mirando a nadie.
+    function hacerPrincipal(id) {
+        const de = modelo.actual >= 0 ? modelo.idDe(modelo.actual) : ""
+        if (de.length > 0) {
+            porEnsenar = id
+            herencia = { de: de, a: id }
+        }
+        nucleo.hacerPrincipal(id)
+    }
     function ensenarPendiente() {
         if (porEnsenar.length === 0) return
         const i = modelo.indiceDe(porEnsenar)
+        if (i < 0 && esperasEnsenar > 0) {
+            esperasEnsenar -= 1
+            return
+        }
         porEnsenar = ""
+        esperasEnsenar = 0
         if (i < 0) return
         modelo.elegir(i)
         malla.llevarHasta(i)
@@ -2004,7 +2034,7 @@ Window {
         property string clave: ""
         property bool puede: true
         sequences: atajos.de(clave)
-        enabled: puede && !visorLienzo.abierto && (!ventana.escribiendo || atajos.conMando(clave))
+        enabled: puede && !visorLienzo.abierto && !visor.retocando && (!ventana.escribiendo || atajos.conMando(clave))
     }
 
     /// Suelta lo elegido y deja las teclas en la galería.
@@ -2100,7 +2130,7 @@ Window {
             // que se mira, se vuelve a enseñar la que se había tirado.
             const h = ventana.herencia
             ventana.herencia = null
-            if (h && ventana.visorAbierto && modelo.actual >= 0
+            if (h && modelo.actual >= 0
                     && modelo.idDe(modelo.actual) === h.a)
                 ventana.porEnsenar = h.de
             nucleo.deshacer()
@@ -2168,9 +2198,12 @@ Window {
         puede: modelo.elegidos > 0 && !ventana.escribiendo
         onActivated: ventana.renombrar()
     }
+    // En el visor, la F es pantalla completa. Quien le haya puesto otra tecla a
+    // archivar la tiene también ahí.
+    readonly property bool teclaArchivar: !visorAbierto || atajos.de("archivar").indexOf("F") < 0
     Atajo {
         clave: "archivar"
-        puede: modelo.elegidos > 0 && !ventana.escribiendo && !ventana.enPapelera && !ventana.editorAbierto && !recetas.abierto
+        puede: ventana.teclaArchivar && modelo.elegidos > 0 && !ventana.escribiendo && !ventana.enPapelera && !ventana.editorAbierto && !recetas.abierto
         onActivated: ventana.archivar()
     }
     Atajo {

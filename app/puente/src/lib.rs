@@ -1781,6 +1781,7 @@ mod tests {
         it.tags = vec!["gato".into(), "referencia".into()];
         it.stars = 4;
         it.rotation = 90;
+        it.marks = vec![grimorio_core::item::Marca { ms: 1500, name: "salto".into() }];
         otra.save_item(&it).unwrap();
         drop(otra);
 
@@ -1813,6 +1814,7 @@ mod tests {
         assert_eq!(traido.name, "el gato bueno");
         assert_eq!(traido.tags, vec!["gato".to_string(), "referencia".to_string()]);
         assert_eq!((traido.stars, traido.rotation), (4, 90));
+        assert_eq!(traido.marks.len(), 1, "con sus marcas");
         // La de allí no pierde nada.
         let otra = Library::open(&alli).unwrap();
         let alla = otra.load_item(&id_alli).unwrap();

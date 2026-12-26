@@ -1,5 +1,7 @@
 #include "proveedor.h"
 
+#include "pixeles.h"
+
 #include "modelo.h"
 #include "original.h"
 
@@ -156,6 +158,46 @@ QImage sombraRedonda(qreal radio, qreal difuminado, const QColor &color)
 ///
 /// Mismo contrato que tenía: se respeta el alto pedido y, si no hay, el ancho;
 /// y solo se encoge, nunca se agranda.
+/// Una baldosa de lo de detrás: "claro" u "oscuro", un tablero de cuadros de
+/// `lado`; si no, el color `rrggbb`.
+QImage baldosa(const QString &cual, int lado)
+{
+    const bool claro = cual == QLatin1String("claro");
+    if (!claro && cual != QLatin1String("oscuro")) {
+        const QColor liso(QLatin1Char('#') + cual);
+        QImage img(8, 8, QImage::Format_RGB32);
+        img.fill(liso.isValid() ? liso : QColor(Qt::black));
+        return img;
+    }
+    lado = qBound(2, lado, 256);
+    QImage img(lado * 2, lado * 2, QImage::Format_RGB32);
+    img.fill(claro ? QColor(0xff, 0xff, 0xff) : QColor(0x1d, 0x1d, 0x20));
+    QPainter p(&img);
+    const QColor otro = claro ? QColor(0xcc, 0xcc, 0xcc) : QColor(0x3a, 0x3a, 0x40);
+    p.fillRect(0, 0, lado, lado, otro);
+    p.fillRect(lado, lado, lado, lado, otro);
+    return img;
+}
+
+/// Una miniatura transparente, con lo elegido en los ajustes por detrás. Va ya
+/// pintado y no debajo en la celda: así la galería no carga con otra pieza por
+/// cada una de sus celdas, que casi nunca haría falta.
+QImage conVacio(const QImage &img, const QString &modo)
+{
+    if (!img.hasAlphaChannel() || modo == QLatin1String("nada")) return img;
+    const QImage mia = img.convertToFormat(QImage::Format_ARGB32);
+    const Pixeles::Mirada m = Pixeles::mirar(mia);
+    const QString cual = modo == QLatin1String("blanco") ? QStringLiteral("ffffff")
+                         : modo == QLatin1String("negro") ? QStringLiteral("000000")
+                         : modo == QLatin1String("contraste") ? m.contraste
+                         : m.clara ? QStringLiteral("oscuro") : QStringLiteral("claro");
+    QImage sale(mia.size(), QImage::Format_RGB32);
+    QPainter p(&sale);
+    p.fillRect(sale.rect(), QBrush(baldosa(cual, qMax(3, qRound(qMax(mia.width(), mia.height()) / 32.0)))));
+    p.drawImage(0, 0, mia);
+    return sale;
+}
+
 QImage leerAlTamano(QImageReader &lector, const QSize &pedido)
 {
     const QSize entera = lector.size();
@@ -230,8 +272,8 @@ bool descartarSiCancelada(Proveedor *prov, Respuesta *resp)
 class TareaMalla : public QRunnable {
 public:
     TareaMalla(Proveedor *prov, Respuesta *resp, const GrimVista *vista, int indice,
-               const QSize &pedido)
-        : m_prov(prov), m_resp(resp), m_vista(vista), m_indice(indice), m_pedido(pedido)
+               const QSize &pedido, QString vacio)
+        : m_prov(prov), m_resp(resp), m_vista(vista), m_indice(indice), m_pedido(pedido), m_vacio(std::move(vacio))
     {
         setAutoDelete(true);
     }
@@ -264,14 +306,14 @@ public:
             QByteArray::fromRawData(reinterpret_cast<const char *>(bytes), int(len));
         QBuffer buf(&crudo);
         buf.open(QIODevice::ReadOnly);
-        QImageReader lector(&buf, "JPEG");
+        QImageReader lector(&buf, len > 3 && bytes[0] == 0x89 ? "PNG" : "JPEG");
         // El tamaño que pide QML se respeta, que es el contrato de un proveedor
         // de imágenes. Devolver siempre la miniatura entera funcionaba de vista
         // —Qt la encoge al pintar— pero deja sin efecto `sourceSize`, y de ahí
         // salía que pedir una imagen diminuta para difuminarla no difuminara
         // nada. Solo se encoge: agrandar aquí sería gastar memoria de textura
         // para no enseñar un píxel más.
-        const QImage img = leerAlTamano(lector, m_pedido);
+        const QImage img = conVacio(leerAlTamano(lector, m_pedido), m_vacio);
         if (img.isNull()) {
             m_prov->contarFallo();
             QMetaObject::invokeMethod(
@@ -290,6 +332,7 @@ private:
     const GrimVista *m_vista;
     int m_indice;
     QSize m_pedido;
+    QString m_vacio;
 };
 
 /// Carga la previsualización de 1024 px desde disco, para el visor.
@@ -308,6 +351,8 @@ public:
         // Desde el archivo y al tamaño pedido, si se pide alguno: el visor no
         // lo pide hoy, pero quien lo haga no paga una previa entera de 1024 px.
         QImageReader lector(m_ruta);
+        // La de algo transparente es PNG aunque se llame .jpg.
+        lector.setDecideFormatFromContent(true);
         const QImage img = leerAlTamano(lector, m_pedido);
         if (img.isNull()) {
             m_prov->contarFallo();
@@ -396,8 +441,10 @@ int Proveedor::indiceDe(const GrimVista *v, const QString &id)
 QQuickImageResponse *Proveedor::requestImageResponse(const QString &pedida, const QSize &pedido)
 {
     auto *resp = new Respuesta;
-    // Lo de detrás de `?` no significa nada aquí: es para que Qt no saque de
-    // su caché la cara vieja de algo que ha cambiado (ver `cara` en Ventana).
+    // Detrás de `?` va una cuenta, para que Qt no saque de su caché la cara
+    // vieja de algo que ha cambiado, y qué se pinta detrás de lo transparente
+    // (ver `cara` en Ventana).
+    const QString vacio = pedida.section(QLatin1Char('?'), 1).section(QLatin1Char('-'), 1);
     const QString id = pedida.section(QLatin1Char('?'), 0, 0);
 
     if (id.startsWith(QLatin1String("esquinas/"))) {
@@ -414,6 +461,14 @@ QQuickImageResponse *Proveedor::requestImageResponse(const QString &pedida, cons
     if (id.startsWith(QLatin1String("luz/"))) {
         const QColor color(QLatin1Char('#') + id.mid(4));
         resp->terminar(manchaDeLuz(color.isValid() ? color : QColor(Qt::transparent)));
+        return resp;
+    }
+    if (id.startsWith(QLatin1String("vacio/"))) {
+        // Lo que se ve por donde una imagen no tiene nada: `vacio/claro/<lado>`
+        // y `vacio/oscuro/<lado>`, un tablero; o `vacio/<rrggbb>`, liso. Se
+        // repite como baldosa, así que basta con la baldosa.
+        const QStringList partes = id.split(QLatin1Char('/'));
+        resp->terminar(baldosa(partes.value(1), partes.value(2).toInt()));
         return resp;
     }
     if (id == QLatin1String("grano")) {
@@ -493,7 +548,7 @@ QQuickImageResponse *Proveedor::requestImageResponse(const QString &pedida, cons
                 resp->fallar(QCoreApplication::translate("Proveedor", "no está en la vista: %1").arg(id));
                 return resp;
             }
-            QThreadPool::globalInstance()->start(new TareaMalla(this, resp, mia, i, pedido));
+            QThreadPool::globalInstance()->start(new TareaMalla(this, resp, mia, i, pedido, vacio));
             return resp;
         }
         if (mia) grim_vista_soltar(mia);
@@ -511,6 +566,6 @@ QQuickImageResponse *Proveedor::requestImageResponse(const QString &pedida, cons
     }
     // La tarea se queda con la referencia y la suelta al terminar: mientras
     // decodifica, los bytes del pack de esa vista no se van.
-    QThreadPool::globalInstance()->start(new TareaMalla(this, resp, mia, indice, pedido));
+    QThreadPool::globalInstance()->start(new TareaMalla(this, resp, mia, indice, pedido, vacio));
     return resp;
 }

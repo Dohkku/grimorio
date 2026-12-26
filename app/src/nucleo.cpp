@@ -129,7 +129,8 @@ void Nucleo::procesar(const QString &json)
         emit panel(ev.value(QStringLiteral("que")).toString(),
                    ev.value(QStringLiteral("elementos")).toArray().toVariantList());
     } else if (tipo == QLatin1String("huellas")) {
-        emit huellas(ev.value(QStringLiteral("faltan")).toArray().toVariantList());
+        emit huellas(ev.value(QStringLiteral("faltan")).toArray().toVariantList(),
+                     ev.value(QStringLiteral("miradas")).toInt(), ev.value(QStringLiteral("total")).toInt());
     } else if (tipo == QLatin1String("aplanado")) {
         emit aplanado(ev.value(QStringLiteral("id")).toString(), ev.value(QStringLiteral("ruta")).toString());
     } else if (tipo == QLatin1String("lienzo_cara")) {
@@ -320,14 +321,15 @@ void Nucleo::parecidas(const QStringList &ids)
     mandar({ { QStringLiteral("cmd"), QStringLiteral("parecidas") }, { QStringLiteral("ids"), deLista(ids) } });
 }
 
-void Nucleo::aplanar(const QString &id)
+quint64 Nucleo::aplanar(const QString &id)
 {
-    mandar({ { QStringLiteral("cmd"), QStringLiteral("aplanar") }, { QStringLiteral("id"), id } });
+    return mandar({ { QStringLiteral("cmd"), QStringLiteral("aplanar") }, { QStringLiteral("id"), id } });
 }
 
-void Nucleo::huellasPendientes()
+void Nucleo::huellasPendientes(const QStringList &ids, int tope)
 {
-    mandar({ { QStringLiteral("cmd"), QStringLiteral("huellas_pendientes") } });
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("huellas_pendientes") },
+             { QStringLiteral("ids"), deLista(ids) }, { QStringLiteral("tope"), tope } });
 }
 
 void Nucleo::guardarHuellas(const QVariantList &lista)
@@ -575,6 +577,11 @@ void Nucleo::desapilar(const QStringList &ids)
              { QStringLiteral("ids"), deLista(ids) } });
 }
 
+void Nucleo::revisarCara(const QString &id)
+{
+    if (!id.isEmpty()) mandar({ { QStringLiteral("cmd"), QStringLiteral("revisar_cara") }, { QStringLiteral("id"), id } });
+}
+
 void Nucleo::hacerPrincipal(const QString &id)
 {
     if (id.isEmpty()) return;
@@ -592,14 +599,14 @@ void Nucleo::estimarVersion(const QString &id, const QString &formato, int calid
              { QStringLiteral("lado"), qMax(0, lado) } });
 }
 
-void Nucleo::anadirVersion(const QString &id, const QString &ruta, const QString &recorte)
+quint64 Nucleo::anadirVersion(const QString &id, const QString &ruta, const QString &recorte)
 {
-    if (id.isEmpty() || ruta.isEmpty()) return;
+    if (id.isEmpty() || ruta.isEmpty()) return 0;
     QJsonObject o { { QStringLiteral("cmd"), QStringLiteral("anadir_version") },
                     { QStringLiteral("id"), id },
                     { QStringLiteral("ruta"), ruta } };
     if (!recorte.isEmpty()) o.insert(QStringLiteral("recorte"), recorte);
-    mandar(o);
+    return mandar(o);
 }
 
 void Nucleo::anadirTramo(const QString &id, const QString &ruta, double desdeMs, double hastaMs,
@@ -664,6 +671,18 @@ void Nucleo::girar(const QStringList &ids, int grados)
     mandar({ { QStringLiteral("cmd"), QStringLiteral("girar") },
              { QStringLiteral("ids"), deLista(ids) },
              { QStringLiteral("grados"), grados } });
+}
+
+void Nucleo::ponerMarcas(const QString &id, const QVariantList &marcas)
+{
+    if (id.isEmpty()) return;
+    QJsonArray lista;
+    for (const QVariant &v : marcas) {
+        const QVariantMap m = v.toMap();
+        lista << QJsonObject { { QStringLiteral("ms"), qint64(qMax(0.0, m.value(QStringLiteral("ms")).toDouble())) },
+                               { QStringLiteral("name"), m.value(QStringLiteral("name")).toString() } };
+    }
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("marcas") }, { QStringLiteral("id"), id }, { QStringLiteral("lista"), lista } });
 }
 
 void Nucleo::borrarParaSiempre(const QStringList &ids)

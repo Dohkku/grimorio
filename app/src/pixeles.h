@@ -16,6 +16,12 @@ class Pixeles : public QObject {
     Q_PROPERTY(QUrl fuente READ fuente NOTIFY cambio)
     Q_PROPERTY(int ancho READ ancho NOTIFY cambio)
     Q_PROPERTY(int alto READ alto NOTIFY cambio)
+    /// Si deja ver lo de detrás en algún sitio.
+    Q_PROPERTY(bool hueco READ hueco NOTIFY cambio)
+    /// Si lo que se ve tira a claro: el tablero de detrás va al revés.
+    Q_PROPERTY(bool clara READ clara NOTIFY cambio)
+    /// Un color que no se confunda con los suyos, `rrggbb`.
+    Q_PROPERTY(QString contraste READ contraste NOTIFY cambio)
 
 public:
     using QObject::QObject;
@@ -24,6 +30,20 @@ public:
     QUrl fuente() const { return m_fuente; }
     int ancho() const { return m_imagen.width(); }
     int alto() const { return m_imagen.height(); }
+
+    bool hueco() const { return m_mirada.hueco; }
+    bool clara() const { return m_mirada.clara; }
+    QString contraste() const { return m_mirada.contraste; }
+
+    /// Lo que se mira de una imagen con transparencia.
+    struct Mirada {
+        bool hueco = false;
+        bool clara = false;
+        QString contraste;
+    };
+
+    /// `img`, en ARGB32.
+    static Mirada mirar(const QImage &img);
 
     /// Empieza a decodificar. Pedir la misma otra vez no hace nada; pedir otra
     /// suelta la anterior al momento, que puede ser mucha memoria.
@@ -39,6 +59,7 @@ signals:
 private:
     QUrl m_fuente;
     QImage m_imagen;
+    Mirada m_mirada;
     /// Cada carga lleva su número: si llega tarde una que ya no se quiere, se
     /// tira en vez de pisar a la buena.
     quint64 m_vuelta = 0;

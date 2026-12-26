@@ -14,6 +14,13 @@ var trazos = {
     "cuadricula":  "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z",
     "justificado": "M3.5 5 H13 V10.5 H3.5 Z M15.5 5 H20.5 V10.5 H15.5 Z M3.5 13.5 H8.5 V19 H3.5 Z M11 13.5 H20.5 V19 H11 Z",
     "video":       "M3 6 H21 V18 H3 Z",
+    // Un tablero: lo que se ve por donde no hay imagen.
+    "vacio":       "M4 4 H20 V20 H4 Z M12 4 V20 M4 12 H20",
+    // Una vuelta entera: otra vez lo mismo.
+    "repetir":     "M19 12 A7 7 0 1 1 16.5 6.6 M17 2.8 V7 H12.8",
+    "ajustar":     "M4 7 H13 M17 7 H20 M15 5 V9 M4 12 H7 M11 12 H20 M9 10 V14 M4 17 H14 M18 17 H20 M16 15 V19",
+    // Un banderín en su sitio: un momento señalado.
+    "marca":       "M6 21 V4 H18 L15 8.5 L18 13 H6",
     "ojo":         "M2.5 12 C5 7.5 8.3 5.5 12 5.5 C15.7 5.5 19 7.5 21.5 12 C19 16.5 15.7 18.5 12 18.5 C8.3 18.5 5 16.5 2.5 12 Z M12 9.3 A2.7 2.7 0 1 0 12 14.7 A2.7 2.7 0 1 0 12 9.3",
     "escudo":      "M12 3 L19 6 V11.5 C19 15.8 16.2 19.2 12 21 C7.8 19.2 5 15.8 5 11.5 V6 Z M9 12 L11.2 14.2 L15.2 10",
     "papelera":    "M4 7 H20 M9.5 7 V4.5 H14.5 V7 M6.2 7 L7.2 20 H16.8 L17.8 7 M10.2 11 V16.5 M13.8 11 V16.5",
@@ -81,11 +88,13 @@ var trazos = {
     "girarZ":      "M19.5 10.2 A8 3.6 0 1 1 15.2 8.4 M15.2 8.4 L12.6 6.2 M15.2 8.4 L12.8 10.9 M12 3.5 V20.5",
     "restablecer": "M9 5.5 L5 9.5 L9 13.5 M5 9.5 H14.5 A4.75 4.75 0 0 1 14.5 19 H10",
     // El mismo trazo al revés: deshacer es `restablecer`.
+    "deshacer":    "M9 5.5 L5 9.5 L9 13.5 M5 9.5 H14.5 A4.75 4.75 0 0 1 14.5 19 H9.5",
     "rehacer":     "M15 5.5 L19 9.5 L15 13.5 M19 9.5 H9.5 A4.75 4.75 0 0 0 9.5 19 H14",
     "info":        "M12 3.5 A8.5 8.5 0 1 0 12 20.5 A8.5 8.5 0 1 0 12 3.5 M12 11 V16.5"
 }
 
 var rellenos = {
+    "vacio":       "M4 4 H12 V12 H4 Z M12 12 H20 V20 H12 Z",
     "video":    "M10 9.2 L15.2 12 L10 14.8 Z",
     "etiqueta": "M8 6.3 A1.7 1.7 0 1 0 8 9.7 A1.7 1.7 0 1 0 8 6.3",
     "vigilar":  "M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9",

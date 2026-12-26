@@ -36,7 +36,9 @@ list.
 
 1. `cargo test --release` and `ctest` in `app/build`: everything green.
 2. The public commit is one per version, «Grimorio X.Y.Z», on top of the
-   previous one on `main`.
+   previous one on `main`. It goes to a `candidata-X.Y.Z` branch first; once
+   CI is green on Linux and Windows, that same commit moves to `main`, where it
+   is not tested again.
 3. Tag `vX.Y.Z` and push: CI builds Linux and Windows, runs the tests on both
    and creates the release with the sections from `CHANGELOG.md` and
    `NOVEDADES.md`.

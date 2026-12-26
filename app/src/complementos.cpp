@@ -5,8 +5,11 @@
 #include "parecidas.h"
 #include "recorte.h"
 
+#include <QLocale>
+
 namespace {
 
+const QString LIENZO = QStringLiteral("lienzo");
 const QString FONDO = QStringLiteral("fondo");
 const QString GENERADA = QStringLiteral("generada");
 const QString PARECIDAS = QStringLiteral("parecidas");
@@ -45,6 +48,7 @@ QVariantMap Complementos::activos() const
              { GENERADA, puesto(GENERADA) },
              { PARECIDAS, puesto(PARECIDAS) && m_parecidas->hayPrograma() && m_parecidas->hayModelo() },
              { FUERA, puesto(FUERA) },
+             { LIENZO, puesto(LIENZO) },
              { NOMBRAR, puesto(NOMBRAR) },
              { IDEAS, puesto(IDEAS) } };
 }
@@ -70,6 +74,8 @@ QVariantList Complementos::lista() const
                              { QStringLiteral("ia"), con } };
     };
     QVariantList l;
+    l << entrada(LIENZO, tr("lienzos"), tr("Una mesa sin bordes para colocar imágenes y notas."),
+                 tr("Apunta a tus imágenes sin copiarlas y se guarda en la biblioteca como un archivo más. Apagado, los que ya tengas se siguen abriendo."));
     // Sin el programa no hay nada que ofrecer (pasa al compilar a medias).
     if (m_recorte->hayPrograma())
         l << entrada(FONDO, tr("quitar el fondo"), tr("Deja solo la figura. El original no se toca."),
@@ -77,10 +83,10 @@ QVariantList Complementos::lista() const
                      m_recorte->hayModelo() ? 0 : m_recorte->megasModelo(), m_recorte->bajando(), m_recorte->progreso());
     if (m_parecidas->hayPrograma())
         l << entrada(PARECIDAS, tr("parecidas"), tr("Elige una imagen y salen las tuyas que se le parecen."),
-                     tr("Compara forma, composición y textura. La primera vez recorre la biblioteca y guarda una huella de cada imagen. Trabaja en tu ordenador; solo usa internet para bajar el modelo."),
+                     tr("Compara forma, composición y textura. Al buscar mira las más cercanas a la que eliges y las recuerda; la biblioteca entera, solo si se lo pides. Trabaja en tu ordenador; solo usa internet para bajar el modelo."),
                      m_parecidas->hayModelo() ? 0 : m_parecidas->megasModelo(), m_parecidas->bajando(), m_parecidas->progreso(),
-                     m_parecidas->faltan() > 0 ? tr("mirando tu biblioteca: %1 de %2").arg(m_parecidas->total() - m_parecidas->faltan()).arg(m_parecidas->total())
-                                               : QString());
+                     m_parecidas->enTotal() > 0 ? tr("miradas %1 de %2").arg(QLocale().toString(m_parecidas->miradas()), QLocale().toString(m_parecidas->enTotal()))
+                                                : QString());
     l << entrada(NOMBRAR, tr("nombrar y etiquetar"), tr("Pone nombre, nota, etiquetas y carpeta a muchas a la vez."),
                  tr("Mira las imágenes que elijas con la IA que pongas abajo y te enseña lo que propone antes de guardar nada. Se usa con recetas, desde el clic derecho."));
     l << entrada(IDEAS, tr("inspirarme"), tr("Propone hacia dónde llevar tus referencias."),

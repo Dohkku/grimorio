@@ -134,6 +134,7 @@ Item {
             }
 
             Image {
+                id: miniatura
                 // Girada, con las medidas de la celda cambiadas: la celda ya
                 // tiene la forma girada (la disposición la da la vuelta), y la
                 // imagen se pinta de pie y luego se gira entera.
@@ -190,6 +191,25 @@ Item {
                 smooth: true
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
+            }
+
+            // Se le está quitando el fondo, o espera turno.
+            Loader {
+                anchors.fill: parent
+                active: recorte.pendientes > 0 && !celda.censurado && recorte.enCurso.indexOf(celda.idItem) >= 0
+                sourceComponent: Item {
+                    clip: true
+                    Escaner {
+                        // Con la misma forma que la miniatura, que en cuadrícula
+                        // se sale de la celda y se recorta.
+                        anchors.centerIn: parent
+                        width: miniatura.paintedWidth
+                        height: miniatura.paintedHeight
+                        rotation: miniatura.rotation
+                        fuente: miniatura
+                        enMarcha: miniatura.status === Image.Ready
+                    }
+                }
             }
 
             // Máscara de esquinas: una textura compartida por toda la malla.

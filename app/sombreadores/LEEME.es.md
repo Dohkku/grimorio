@@ -26,5 +26,8 @@ qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o color.frag.qsb color.frag
 - `liquido.frag`: el cuerpo de un menú. Sale de su botón, llena su sitio y se
   queda en una pieza con él. Lo usa `Liquido.qml`. Un `qsb` más nuevo también
   vale si se le pide el formato de 6.4: `qsb --qsbversion 64 …`.
+- `escaner.frag`: la luz que recorre una imagen mientras el programa la mira.
+  Lo usa `Escaner.qml`.
+- `deshacer.frag`: el fondo de una imagen yéndose a motas. Lo usa el visor.
 - `desvanecer.frag`: apaga una hoja que se desplaza por arriba y por abajo,
   donde hay más, en vez de cortarla en el borde. Lo usan los ajustes.

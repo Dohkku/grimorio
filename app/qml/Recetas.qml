@@ -65,8 +65,13 @@ Item {
     property var elementos: []
     /// Lo propuesto: `{id, nombre?, nota?, etiquetas?, carpeta?, error?}`.
     property var propuestas: []
-    /// `id` → true: esa no se aplica. Y `id:campo`, solo eso.
+    /// Lo que no se aplica: `id`, la imagen entera; `id:campo`, solo eso; y
+    /// `id:etiquetas:cual`, una etiqueta.
     property var fuera: ({})
+    /// Lo que se ha escrito encima de lo propuesto: `id` → `{nombre, nota}`.
+    property var retoques: ({})
+    /// Las que ya se aplicaron una a una.
+    property var hechas: ({})
     property int pedidas: 0
     property bool prueba: false
     readonly property bool trabajando: pedidas > 0 && propuestas.length < pedidas
@@ -90,7 +95,10 @@ Item {
         ia.cancelar()
         propuestas = []
         fuera = {}
+        retoques = {}
+        hechas = {}
         pedidas = 0
+        repitiendo = {}
         sola = false
     }
     function cerrar() {
@@ -123,16 +131,40 @@ Item {
         }
         propuestas = []
         fuera = {}
+        retoques = {}
+        hechas = {}
         pedidas = n
+        for (const k in grupos) pedirle(grupos[k], k.split(","), r)
+        return n
+    }
+    function pedirle(l, pide, r) {
         const etiquetas = nucleo.etiquetas.map(function (t) { return t.nombre }).slice(0, 120)
         const carpetas = nucleo.carpetas.map(function (c) { return { id: c.id, ruta: ventana.rutaDeCarpeta(c.id) } })
-        for (const k in grupos) ia.proponer(grupos[k], k.split(","), etiquetas, carpetas, r.extra)
-        return n
+        ia.proponer(l, pide, etiquetas, carpetas, (r || receta).extra)
     }
     function empezar(cuantas) {
         prueba = cuantas < elementos.length
         const l = prueba ? elementos.filter(function (e) { return falta(receta, e).length > 0 }).slice(0, cuantas) : elementos
         if (pasar(l, receta) === 0) estado.avisar(qsTr("todas tienen ya lo que pide esta receta"))
+    }
+    /// Pone o quita algo de una imagen. Con la imagen entera quitada, tocar
+    /// algo suyo es querer solo eso.
+    function conmutar(id, que) {
+        const c = Object.assign({}, fuera)
+        const p = propuestas.find(function (x) { return x.id === id })
+        if (c[id]) {
+            delete c[id]
+            campos.forEach(function (k) { if (p[k] !== undefined && k !== que) c[id + ":" + k] = true })
+            if (que.indexOf("etiquetas:") === 0) {
+                delete c[id + ":etiquetas"]
+                valor(p, "etiquetas").forEach(function (t) { if (que !== "etiquetas:" + t) c[id + ":etiquetas:" + t] = true; else delete c[id + ":" + que] })
+            } else delete c[id + ":" + que]
+        } else if (que.indexOf("etiquetas:") === 0 && c[id + ":etiquetas"]) {
+            delete c[id + ":etiquetas"]
+            valor(p, "etiquetas").forEach(function (t) { if (que !== "etiquetas:" + t) c[id + ":etiquetas:" + t] = true; else delete c[id + ":" + que] })
+        } else if (c[id + ":" + que]) delete c[id + ":" + que]
+        else c[id + ":" + que] = true
+        fuera = c
     }
     function quitar(clave) {
         const c = Object.assign({}, fuera)
@@ -140,19 +172,119 @@ Item {
         else c[clave] = true
         fuera = c
     }
-    readonly property var validas: propuestas.filter(function (p) {
-        return p.error === undefined && !fuera[p.id] && ["nombre", "nota", "etiquetas", "carpeta"].some(function (k) { return p[k] !== undefined && !fuera[p.id + ":" + k] })
-    })
+    readonly property var campos: ["nombre", "nota", "etiquetas", "carpeta"]
+    function valor(p, k) {
+        const r = retoques[p.id]
+        return r !== undefined && r[k] !== undefined ? r[k] : p[k]
+    }
+    function retocar(id, k, v) {
+        const c = Object.assign({}, retoques)
+        c[id] = Object.assign({}, c[id])
+        c[id][k] = v
+        retoques = c
+    }
+    /// Lo que se escribiría en `p` ahora mismo, o null si nada.
+    function loDe(p) {
+        if (p.error !== undefined || hechas[p.id] || fuera[p.id]) return null
+        const o = { id: p.id }
+        let algo = false
+        for (let i = 0; i < campos.length; i++) {
+            const k = campos[i]
+            let v = valor(p, k)
+            if (v === undefined || fuera[p.id + ":" + k]) continue
+            if (k === "etiquetas") v = v.filter(function (t) { return !fuera[p.id + ":etiquetas:" + t] })
+            if (v.length === 0) continue
+            o[k] = v
+            algo = true
+        }
+        return algo ? o : null
+    }
+    readonly property var validas: propuestas.map(loDe).filter(function (x) { return x !== null })
+
+    /// Cuántas veces sale cada campo, y en cuántas está puesto.
+    readonly property var cuentas: {
+        const c = {}
+        propuestas.forEach(function (p) {
+            if (p.error !== undefined || hechas[p.id]) return
+            campos.forEach(function (k) {
+                if (valor(p, k) === undefined) return
+                if (!c[k]) c[k] = { hay: 0, puestos: 0 }
+                c[k].hay++
+                if (!fuera[p.id] && !fuera[p.id + ":" + k]) c[k].puestos++
+            })
+        })
+        return c
+    }
+    /// Las etiquetas que se proponen en más de una, de más a menos.
+    readonly property var repetidas: {
+        const c = {}
+        propuestas.forEach(function (p) {
+            if (p.error !== undefined || hechas[p.id]) return
+            ;(valor(p, "etiquetas") || []).forEach(function (t) {
+                if (!c[t]) c[t] = { t: t, hay: 0, puestos: 0 }
+                c[t].hay++
+                if (!fuera[p.id] && !fuera[p.id + ":etiquetas"] && !fuera[p.id + ":etiquetas:" + t]) c[t].puestos++
+            })
+        })
+        return Object.keys(c).map(function (k) { return c[k] }).filter(function (x) { return x.hay > 1 })
+                     .sort(function (a, b) { return b.hay - a.hay }).slice(0, 12)
+    }
+    /// Pone o quita un campo, o una etiqueta, en todas a la vez.
+    function enTodas(k, etiqueta, poner) {
+        const c = Object.assign({}, fuera)
+        propuestas.forEach(function (p) {
+            if (hechas[p.id]) return
+            const v = valor(p, k)
+            if (v === undefined || (etiqueta.length > 0 && v.indexOf(etiqueta) < 0)) return
+            const clave = p.id + ":" + k + (etiqueta.length > 0 ? ":" + etiqueta : "")
+            if (poner) {
+                delete c[clave]
+                delete c[p.id]
+                if (etiqueta.length > 0) delete c[p.id + ":" + k]
+            } else c[clave] = true
+        })
+        fuera = c
+    }
+    function ponerTodo() { fuera = {} }
+    function quitarTodo() {
+        const c = {}
+        propuestas.forEach(function (p) { c[p.id] = true })
+        fuera = c
+    }
+    function anadirEtiqueta(p, t) {
+        t = t.trim().replace(/^#+/, "").trim().slice(0, 40)
+        const hay = valor(p, "etiquetas") || []
+        if (t.length === 0) return
+        const c = Object.assign({}, fuera)
+        delete c[p.id + ":etiquetas"]
+        delete c[p.id + ":etiquetas:" + t]
+        fuera = c
+        if (hay.indexOf(t) < 0) retocar(p.id, "etiquetas", hay.concat([t]))
+    }
+    /// Aplica solo esta y la deja marcada: se puede ir de una en una.
+    function aplicarUna(p) {
+        const o = loDe(p)
+        if (o === null) return
+        nucleo.aplicarPropuestas([o])
+        const c = Object.assign({}, hechas)
+        c[p.id] = true
+        hechas = c
+    }
+    /// La vuelve a mirar, con lo que pide la receta, y cambia lo propuesto.
+    property var repitiendo: ({})
+    function otraVez(p) {
+        const e = elementos.find(function (x) { return x.id === p.id })
+        if (!e || repitiendo[p.id]) return
+        const c = Object.assign({}, repitiendo)
+        c[p.id] = true
+        repitiendo = c
+        pedirle([e], p.error === undefined ? campos.filter(function (k) { return p[k] !== undefined }) : falta(receta, e))
+    }
     function aplicar() {
-        nucleo.aplicarPropuestas(validas.map(function (p) {
-            const o = { id: p.id }
-            for (const k of ["nombre", "nota", "etiquetas", "carpeta"])
-                if (p[k] !== undefined && !fuera[p.id + ":" + k]) o[k] = p[k]
-            return o
-        }))
-        const hechas = {}
-        for (let i = 0; i < propuestas.length; i++) hechas[propuestas[i].id] = true
-        const quedan = elementos.filter(function (e) { return !hechas[e.id] })
+        if (validas.length > 0) nucleo.aplicarPropuestas(validas)
+        const vistas = {}
+        for (let i = 0; i < propuestas.length; i++) vistas[propuestas[i].id] = true
+        const quedan = elementos.filter(function (e) { return !vistas[e.id] })
         // Tras una prueba que ha gustado, quedan las demás.
         if (prueba && quedan.length > 0) {
             limpiar()
@@ -164,6 +296,20 @@ Item {
         target: ia
         function onPropuesta(p) {
             if (raiz.pedidas === 0) return
+            if (raiz.repitiendo[p.id]) {
+                const c = Object.assign({}, raiz.repitiendo)
+                delete c[p.id]
+                raiz.repitiendo = c
+                // Lo nuevo entra limpio: lo quitado y lo escrito era de lo de antes.
+                const q = {}
+                for (const k in raiz.fuera) if (k !== p.id && k.indexOf(p.id + ":") !== 0) q[k] = true
+                raiz.fuera = q
+                const t = Object.assign({}, raiz.retoques)
+                delete t[p.id]
+                raiz.retoques = t
+                raiz.propuestas = raiz.propuestas.map(function (x) { return x.id === p.id ? p : x })
+                return
+            }
             raiz.propuestas = raiz.propuestas.concat([p])
             if (raiz.sola && raiz.propuestas.length >= raiz.pedidas && !raiz.abierto && raiz.validas.length === 0) raiz.limpiar()
         }
@@ -228,7 +374,7 @@ Item {
                 height: Math.round(raiz.f * 2.1)
                 verticalAlignment: Text.AlignVCenter
                 text: raiz.trabajando ? qsTr("mirando: %1 de %2").arg(raiz.propuestas.length).arg(raiz.pedidas)
-                                      : qsTr("esto es lo que propone; quita lo que no te convenza")
+                                      : qsTr("esto es lo que propone; pulsa lo que no quieras")
                 color: tema.texto
                 font.pixelSize: Math.round(raiz.f * 1.15)
                 font.weight: Font.DemiBold
@@ -286,6 +432,43 @@ Item {
             color: tema.textoTenue
             font.pixelSize: Math.round(raiz.f * 0.9)
             lineHeight: 1.1
+        }
+        // Algo que se acepta o no, de un clic: puesto, macizo; quitado, solo el
+        // borde y tachado.
+        component Ficha: Rectangle {
+            id: ficha
+            property string texto: ""
+            property bool puesta: true
+            property bool fuerte: false
+            property string pista: ""
+            signal pulsada()
+            width: Math.min(letras.implicitWidth, raiz.f * 26) + Math.round(raiz.f * 1.5)
+            height: Math.round(raiz.f * 1.9)
+            radius: Math.round(raiz.f * 0.5)
+            color: puesta ? tema.marcador : "transparent"
+            border.width: 1
+            border.color: sobreFicha.containsMouse ? tema.seleccion : puesta && fuerte ? tema.textoTenue : tema.borde
+            Text {
+                id: letras
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, raiz.f * 26)
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: ficha.texto
+                color: ficha.puesta ? tema.texto : tema.textoTenue
+                font.pixelSize: Math.round(raiz.f * 0.95)
+                font.weight: ficha.fuerte ? Font.DemiBold : Font.Normal
+                font.strikeout: !ficha.puesta
+            }
+            MouseArea {
+                id: sobreFicha
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { ventana.pistas.ocultar(ficha); ficha.pulsada() }
+                onContainsMouseChanged: containsMouse && ficha.pista.length > 0 ? ventana.pistas.mostrar(ficha, ficha.pista) : ventana.pistas.ocultar(ficha)
+                Component.onDestruction: ventana.pistas.ocultar(ficha)
+            }
         }
         component Marca: Item {
             id: marca
@@ -464,6 +647,41 @@ Item {
         }
 
         // ------------------------------------------------------ la revisión
+        // Lo que vale para todas a la vez: cada campo y las etiquetas que se
+        // repiten, con en cuántas está puesto.
+        Flow {
+            id: deTodas
+            visible: raiz.revisando && !raiz.trabajando && raiz.propuestas.length > 1
+            x: Math.round(raiz.f * 1.8)
+            y: cabeza.y + cabeza.height + Math.round(raiz.f * 0.6)
+            width: parent.width - x * 2
+            height: visible ? implicitHeight : 0
+            spacing: Math.round(raiz.f * 0.4)
+            Repeater {
+                model: deTodas.visible ? [{ k: "nombre", t: qsTr("nombres") }, { k: "nota", t: qsTr("notas") }, { k: "etiquetas", t: qsTr("etiquetas") }, { k: "carpeta", t: qsTr("carpetas") }]
+                                             .filter(function (x) { return raiz.cuentas[x.k] !== undefined }) : []
+                delegate: Ficha {
+                    required property var modelData
+                    readonly property var c: raiz.cuentas[modelData.k] || ({ hay: 0, puestos: 0 })
+                    fuerte: true
+                    texto: modelData.t + "  " + c.puestos + "/" + c.hay
+                    puesta: c.puestos > 0
+                    pista: puesta ? qsTr("quitarlo en todas") : qsTr("ponerlo en todas")
+                    onPulsada: raiz.enTodas(modelData.k, "", !puesta)
+                }
+            }
+            Item { visible: raiz.repetidas.length > 0; width: Math.round(raiz.f * 0.8); height: 1 }
+            Repeater {
+                model: deTodas.visible ? raiz.repetidas : []
+                delegate: Ficha {
+                    required property var modelData
+                    texto: "#" + modelData.t + "  " + modelData.puestos + "/" + modelData.hay
+                    puesta: modelData.puestos > 0
+                    pista: puesta ? qsTr("quitarla de todas") : qsTr("ponerla en todas")
+                    onPulsada: raiz.enTodas("etiquetas", modelData.t, !puesta)
+                }
+            }
+        }
         // Un fondo liso: es lo que hay que leer con calma, y sobre el cristal
         // del tema se perdía.
         Rectangle {
@@ -478,7 +696,7 @@ Item {
             visible: raiz.revisando
             anchors { left: parent.left; right: parent.right; top: cabeza.bottom; bottom: pie.top }
             anchors.margins: Math.round(raiz.f * 2.7)
-            anchors.topMargin: Math.round(raiz.f * 2)
+            anchors.topMargin: Math.round(raiz.f * 2) + (deTodas.height > 0 ? deTodas.height + Math.round(raiz.f * 0.6) : 0)
             anchors.bottomMargin: Math.round(raiz.f * 2)
             clip: true
             spacing: Math.round(raiz.f * 1.2)
@@ -493,60 +711,91 @@ Item {
                 id: fila
                 required property var modelData
                 readonly property var e: raiz.elementos.find(function (x) { return x.id === modelData.id }) || ({ nombre: "", previa: "", etiquetas: [] })
-                readonly property bool no: raiz.fuera[modelData.id] === true
+                readonly property string clave: modelData.id
+                readonly property bool no: raiz.fuera[clave] === true
+                readonly property bool hecha: raiz.hechas[clave] === true
+                readonly property bool mal: modelData.error !== undefined
+                readonly property bool mirandose: raiz.repitiendo[clave] === true
                 width: revision.width
                 height: Math.max(foto.height, datos.height)
-                opacity: no ? 0.4 : 1
                 Image {
                     id: foto
-                    width: Math.round(raiz.f * 7)
-                    height: Math.round(raiz.f * 5.5)
+                    width: Math.round(raiz.f * 9)
+                    height: Math.round(raiz.f * 7)
                     source: fila.e.previa.length > 0 ? nucleo.urlDeRuta(fila.e.previa) : ""
-                    sourceSize.width: 240
+                    sourceSize.width: 300
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
+                    opacity: fila.no || fila.hecha ? 0.4 : 1
+                }
+                Escaner {
+                    anchors.centerIn: foto
+                    width: foto.paintedWidth
+                    height: foto.paintedHeight
+                    fuente: foto
+                    enMarcha: fila.mirandose
                 }
                 Column {
                     id: datos
-                    anchors { left: foto.right; leftMargin: Math.round(raiz.f * 1.2); right: llave.left; rightMargin: Math.round(raiz.f * 1) }
-                    spacing: Math.round(raiz.f * 0.45)
-                    component Cambio: Item {
-                        id: cambio
-                        property string clave: ""
-                        property string antes: ""
-                        property string ahora: ""
-                        readonly property bool quitado: raiz.fuera[fila.modelData.id + ":" + clave] === true
-                        visible: fila.modelData[clave] !== undefined
+                    anchors { left: foto.right; leftMargin: Math.round(raiz.f * 1.2); right: mandos.left; rightMargin: Math.round(raiz.f * 1) }
+                    spacing: Math.round(raiz.f * 0.6)
+                    enabled: !fila.hecha && !fila.mirandose
+                    opacity: fila.no || fila.hecha ? 0.45 : 1
+                    // Un texto propuesto: su casilla y él mismo, que se corrige
+                    // escribiendo encima.
+                    component Escrito: Item {
+                        id: escrito
+                        property string campo: ""
+                        property bool titular: false
+                        readonly property bool quitado: fila.no || raiz.fuera[fila.clave + ":" + campo] === true
+                        visible: fila.modelData[campo] !== undefined
                         width: datos.width
-                        height: visible ? renglon.height : 0
-                        Text {
-                            id: renglon
-                            width: parent.width
-                            wrapMode: Text.Wrap
-                            textFormat: Text.PlainText
-                            text: (cambio.antes.length > 0 ? cambio.antes + " → " : "") + cambio.ahora
-                            color: cambio.quitado ? tema.textoTenue : tema.texto
-                            font.pixelSize: raiz.f
-                            font.strikeout: cambio.quitado
-                            font.weight: cambio.clave === "nombre" ? Font.DemiBold : Font.Normal
+                        height: visible ? Math.max(casilla.height, letra.height) : 0
+                        Marca {
+                            id: casilla
+                            width: Math.round(raiz.f * 1.8)
+                            puesta: !escrito.quitado
+                            onPulsada: raiz.conmutar(fila.clave, escrito.campo)
                         }
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: raiz.quitar(fila.modelData.id + ":" + cambio.clave)
-                            onContainsMouseChanged: containsMouse ? ventana.pistas.mostrar(cambio, cambio.quitado ? qsTr("ponerlo") : qsTr("quitar solo esto"))
-                                                                  : ventana.pistas.ocultar(cambio)
-                            Component.onDestruction: ventana.pistas.ocultar(cambio)
+                        TextEdit {
+                            id: letra
+                            anchors { left: casilla.right; right: parent.right }
+                            y: Math.round((casilla.height - raiz.f * 1.25) / 2)
+                            wrapMode: TextEdit.Wrap
+                            textFormat: TextEdit.PlainText
+                            text: raiz.valor(fila.modelData, escrito.campo) || ""
+                            readOnly: escrito.quitado
+                            selectByMouse: true
+                            color: escrito.quitado ? tema.textoTenue : tema.texto
+                            selectionColor: tema.seleccion
+                            selectedTextColor: tema.fondo
+                            font.pixelSize: raiz.f
+                            font.weight: escrito.titular ? Font.DemiBold : Font.Normal
+                            font.strikeout: escrito.quitado
+                            onActiveFocusChanged: if (!activeFocus) guardar()
+                            Component.onDestruction: if (activeFocus) guardar()
+                            function guardar() {
+                                const t = text.replace(/\s+/g, " ").trim()
+                                if (!escrito.visible || t === (raiz.valor(fila.modelData, escrito.campo) || "")) return
+                                raiz.retocar(fila.clave, escrito.campo, t)
+                            }
+                            Keys.onReturnPressed: raiz.forceActiveFocus()
+                            Keys.onEscapePressed: { text = raiz.valor(fila.modelData, escrito.campo) || ""; raiz.forceActiveFocus() }
+                            Rectangle {
+                                anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 2 }
+                                height: 1
+                                color: tema.seleccion
+                                visible: letra.activeFocus
+                            }
                         }
                     }
                     Text {
-                        visible: fila.modelData.nombre === undefined
                         width: parent.width
                         elide: Text.ElideMiddle
-                        text: fila.e.nombre
+                        textFormat: Text.PlainText
+                        text: fila.modelData.nombre === undefined ? fila.e.nombre : qsTr("ahora «%1»").arg(fila.e.nombre)
                         color: tema.textoTenue
-                        font.pixelSize: raiz.f
+                        font.pixelSize: Math.round(raiz.f * 0.9)
                     }
                     Text {
                         visible: text.length > 0
@@ -556,19 +805,94 @@ Item {
                         color: tema.seleccion
                         font.pixelSize: raiz.f
                     }
-                    Cambio { clave: "nombre"; antes: fila.e.nombre; ahora: fila.modelData.nombre || "" }
-                    Cambio { clave: "nota"; ahora: fila.modelData.nota || "" }
-                    Cambio { clave: "etiquetas"; ahora: (fila.modelData.etiquetas || []).map(function (t) { return "#" + t }).join("  ") }
-                    Cambio { clave: "carpeta"; ahora: fila.modelData.carpeta ? qsTr("a la carpeta «%1»").arg(ventana.nombreDeCarpeta(fila.modelData.carpeta)) : "" }
+                    Escrito { campo: "nombre"; titular: true }
+                    Escrito { campo: "nota" }
+                    Flow {
+                        width: parent.width
+                        spacing: Math.round(raiz.f * 0.4)
+                        visible: !fila.mal
+                        Repeater {
+                            model: raiz.valor(fila.modelData, "etiquetas") || []
+                            delegate: Ficha {
+                                required property string modelData
+                                texto: "#" + modelData
+                                puesta: !fila.no && raiz.fuera[fila.clave + ":etiquetas"] !== true && raiz.fuera[fila.clave + ":etiquetas:" + modelData] !== true
+                                onPulsada: raiz.conmutar(fila.clave, "etiquetas:" + modelData)
+                            }
+                        }
+                        Ficha {
+                            visible: fila.modelData.carpeta !== undefined
+                            texto: fila.modelData.carpeta ? qsTr("a la carpeta «%1»").arg(ventana.nombreDeCarpeta(fila.modelData.carpeta)) : ""
+                            puesta: !fila.no && raiz.fuera[fila.clave + ":carpeta"] !== true
+                            onPulsada: raiz.conmutar(fila.clave, "carpeta")
+                        }
+                        // Una que la IA no ha visto.
+                        Rectangle {
+                            width: Math.round(raiz.f * 8)
+                            height: Math.round(raiz.f * 1.9)
+                            radius: Math.round(raiz.f * 0.5)
+                            color: "transparent"
+                            border.width: 1
+                            border.color: otra.activeFocus ? tema.seleccion : tema.borde
+                            TextInput {
+                                id: otra
+                                anchors.fill: parent
+                                anchors.leftMargin: Math.round(raiz.f * 0.7)
+                                anchors.rightMargin: anchors.leftMargin
+                                verticalAlignment: TextInput.AlignVCenter
+                                clip: true
+                                color: tema.texto
+                                selectionColor: tema.seleccion
+                                selectedTextColor: tema.fondo
+                                font.pixelSize: Math.round(raiz.f * 0.95)
+                                onAccepted: { const t = text; text = ""; raiz.anadirEtiqueta(fila.modelData, t) }
+                                Keys.onEscapePressed: { text = ""; raiz.forceActiveFocus() }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: otra.text.length === 0
+                                    text: qsTr("+ etiqueta")
+                                    color: tema.textoTenue
+                                    font.pixelSize: otra.font.pixelSize
+                                }
+                            }
+                        }
+                    }
                 }
-                BotonIcono {
-                    id: llave
-                    centrado: false
+                Row {
+                    id: mandos
                     anchors { right: parent.right; top: parent.top }
-                    visible: fila.modelData.error === undefined
-                    icono: fila.no ? "mas" : "cerrar"
-                    pista: fila.no ? qsTr("ponerla") : qsTr("dejarla como está")
-                    onPulsado: raiz.quitar(fila.modelData.id)
+                    spacing: Math.round(raiz.f * 0.3)
+                    BotonIcono {
+                        centrado: false
+                        visible: !fila.hecha
+                        enabled: !fila.mirandose && !raiz.trabajando
+                        icono: "repetir"
+                        pista: qsTr("que la vuelva a mirar")
+                        onPulsado: raiz.otraVez(fila.modelData)
+                    }
+                    BotonIcono {
+                        centrado: false
+                        visible: !fila.hecha && !fila.mal
+                        icono: fila.no ? "mas" : "cerrar"
+                        pista: fila.no ? qsTr("ponerla") : qsTr("dejarla como está")
+                        onPulsado: raiz.quitar(fila.clave)
+                    }
+                    BotonIcono {
+                        centrado: false
+                        visible: !fila.mal
+                        enabled: !fila.hecha && !fila.mirandose && raiz.loDe(fila.modelData) !== null
+                        opacity: enabled || fila.hecha ? 1 : 0.4
+                        icono: "hecho"
+                        activo: fila.hecha
+                        pista: fila.hecha ? qsTr("aplicada") : qsTr("aplicar solo esta")
+                        onPulsado: {
+                            // Lo que se estaba escribiendo se guarda al perder
+                            // el foco, y un botón no lo quita.
+                            const p = fila.modelData
+                            raiz.forceActiveFocus()
+                            raiz.aplicarUna(p)
+                        }
+                    }
                 }
             }
         }
@@ -578,6 +902,11 @@ Item {
             anchors { right: parent.right; bottom: parent.bottom; margins: Math.round(raiz.f * 1.8) }
             height: Math.round(raiz.f * 2.4)
             spacing: Math.round(raiz.f * 0.6)
+            Boton {
+                visible: raiz.revisando && !raiz.trabajando && raiz.propuestas.length > 1
+                texto: raiz.validas.length > 0 ? qsTr("quitar todo") : qsTr("ponerlo todo")
+                onPulsado: raiz.validas.length > 0 ? raiz.quitarTodo() : raiz.ponerTodo()
+            }
             Boton {
                 visible: raiz.revisando && !raiz.sola
                 texto: qsTr("volver a la receta")
@@ -589,7 +918,7 @@ Item {
                 opacity: enabled ? 1 : 0.5
                 activo: true
                 texto: raiz.validas.length === 1 ? qsTr("aplicar a una") : qsTr("aplicar a %1").arg(raiz.validas.length)
-                onPulsado: raiz.aplicar()
+                onPulsado: { raiz.forceActiveFocus(); raiz.aplicar() }
             }
             Boton {
                 visible: !raiz.revisando && raiz.elementos.length > 3

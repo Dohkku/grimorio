@@ -57,6 +57,7 @@ bool Tema::cargar(const QString &ruta, QString *error)
     color("base", m_base);
     color("vidrio", m_vidrio);
     color("vidrioDenso", m_vidrioDenso);
+    color("vidrioMandos", m_vidrioMandos);
     color("brillo", m_brillo);
     color("sombra", m_sombra);
     color("ambiente1", m_ambiente1);
@@ -126,6 +127,7 @@ void Tema::aplicarDefectos()
     m_base = fabrica.m_base;
     m_vidrio = fabrica.m_vidrio;
     m_vidrioDenso = fabrica.m_vidrioDenso;
+    m_vidrioMandos = fabrica.m_vidrioMandos;
     m_brillo = fabrica.m_brillo;
     m_sombra = fabrica.m_sombra;
     m_ambiente1 = fabrica.m_ambiente1;

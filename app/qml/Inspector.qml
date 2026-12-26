@@ -319,7 +319,7 @@ Rectangle {
                             required property string modelData
                             width: rejilla.lado
                             height: rejilla.alto
-                            source: "image://grim/" + modelData
+                            source: "image://grim/" + modelData + ventana.cara(modelData)
                             asynchronous: true
                             fillMode: Image.PreserveAspectCrop
                             sourceSize.height: 160
@@ -383,7 +383,7 @@ Rectangle {
                     target: reproductor.item
                     property: "caratula"
                     value: inspector.idFoco.length > 0
-                           ? "image://grim/" + inspector.idFoco : ""
+                           ? "image://grim/" + inspector.idFoco + ventana.cara(inspector.idFoco) : ""
                     when: reproductor.status === Loader.Ready
                 }
                 Binding {
@@ -588,7 +588,7 @@ Rectangle {
                             Boton {
                                 discreto: true
                                 texto: qsTr("hacer principal")
-                                onPulsado: nucleo.hacerPrincipal(filaVersion.modelData.id)
+                                onPulsado: ventana.hacerPrincipal(filaVersion.modelData.id)
                             }
                             Boton {
                                 discreto: true
@@ -850,6 +850,7 @@ Rectangle {
                             pista: modelData.atajo ? modelData.texto + " (" + modelData.atajo + ")"
                                                    : modelData.texto
                             activo: modelData.valor === "adulto" && modelo.adultoFoco
+                            ocupado: modelData.valor === "fondo" && ventana.quitandoFondos
                             onPulsado: ventana.hacerConElemento(modelData.valor)
                         }
                     }

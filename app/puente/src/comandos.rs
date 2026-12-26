@@ -248,6 +248,12 @@ pub enum Comando {
         #[serde(default)]
         grados: i32,
     },
+    /// Las marcas de un vídeo o un sonido, todas: las de antes se cambian por
+    /// estas.
+    Marcas {
+        id: String,
+        lista: Vec<grimorio_core::item::Marca>,
+    },
     /// Borra de verdad lo que hay en la papelera. No tiene vuelta.
     VaciarPapelera,
     /// Borra de verdad lo elegido dentro de la papelera. No tiene vuelta.
@@ -382,8 +388,18 @@ pub enum Comando {
         #[serde(default = "tope_panel")]
         tope: usize,
     },
-    /// Qué huellas faltan por sacar.
-    HuellasPendientes {},
+    /// Rehace la cara de algo transparente si es de cuando no se guardaba así.
+    RevisarCara {
+        id: String,
+    },
+    /// Qué huellas toca sacar para comparar con `ids`, lo cercano primero. Con
+    /// `tope` 0, solo cuántas hay.
+    HuellasPendientes {
+        #[serde(default)]
+        ids: Vec<String>,
+        #[serde(default)]
+        tope: usize,
+    },
     GuardarHuellas {
         /// `[id, huella en hexadecimal]`.
         lista: Vec<(String, String)>,
@@ -1097,6 +1113,7 @@ pub fn ejecutar(
                 it.source = alli.source.clone().or(it.source.take());
                 it.adult = alli.adult;
                 it.rotation = alli.rotation;
+                it.marks = alli.marks.clone();
                 lib.save_item(&it)?;
                 puestos += 1;
             }
@@ -1382,7 +1399,12 @@ pub fn ejecutar(
 
         Comando::HacerPrincipal { id } => {
             lib.hacer_principal(id)?;
+            // Ahora sale en la galería: que se le vea que no tiene fondo.
+            let nueva = import::revisar_cara(lib, id).unwrap_or(false);
             pila_cambiada(lib, id, id_cmd, aviso, vista)?;
+            if nueva {
+                eventos::lienzo_cara(aviso, id);
+            }
             eventos::hecho(aviso, id_cmd, t("ahora es la principal", "now it's the main one").to_string());
         }
 
@@ -1506,6 +1528,22 @@ pub fn ejecutar(
                 (false, false) => format!("{tocados} giradas"),
             };
             eventos::hecho(aviso, id_cmd, msg);
+        }
+
+        Comando::Marcas { id, lista } => {
+            en_lote(
+                lib,
+                std::slice::from_ref(id),
+                id_cmd,
+                aviso,
+                vista,
+                t("cambiar las marcas", "change the markers"),
+                Toca::default(),
+                |_| Parche::marcas(lista.clone()),
+            )?;
+            if let Ok(it) = lib.load_item(id) {
+                eventos::ficha(aviso, id_cmd, lib, &it);
+            }
         }
 
         Comando::Adulto { ids, si } => {
@@ -1816,8 +1854,8 @@ pub fn ejecutar(
             eventos::panel(aviso, lib, "parecidas", &v);
         }
 
-        Comando::HuellasPendientes {} => {
-            let v = grimorio_core::huellas::pendientes(lib)?;
+        Comando::HuellasPendientes { ids, tope } => {
+            let v = grimorio_core::huellas::por_mirar(lib, ids, *tope)?;
             eventos::huellas(aviso, &v);
         }
 
@@ -1881,6 +1919,16 @@ pub fn ejecutar(
         Comando::Aplanar { id } => {
             let ruta = lib.aplanar(&id)?;
             eventos::aplanado(aviso, &id, &ruta.to_string_lossy());
+        }
+
+        Comando::RevisarCara { id } => {
+            if import::revisar_cara(lib, id)? {
+                // La ficha, de la que manda: es la que mira el visor, y con la
+                // de la versión se quedaba un momento sin pila.
+                let principal = lib.principal_de(id)?;
+                pila_cambiada(lib, &principal, id_cmd, aviso, vista)?;
+                eventos::lienzo_cara(aviso, id);
+            }
         }
 
         Comando::RehacerCaras {} => {

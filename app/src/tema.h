@@ -47,6 +47,9 @@ class Tema : public QObject {
     /// El de lo que flota sobre todo (menús, diálogos): con más tinte, para
     /// que se lea encima de cualquier cosa. Sin poner, `vidrio`.
     Q_PROPERTY(QColor vidrioDenso READ vidrioDenso NOTIFY cambio)
+    /// El de los mandos que flotan sobre un vídeo: más claro, que lo de detrás
+    /// es lo que se mira.
+    Q_PROPERTY(QColor vidrioMandos READ vidrioMandos NOTIFY cambio)
     Q_PROPERTY(QColor brillo MEMBER m_brillo NOTIFY cambio)
     Q_PROPERTY(QColor sombra MEMBER m_sombra NOTIFY cambio)
     Q_PROPERTY(QColor ambiente1 MEMBER m_ambiente1 NOTIFY cambio)
@@ -120,6 +123,7 @@ public:
     QColor base() const { return m_base.isValid() ? m_base : m_fondo; }
     QColor vidrio() const { return m_vidrio.isValid() ? m_vidrio : m_panel; }
     QColor vidrioDenso() const { return m_vidrioDenso.isValid() ? m_vidrioDenso : vidrio(); }
+    QColor vidrioMandos() const { return m_vidrioMandos.isValid() ? m_vidrioMandos : vidrioDenso(); }
     QString letra() const { return m_letra; }
     void setEscala(qreal e);
     qreal ritmo() const { return m_ritmo; }
@@ -160,6 +164,7 @@ private:
     QColor m_base;
     QColor m_vidrio;
     QColor m_vidrioDenso;
+    QColor m_vidrioMandos;
     QColor m_brillo { Qt::transparent };
     QColor m_sombra { Qt::transparent };
     QColor m_ambiente1 { Qt::transparent };

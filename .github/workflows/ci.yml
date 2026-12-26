@@ -1,5 +1,6 @@
 # Integración continua: en cada push y en cada pull request se compila y se
-# prueba en Linux y en Windows.
+# prueba en Linux y en Windows. A `main` no se le repite: solo llega el mismo
+# commit que ya salió en verde en su rama candidata (docs/PUBLICAR.md).
 #
 # Linux es donde se desarrolla, y la prueba completa (núcleo, aplicación,
 # qmllint) vive allí. Windows comprueba que todo compila con MSVC, que las
@@ -9,7 +10,7 @@ name: ci
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!main"]
     tags-ignore: ["v*"] # las etiquetas las lleva release.yml
   pull_request:
 

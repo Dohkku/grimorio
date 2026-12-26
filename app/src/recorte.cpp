@@ -64,6 +64,25 @@ Recorte::Recorte(Nucleo *nucleo, bool conRed, QObject *padre)
         emit cambio();
         siguiente();
     });
+    connect(nucleo, &Nucleo::terminado, this, [this](quint64 orden, bool bien, const QString &, const QString &nueva) {
+        if (const auto r = m_retocando.take(orden); !r.id.isEmpty()) {
+            if (bien && !nueva.isEmpty()) {
+                if (r.principal) m_nucleo->hacerPrincipal(nueva);
+                emit retocado(r.id, nueva, r.principal);
+                m_nucleo->papelera({ r.vieja }, true, false);
+            }
+            return;
+        }
+        // Si no se pudo convertir, no hay nada que esperar.
+        if (const QString plano = m_aplanando.take(orden); !plano.isEmpty()) {
+            if (!bien) soltar(plano);
+            return;
+        }
+        const QString id = m_entrando.take(orden);
+        if (id.isEmpty()) return;
+        soltar(id);
+        if (bien && !nueva.isEmpty()) emit quitado(id, nueva);
+    });
     m_tope.setSingleShot(true);
     m_tope.setInterval(TOPE_MS);
     connect(&m_tope, &QTimer::timeout, this, [this] {
@@ -153,9 +172,13 @@ void Recorte::bajarModelo()
             if (r->error() != QNetworkReply::OperationCanceledError)
                 emit aviso(tr("no se pudo bajar el modelo: %1").arg(r->errorString()), true);
             m_cola.clear();
+            m_enCurso.clear();
+            emit enCursoCambio();
         } else if (m_huella.result().toHex() != QByteArray(HUELLA_MODELO)) {
             m_parte.remove();
             m_cola.clear();
+            m_enCurso.clear();
+            emit enCursoCambio();
             emit aviso(tr("el modelo bajado no es el que debería (la huella no coincide); no se usa"), true);
         } else {
             QFile::remove(rutaBajada());
@@ -166,6 +189,11 @@ void Recorte::bajarModelo()
         siguiente();
     });
     emit cambio();
+}
+
+void Recorte::soltar(const QString &id)
+{
+    if (m_enCurso.removeAll(id) > 0) emit enCursoCambio();
 }
 
 void Recorte::cancelarBajada()
@@ -179,14 +207,24 @@ void Recorte::quitarFondo(const QStringList &ids, const QList<QUrl> &originales)
         emit aviso(tr("falta grim-recorte junto al programa: no se pueden quitar fondos"), true);
         return;
     }
+    int nuevos = 0;
     for (int i = 0; i < ids.size() && i < originales.size(); ++i)
-        if (originales[i].isLocalFile()) {
+        // El que ya está en ello no se repite: pulsar dos veces sacaba dos
+        // versiones iguales.
+        if (originales[i].isLocalFile() && !m_enCurso.contains(ids[i])) {
+            m_enCurso << ids[i];
+            ++nuevos;
             const QString ruta = originales[i].toLocalFile();
             // Los que grim-recorte no abre los convierte antes el núcleo.
             static const QStringList RAROS { "heic", "heif", "hif", "avif", "jxl", "svg" };
-            if (RAROS.contains(QFileInfo(ruta).suffix().toLower())) m_nucleo->aplanar(ids[i]);
+            if (RAROS.contains(QFileInfo(ruta).suffix().toLower())) {
+                if (const quint64 orden = m_nucleo->aplanar(ids[i]); orden > 0) m_aplanando.insert(orden, ids[i]);
+                else soltar(ids[i]);
+            }
             else m_cola.enqueue({ ids[i], ruta });
         }
+    if (nuevos == 0) return;
+    emit enCursoCambio();
     emit cambio();
     if (!hayModelo()) {
         // Lo encolado espera a que el modelo llegue; la ventana es la que
@@ -194,6 +232,49 @@ void Recorte::quitarFondo(const QStringList &ids, const QList<QUrl> &originales)
         return;
     }
     siguiente();
+}
+
+QString Recorte::carpetaRecortes() const { return m_nucleo->raiz() + QStringLiteral("/cache/recortes"); }
+bool Recorte::tieneMascara(const QString &id) const
+{
+    return QFileInfo::exists(carpetaRecortes() + QLatin1Char('/') + id + QStringLiteral(".png"));
+}
+QString Recorte::carpetaVersiones() const { return m_nucleo->raiz() + QStringLiteral("/cache/versiones"); }
+
+void Recorte::mirarTrozo(const QString &imagen)
+{
+    if (m_trozo) return;
+    if (imagen.isEmpty() || !hayPrograma() || !hayModelo()) {
+        QFile::remove(imagen);
+        emit trozoMirado({});
+        return;
+    }
+    const QString mascara = imagen + QStringLiteral(".mascara.png");
+    m_trozo = new QProcess(this);
+    const auto acabar = [this, imagen, mascara](bool bien) {
+        if (!m_trozo) return;
+        m_trozo->deleteLater();
+        m_trozo = nullptr;
+        emit trozoMirado(bien ? mascara : QString());
+        if (!bien) emit aviso(tr("no se pudo mirar ese trozo"), true);
+        QFile::remove(imagen);
+        QFile::remove(mascara);
+    };
+    connect(m_trozo, &QProcess::finished, this, [acabar](int codigo, QProcess::ExitStatus) { acabar(codigo == 0); });
+    connect(m_trozo, &QProcess::errorOccurred, this, [acabar](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) acabar(false);
+    });
+    m_trozo->start(m_programa, { QStringLiteral("--modelo"), rutaModelo(), QStringLiteral("--mascara"), mascara, imagen });
+}
+
+void Recorte::cambiarRecorte(const QString &id, const QString &ruta, const QString &vieja, bool principal)
+{
+    if (ruta.isEmpty()) {
+        emit aviso(tr("no se pudo guardar el recorte"), true);
+        return;
+    }
+    const quint64 orden = m_nucleo->anadirVersion(id, ruta, QString::fromLatin1(NOMBRE_MODELO));
+    if (orden > 0) m_retocando.insert(orden, { id, vieja, principal });
 }
 
 void Recorte::siguiente()
@@ -204,7 +285,7 @@ void Recorte::siguiente()
     if (raiz.isEmpty()) return;
     // Dentro de la biblioteca y en esa carpeta en concreto: el núcleo mete lo
     // que hay ahí moviéndolo, y cualquier otra cosa copiándola.
-    const QString dir = raiz + QStringLiteral("/cache/versiones");
+    const QString dir = carpetaVersiones();
     QDir().mkpath(dir);
     m_idActual = id;
     m_plano = QFileInfo(original).fileName().startsWith(QLatin1String("plano-")) && original.startsWith(dir) ? original : QString();
@@ -220,7 +301,13 @@ void Recorte::siguiente()
         if (e == QProcess::FailedToStart) terminado(-1);
     });
     m_tope.start();
-    m_proceso->start(m_programa, { QStringLiteral("--modelo"), rutaModelo(), original, m_salida });
+    // Empezar de cero: lo retocado era sobre otra máscara.
+    QDir().mkpath(carpetaRecortes());
+    const QString base = carpetaRecortes() + QLatin1Char('/') + id;
+    QFile::remove(base + QStringLiteral("-pintado.png"));
+    QFile::remove(base + QStringLiteral(".json"));
+    m_proceso->start(m_programa, { QStringLiteral("--modelo"), rutaModelo(), QStringLiteral("--mascara"),
+                                   base + QStringLiteral(".png"), original, m_salida });
     emit aviso(tr("quitando el fondo…"), false);
     emit cambio();
 }
@@ -235,9 +322,12 @@ void Recorte::terminado(int codigo)
     if (!m_plano.isEmpty()) QFile::remove(m_plano);
 
     if (codigo == 0 && QFileInfo::exists(m_salida)) {
-        m_nucleo->anadirVersion(m_idActual, m_salida, QString::fromLatin1(NOMBRE_MODELO));
+        const quint64 orden = m_nucleo->anadirVersion(m_idActual, m_salida, QString::fromLatin1(NOMBRE_MODELO));
+        if (orden > 0) m_entrando.insert(orden, m_idActual);
+        else soltar(m_idActual);
     } else {
         QFile::remove(m_salida);
+        soltar(m_idActual);
         const QString ultima = error.section(QLatin1Char('\n'), -1);
         emit aviso(tr("no se pudo quitar el fondo: %1")
                        .arg(ultima.isEmpty() ? tr("el recorte se paró") : ultima),

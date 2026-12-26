@@ -69,8 +69,19 @@ Item {
     }
     function buscarParecidas() {
         if (complementos.activos.parecidas !== true || base.length === 0) return
+        // Lo que ya se sabe, en el acto; y a la vez se miran las más cercanas,
+        // que van entrando según se comparan.
+        const ids = base.map(function (e) { return e.id })
         esperando = true
-        nucleo.parecidas(base.map(function (e) { return e.id }))
+        nucleo.parecidas(ids)
+        parecidas.buscar(ids)
+    }
+    /// Se está mirando para esta búsqueda (o recorriendo la biblioteca).
+    readonly property bool mirando: modo === "parecidas" && parecidas.faltan > 0
+    /// Los que ya estaban puestos: los que llegan después entran con su gesto.
+    property var puestos: ({})
+    function repetirParecidas() {
+        if (abierto && modo === "parecidas" && base.length > 0) nucleo.parecidas(base.map(function (e) { return e.id }))
     }
     function pedirIdeas() {
         if (complementos.activos.ideas === true && ia.pega.length > 0) ia.mirar()
@@ -98,13 +109,24 @@ Item {
         function onPanel(que, elementos) {
             if (!panel.abierto || que !== panel.modo) return
             panel.esperando = false
+            if (que === "parecidas") {
+                // Mientras se mira llega una lista cada poco. Si es la misma, o
+                // hay alguien apuntando a una, no se le mueve de debajo.
+                const firma = elementos.map(function (e) { return e.id }).join()
+                if (firma === panel.hallados.map(function (e) { return e.id }).join()) return
+                if (panel.mirando && sobreLista.hovered && panel.hallados.length > 0) return
+                const p = {}
+                panel.hallados.forEach(function (e) { p[e.id] = true })
+                panel.puestos = p
+            }
             panel.hallados = panel.enLienzo ? elementos.filter(function (e) { return !e.lienzo }) : elementos
         }
     }
     Connections {
         target: parecidas
         // Se abrió antes de acabar de mirar la biblioteca: ahora hay más.
-        function onAlDia() { if (panel.abierto && panel.modo === "parecidas") panel.buscarParecidas() }
+        function onAlDia() { panel.repetirParecidas() }
+        function onAvance() { panel.repetirParecidas() }
     }
     Connections {
         target: fuera
@@ -343,6 +365,31 @@ Item {
                 onIntro: { fuera.claveFreesound = text; if (campoFuera.text.length > 0) campoFuera.intro() }
             }
         }
+        // De qué se buscan parecidas o ideas, y que se está en ello.
+        Item {
+            id: mirada
+            readonly property var de: panel.base.length > 0 && (panel.modo === "parecidas" && complementos.activos.parecidas === true
+                                                               || panel.modo === "ideas" && panel.esperando) ? panel.base[0] : null
+            visible: de !== null && de.previa.length > 0 && !(de.adulto && ajustes.modoSeguro)
+            width: parent.width
+            height: visible ? Math.round(Math.min(width * 0.62, panel.height * 0.24)) : 0
+            Image {
+                id: laBase
+                anchors.fill: parent
+                source: mirada.visible ? nucleo.urlDeRuta(mirada.de.previa) : ""
+                asynchronous: true
+                fillMode: Image.PreserveAspectFit
+                horizontalAlignment: Image.AlignLeft
+                mipmap: true
+            }
+            Escaner {
+                width: laBase.paintedWidth
+                height: laBase.paintedHeight
+                y: Math.round((parent.height - height) / 2)
+                fuente: laBase
+                enMarcha: (panel.mirando || panel.modo === "ideas") && laBase.status === Image.Ready
+            }
+        }
         // Por qué no hay nada, o qué falta para que lo haya.
         Text {
             id: explica
@@ -356,8 +403,11 @@ Item {
                 if (panel.modo === "parecidas") {
                     if (complementos.activos.parecidas !== true) return qsTr("Compara tus imágenes por lo que se ve en ellas, en tu ordenador. Se enciende en Ajustes → complementos.")
                     if (panel.base.length === 0) return qsTr("Elige una imagen para buscar las que se le parecen.")
-                    if (parecidas.faltan > 0) return qsTr("Mirando tu biblioteca: %1 de %2. Puede que salgan más.").arg(parecidas.total - parecidas.faltan).arg(parecidas.total)
-                    if (!panel.esperando && panel.hallados.length === 0) return qsTr("No hay ninguna que se le parezca.")
+                    if (parecidas.faltan > 0) return qsTr("Comparando %1 de %2…").arg(parecidas.total - parecidas.faltan).arg(parecidas.total)
+                    if (panel.esperando) return ""
+                    const quedan = parecidas.enTotal - parecidas.miradas
+                    if (panel.hallados.length === 0) return quedan > 0 ? qsTr("Entre las %1 que he mirado no hay ninguna que se le parezca.").arg(parecidas.miradas) : qsTr("No hay ninguna que se le parezca.")
+                    if (quedan > 0) return qsTr("Miradas %1 de %2, las más cercanas primero.").arg(parecidas.miradas).arg(parecidas.enTotal)
                 } else if (panel.modo === "biblioteca") {
                     if (panel.hallados.length === 0 && campo.text.length > 0) return qsTr("Nada con eso.")
                 } else if (panel.modo === "fuera") {
@@ -373,6 +423,28 @@ Item {
                 }
                 return ""
             }
+        }
+        // Cuánto va de la tanda.
+        Rectangle {
+            visible: panel.mirando
+            width: parent.width
+            height: 2
+            radius: 1
+            color: tema.borde
+            Rectangle {
+                width: parent.width * (parecidas.total > 0 ? 1 - parecidas.faltan / parecidas.total : 0)
+                height: parent.height
+                radius: 1
+                color: tema.seleccion
+                Behavior on width { NumberAnimation { duration: 200 * tema.ritmo } }
+            }
+        }
+        Boton {
+            centrado: false
+            visible: panel.modo === "parecidas" && panel.base.length > 0 && complementos.activos.parecidas === true
+                     && !panel.esperando && (panel.mirando || parecidas.miradas < parecidas.enTotal)
+            texto: panel.mirando ? qsTr("parar") : qsTr("mirar más")
+            onPulsado: panel.mirando ? parecidas.detener() : parecidas.buscar(panel.base.map(function (e) { return e.id }), true)
         }
         Boton {
             centrado: false
@@ -391,6 +463,7 @@ Item {
     // ------------------------------------------------------- lo que hay
     Flickable {
         id: lista
+        HoverHandler { id: sobreLista }
         anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; bottom: parent.bottom }
         anchors.topMargin: Math.round(panel.f * 0.9)
         anchors.bottomMargin: Math.round(panel.f * 0.8)
@@ -430,6 +503,14 @@ Item {
                             readonly property bool girado: !deFuera && modelData.giro % 180 !== 0
                             width: columna.width
                             height: caja.height + pie.height + Math.round(panel.f * 0.3)
+                            // La que acaba de aparecer mientras se compara, se posa.
+                            readonly property bool recien: panel.modo === "parecidas" && panel.puestos[modelData.id] !== true
+                            Component.onCompleted: if (recien) posarse.start()
+                            ParallelAnimation {
+                                id: posarse
+                                NumberAnimation { target: hallado; property: "opacity"; from: 0; to: 1; duration: 320 * tema.ritmo }
+                                NumberAnimation { target: hallado; property: "scale"; from: 0.9; to: 1; duration: 420 * tema.ritmo; easing.type: Easing.OutBack }
+                            }
                             Rectangle {
                                 id: caja
                                 width: parent.width
@@ -575,7 +656,7 @@ Item {
                         spacing: Math.round(panel.f * 0.4)
                         Boton {
                             centrado: false
-                            visible: complementos.activos.fuera === true
+                            visible: complementos.activos.fuera === true && (panel.enLienzo || complementos.activos.lienzo === true)
                             altura: Math.round(panel.f * 2)
                             activo: true
                             texto: qsTr("probar en el lienzo")

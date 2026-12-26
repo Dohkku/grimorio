@@ -8,6 +8,37 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 1.0.1
+
+- **Marcas en los vídeos.** Pulsa K y queda una marca en la barra con su nombre
+  puesto: Intro lo acepta, o escribe otro. Mayús+← y Mayús+→ van de una a otra. Se
+  guardan con el vídeo y el buscador encuentra sus nombres. En los sonidos, igual.
+- **Ajustar el recorte.** En una imagen sin fondo cambias cuánto se queda, el
+  borde, el margen y el halo, y lo ves al momento. Pinta lo que falte o sobre: el
+  pincel sigue los contornos y se para en los bordes.
+- **Quitar el fondo se ve.** Una luz recorre la imagen mientras trabaja, y pulsarlo
+  dos veces ya no saca dos copias.
+- **Lo transparente se nota**, con un tablero detrás en el visor y en la galería.
+  La T lo cambia por blanco, negro, un color que contraste o nada.
+- **Aceptas solo lo que quieras de la IA.** Cada nombre, nota y etiqueta se pone o
+  se quita por separado, y lo corriges ahí mismo. También puede mirar otra vez una
+  imagen.
+- **«Parecidas» ya no recorre la biblioteca entera.** Mira primero las más cercanas
+  y las enseña según las encuentra. «Mirar más» sigue buscando.
+- **Los lienzos son un complemento.** Si ya usabas Grimorio siguen encendidos.
+- **Mandos de vidrio en el vídeo**, con el tema cristal: flotan sobre la imagen y la
+  dejan ver a través.
+- **Al saltar en un vídeo, la barra dice cuánto**, y va sumando si pulsas varias
+  veces.
+- **El tramo que se repite se quita como se pone:** otra vez I u O, o clic derecho
+  en la letra.
+- **Ollama contesta.** Algunos modelos, como `qwen3-vl:8b`, piensan hasta quedarse
+  sin sitio. Ahora Grimorio lo dice y propone `qwen3-vl:8b-instruct`, que sí
+  funciona.
+- **Arreglos.** El editor suena al volumen que tienes puesto, y se cambia ahí mismo. La F vuelve a ser pantalla completa en el visor. Hacer principal una
+  versión ya no deja el visor en blanco. Las fotos del móvil no se tumban al
+  quitarles el fondo. La raya del espacio usado no se sale del panel.
+
 ## 1.0.0
 
 Grimorio llega a la 1.0. Tu biblioteca se abre como siempre, sin convertir nada.

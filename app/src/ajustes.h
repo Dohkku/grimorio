@@ -50,6 +50,9 @@ class Ajustes : public QObject {
     /// "fina" una raya y "nada" pegadas, como un mosaico sin bordes, que es
     /// lo de fábrica desde la 0.1.31.
     Q_PROPERTY(QString separacion READ separacion WRITE setSeparacion NOTIFY cambio)
+    /// Qué se ve por donde una imagen es transparente: "tablero", "blanco",
+    /// "negro", "contraste" o "nada", el fondo del visor.
+    Q_PROPERTY(QString vacio READ vacio WRITE setVacio NOTIFY cambio)
     /// El panel de detalle a la derecha, siempre puesto aunque no haya nada
     /// elegido: así la malla no cambia de ancho cada vez que se elige algo.
     Q_PROPERTY(bool verInspector READ verInspector WRITE setVerInspector NOTIFY cambio)
@@ -118,6 +121,8 @@ public:
     bool modoSeguro() const { return m_modoSeguro; }
     bool verNombres() const { return m_verNombres; }
     QString separacion() const { return m_separacion; }
+    QString vacio() const { return m_vacio; }
+    void setVacio(const QString &v);
     void setSeparacion(const QString &v);
     bool verInspector() const { return m_verInspector; }
     bool verLateral() const { return m_verLateral; }
@@ -201,6 +206,7 @@ private:
     bool m_modoSeguro = true;
     bool m_verNombres = false;
     QString m_separacion;
+    QString m_vacio;
     bool m_verInspector = true;
     bool m_verLateral = true;
     bool m_tutorialVisto = false;

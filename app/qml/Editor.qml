@@ -9,6 +9,7 @@
 //   Espacio      reproducir el tramo, en bucle
 //   I · O        inicio y fin donde está el cabezal
 //   ← →          un fotograma (una décima en un sonido)
+//   ↑ ↓ · M      volumen, y silencio
 //   S            guardar el fotograma del cabezal como imagen aparte
 //   Intro        guardar como versión
 //   Mayús+Intro  guardar como vídeo nuevo
@@ -282,6 +283,21 @@ Item {
         onActivated: if (editor.rep) editor.esVideo ? editor.rep.paso(1) : editor.ir(editor.pos + 100)
     }
     Shortcut {
+        sequence: "Up"
+        enabled: editor.abierto && !ventana.escribiendo
+        onActivated: barraVolumen.poner(ajustes.volumen + 0.05)
+    }
+    Shortcut {
+        sequence: "Down"
+        enabled: editor.abierto && !ventana.escribiendo
+        onActivated: barraVolumen.poner(ajustes.volumen - 0.05)
+    }
+    Shortcut {
+        sequence: "M"
+        enabled: editor.abierto && !ventana.escribiendo
+        onActivated: if (editor.rep) editor.rep.silencio = !editor.rep.silencio
+    }
+    Shortcut {
         sequence: "S"
         enabled: editor.abierto && editor.esVideo && !ventana.escribiendo
         onActivated: ventana.sacarFotograma(editor.idElemento, editor.original, editor.idElemento, editor.cabezal)
@@ -359,6 +375,13 @@ Item {
     Binding { target: reproductor.item; property: "conMandos"; value: false; when: reproductor.status === Loader.Ready }
     Binding { target: reproductor.item; property: "enPantalla"; value: editor.abierto; when: reproductor.status === Loader.Ready }
     Binding { target: reproductor.item; property: "bucle"; value: false; when: reproductor.status === Loader.Ready }
+    // El volumen guardado, el mismo que el del visor y el del panel.
+    Binding { target: reproductor.item; property: "volumen"; value: ajustes.volumen; when: reproductor.status === Loader.Ready }
+    Connections {
+        target: reproductor.item
+        ignoreUnknownSignals: true
+        function onVolumenChanged() { if (editor.rep) ajustes.volumen = editor.rep.volumen }
+    }
 
     // Un sonido no tiene imagen: en su sitio, la onda en grande.
     Onda {
@@ -686,6 +709,20 @@ Item {
                 }
                 pista: qsTr("reproducir el tramo (Espacio)")
                 onPulsado: editor.reproducir()
+            }
+            Boton {
+                readonly property bool callado: editor.rep !== null && editor.rep !== undefined && editor.rep.silencio
+                dibujo: Component {
+                    IconoSonido { volumen: ajustes.volumen; silencio: editor.rep !== null && editor.rep !== undefined && editor.rep.silencio }
+                }
+                pista: callado ? qsTr("con sonido (M)") : qsTr("silencio (M)")
+                onPulsado: if (editor.rep) editor.rep.silencio = !editor.rep.silencio
+            }
+            BarraVolumen {
+                id: barraVolumen
+                rep: editor.rep
+                width: tema.fuente * 6
+                height: parent.height
             }
             Boton {
                 visible: editor.esVideo

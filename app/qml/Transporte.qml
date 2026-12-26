@@ -21,18 +21,60 @@ Rectangle {
 
     /// El ratón está encima de los mandos.
     readonly property bool encima: raton.containsMouse || barraRaton.containsMouse
-                                   || puntoA.viva || puntoB.viva
+                                   || puntoA.viva || puntoB.viva || nombrando >= 0 || marcasVivas > 0
+    /// La marca a la que se le está poniendo nombre, o -1.
+    property int nombrando: -1
+    property int marcasVivas: 0
+    readonly property var marcas: hayRep ? rep.marcas : []
+    /// La que se nombra se acaba de poner: Esc la quita.
+    property bool estrenando: false
+    property real msNombrando: -1
+    onNombrandoChanged: if (nombrando >= 0) msNombrando = marcas[nombrando].ms
+    // La ficha llega más de una vez tras guardar: el nombre a medias solo se
+    // cierra si su marca ya no está donde estaba.
+    onMarcasChanged: {
+        if (!hayRep || rep.marcaNueva < 0) {
+            if (nombrando < 0 || nombrando < marcas.length && marcas[nombrando].ms === msNombrando) return
+            nombrando = -1
+            nombre.focus = false
+            soltarTeclas()
+            return
+        }
+        const i = marcas.findIndex(function (m) { return m.ms === rep.marcaNueva })
+        if (i < 0) return
+        rep.marcaNueva = -1
+        estrenando = true
+        nombrando = i
+    }
     readonly property bool hayRep: rep !== null && rep !== undefined
     readonly property real dur: hayRep ? rep.duracion : 0
     readonly property real pos: hayRep ? rep.posicion : 0
     readonly property bool esVideo: hayRep && !rep.soloSonido
     readonly property real fila: Math.round(tema.fuente * 2.2)
 
-    height: barra.height + fila + tema.hueco * 1.5
-    color: tema.panel
-    opacity: escondido ? 0
-             : encima || !(hayRep && rep.enMarcha)
-             ? 0.96 : 0.55
+    /// De los cantos a la barra y los botones: con las esquinas redondas, más.
+    readonly property real orilla: deCristal ? tema.hueco * 1.75 : tema.hueco
+    height: barra.height + fila + tema.hueco * (deCristal ? 2.25 : 1.5)
+    /// Lo que se ve a través, si van de vidrio.
+    property Item detras: null
+    readonly property bool deCristal: detras !== null
+    color: deCristal ? "transparent" : tema.panel
+    Loader {
+        anchors.fill: parent
+        // Apartados no se captura el vídeo para nadie.
+        active: transporte.deCristal && transporte.opacity > 0
+        sourceComponent: Cristal {
+            fuente: transporte.detras
+            radio: tema.radioPanel
+            altura: 1.6
+            tinte: tema.vidrioMandos
+        }
+    }
+    // Un salto con las teclas los trae aunque estén apartados: la cuenta va en
+    // la bola, y a pantalla completa no se vería.
+    opacity: escondido && !(hayRep && rep.contandoSalto) && nombrando < 0 ? 0
+             : encima || hayRep && rep.contandoSalto || !(hayRep && rep.enMarcha)
+             || deCristal ? (deCristal ? 1 : 0.96) : 0.55
     enabled: opacity > 0
     Behavior on opacity { NumberAnimation { duration: tema.aparicionS * 1000 * tema.ritmo } }
 
@@ -42,45 +84,6 @@ Rectangle {
         hoverEnabled: true
         // Se traga el clic: aquí abajo se maneja, no se pausa.
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-    }
-
-    /// El volumen: arrastrar, clic en un punto, o la rueda encima. Mueve la
-    /// barra, y el reproductor la pasa a decibelios (`Reproductor.ganancia`):
-    /// cada paso de rueda es el mismo salto de oído arriba que abajo.
-    component BarraVolumen: Item {
-        id: volumen
-        anchors.verticalCenter: parent.verticalCenter
-        height: transporte.fila
-        readonly property real v: transporte.hayRep && !transporte.rep.silencio ? transporte.rep.volumen : 0
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: barra.grosor
-            radius: height / 2
-            color: tema.marcador
-        }
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * volumen.v
-            height: barra.grosor
-            radius: height / 2
-            color: tema.textoTenue
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            function poner(x) {
-                transporte.rep.silencio = false
-                transporte.rep.volumen = Math.max(0, Math.min(1, x / volumen.width))
-            }
-            onPressed: function (e) { poner(e.x) }
-            onPositionChanged: function (e) { if (pressed) poner(e.x) }
-            onWheel: function (r) {
-                transporte.rep.silencio = false
-                transporte.rep.volumen = Math.max(0, Math.min(1,
-                    transporte.rep.volumen + (r.angleDelta.y > 0 ? 0.05 : -0.05)))
-            }
-        }
     }
 
     /// Los dos botones que se dibujan solos: el altavoz con sus ondas y
@@ -165,7 +168,7 @@ Rectangle {
             interval: 500
             running: agarre.containsMouse && !agarre.pressed && punto.hay
             onTriggered: ventana.pistas.mostrar(punto,
-                qsTr("arrastra para mover %1 · hacia arriba, lo quita").arg(punto.letra), true)
+                qsTr("arrastra para mover %1 · clic derecho lo quita").arg(punto.letra), true)
         }
         onVivaChanged: if (!viva) ventana.pistas.ocultar(punto)
         Component.onDestruction: ventana.pistas.ocultar(punto)
@@ -184,7 +187,14 @@ Rectangle {
             property real x0: 0
             property bool movido: false
             property bool seguia: false
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             onPressed: function (e) {
+                if (e.button === Qt.RightButton) {
+                    ventana.pistas.ocultar(punto)
+                    transporte.rep.quitarPunto(punto.esB ? "b" : "a")
+                    e.accepted = false
+                    return
+                }
                 const p = mapToItem(barra, e.x, e.y)
                 desfase = p.x - punto.canto
                 x0 = p.x
@@ -227,12 +237,89 @@ Rectangle {
         }
     }
 
+    /// Una marca: parte la barra y se pincha para ir a ella. Se arrastra a lo
+    /// largo para moverla y hacia arriba para quitarla, como las asas.
+    component Senal: Item {
+        id: senal
+        required property var modelData
+        required property int index
+        readonly property bool viva: toque.containsMouse || toque.pressed
+        onVivaChanged: transporte.marcasVivas += viva ? 1 : -1
+        Component.onDestruction: if (viva) transporte.marcasVivas -= 1
+        property real ms: modelData.ms
+        property real subida: 0
+        readonly property bool fuera: subida > tema.fuente * 2.4
+        width: Math.round(tema.fuente * 0.9)
+        height: barra.height
+        x: barra.width * Math.min(ms, transporte.dur) / transporte.dur - width / 2
+        y: -subida
+        z: viva ? 3 : 1
+        opacity: fuera ? 0.4 : 1
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.max(3, Math.round(tema.fuente * 0.28))
+            height: senal.viva ? parent.height * 0.95 : parent.height * 0.62
+            radius: width / 2
+            color: senal.viva ? tema.seleccion : tema.texto
+            border.width: 1
+            border.color: tema.fondo
+            Behavior on height { NumberAnimation { duration: 100 * tema.ritmo } }
+        }
+        MouseArea {
+            id: toque
+            anchors.fill: parent
+            anchors.topMargin: -tema.hueco / 2
+            anchors.bottomMargin: -tema.hueco / 2
+            enabled: !transporte.compacto
+            hoverEnabled: true
+            preventStealing: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            property point desde
+            property bool movida: false
+            onPressed: function (e) { desde = mapToItem(barra, e.x, e.y); movida = false; ventana.pistas.ocultar(senal) }
+            onPositionChanged: function (e) {
+                if (!(pressedButtons & Qt.LeftButton)) return
+                const p = mapToItem(barra, e.x, e.y)
+                if (!movida && Math.abs(p.x - desde.x) + Math.abs(p.y - desde.y) < 4) return
+                movida = true
+                senal.subida = Math.max(0, desde.y - p.y)
+                if (senal.subida > tema.fuente) return
+                senal.ms = Math.max(0, Math.min(transporte.dur, senal.modelData.ms + (p.x - desde.x) / barra.width * transporte.dur))
+                transporte.rep.irA(senal.ms)
+            }
+            onReleased: function (e) {
+                if (e.button === Qt.RightButton) {
+                    const p = mapToItem(null, e.x, e.y)
+                    ventana.abrirMenu(p.x, p.y, [{ texto: qsTr("poner nombre…"), valor: "nombre", icono: "lapiz" },
+                                                 { texto: qsTr("quitar esta marca"), valor: "quitar", icono: "papelera" },
+                                                 { texto: qsTr("quitar todas"), valor: "todas" }], function (v) {
+                        if (v === "nombre") transporte.nombrando = senal.index
+                        else if (v === "quitar") transporte.rep.quitarMarca(senal.index)
+                        else nucleo.ponerMarcas(transporte.rep.idElemento, [])
+                    })
+                } else if (!movida) transporte.rep.irA(senal.ms)
+                else if (senal.fuera) transporte.rep.quitarMarca(senal.index)
+                else {
+                    senal.subida = 0
+                    if (Math.round(senal.ms) !== senal.modelData.ms) transporte.rep.cambiarMarca(senal.index, senal.ms, senal.modelData.name || "")
+                }
+            }
+            onDoubleClicked: function (e) { if (e.button === Qt.LeftButton) transporte.nombrando = senal.index }
+            onContainsMouseChanged: containsMouse
+                ? ventana.pistas.mostrar(senal, transporte.rep.nombreMarca(senal.index) + "  ·  " + Textos.tiempoFino(senal.ms / 1000)) : ventana.pistas.ocultar(senal)
+        }
+    }
+
+    /// Tras escribir un nombre, las teclas vuelven a quien mira el vídeo.
+    signal soltarTeclas()
+
     // ---------------------------------------------------------------- la barra
     Item {
         id: barra
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        anchors.leftMargin: tema.hueco
-        anchors.rightMargin: tema.hueco
+        anchors.leftMargin: transporte.orilla
+        anchors.rightMargin: transporte.orilla
         anchors.topMargin: tema.hueco / 2
         height: Math.round(tema.fuente * 1.6)
 
@@ -268,15 +355,48 @@ Rectangle {
             color: tema.seleccion
         }
         Rectangle {
-            x: parent.width * barra.avance - width / 2
+            // Abierta no se sale por las puntas de la barra.
+            x: Math.max(Math.min(0, -tema.fuente * 0.45), Math.min(parent.width - width + tema.fuente * 0.45, parent.width * barra.avance - width / 2))
             anchors.verticalCenter: parent.verticalCenter
-            width: tema.fuente * 0.9
-            height: width
-            radius: width / 2
+            // Al saltar se abre y dice cuánto se lleva; luego vuelve a ser la bola.
+            id: bola
+            z: 5
+            readonly property bool abierta: transporte.hayRep && transporte.rep.contandoSalto
+            property string texto: ""
+            readonly property string dice: {
+                if (!abierta) return ""
+                if (transporte.rep.letrero.length > 0) return transporte.rep.letrero
+                const s = transporte.rep.saltado / 1000
+                return (s < 0 ? "−" : "+") + Textos.decimal(Math.abs(Math.round(s * 10) / 10)) + " s"
+            }
+            // Al cerrarse conserva lo que ponía: si no, encogería vacía.
+            onDiceChanged: if (dice.length > 0) { texto = dice; latido.restart() }
+            width: abierta ? cuenta.implicitWidth + tema.fuente * 1.2 : tema.fuente * 0.9
+            height: abierta ? tema.fuente * 1.7 : tema.fuente * 0.9
+            radius: height / 2
             color: tema.texto
             border.color: tema.seleccion
             border.width: 2
             visible: transporte.hayRep && transporte.rep.sePuedeSaltar
+            Behavior on width { NumberAnimation { duration: 170 * tema.ritmo; easing.type: Easing.OutBack } }
+            Behavior on height { NumberAnimation { duration: 170 * tema.ritmo; easing.type: Easing.OutBack } }
+            SequentialAnimation {
+                id: latido
+                NumberAnimation { target: bola; property: "scale"; to: 1.12; duration: 60 * tema.ritmo }
+                NumberAnimation { target: bola; property: "scale"; to: 1; duration: 160 * tema.ritmo; easing.type: Easing.OutBack }
+            }
+            Text {
+                id: cuenta
+                anchors.centerIn: parent
+                text: bola.texto
+                textFormat: Text.PlainText
+                color: tema.fondo
+                opacity: bola.abierta ? 1 : 0
+                visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
+                font.pixelSize: tema.fuente * 0.95
+                font.weight: Font.DemiBold
+            }
         }
 
         MouseArea {
@@ -309,6 +429,71 @@ Rectangle {
             onPositionChanged: function (e) { if (pressed) llevar(e.x) }
             onReleased: if (seguia && transporte.hayRep && !transporte.rep.enMarcha) transporte.rep.alternar()
             onCanceled: if (seguia && transporte.hayRep && !transporte.rep.enMarcha) transporte.rep.alternar()
+        }
+
+        Repeater {
+            model: transporte.dur > 0 ? transporte.marcas : []
+            delegate: Senal {}
+        }
+
+        // Ponerle nombre, encima de ella.
+        Rectangle {
+            visible: transporte.nombrando >= 0
+            readonly property var m: visible ? transporte.marcas[transporte.nombrando] : null
+            width: Math.round(tema.fuente * 15)
+            height: Math.round(tema.fuente * 2.2)
+            x: m ? Math.max(0, Math.min(barra.width - width, barra.width * m.ms / transporte.dur - width / 2)) : 0
+            y: -height - tema.hueco * 0.5
+            z: 6
+            radius: tema.radio
+            color: tema.fondo
+            border.color: tema.seleccion
+            // Lo que el campo no usa —una flecha en la punta— tampoco pasa.
+            Keys.onPressed: function (e) { e.accepted = true }
+            onVisibleChanged: if (visible) { nombre.text = transporte.rep.nombreMarca(transporte.nombrando); nombre.forceActiveFocus(); nombre.selectAll() }
+            TextInput {
+                id: nombre
+                anchors.fill: parent
+                anchors.leftMargin: tema.hueco
+                anchors.rightMargin: tema.hueco
+                verticalAlignment: TextInput.AlignVCenter
+                clip: true
+                maximumLength: 120
+                color: tema.texto
+                selectionColor: tema.seleccion
+                selectedTextColor: tema.fondo
+                font.pixelSize: tema.fuente
+                function acabar(guardar) {
+                    const i = transporte.nombrando
+                    if (i < 0) return
+                    transporte.nombrando = -1
+                    // Si no, devolver las teclas al visor las trae otra vez aquí:
+                    // es el último que las tuvo dentro de él.
+                    focus = false
+                    const m = transporte.marcas[i]
+                    // El nombre de serie no se guarda: así las partes se
+                    // vuelven a contar solas al poner otra en medio.
+                    const t = text.trim() === transporte.rep.nombreDeSerie(i) ? "" : text.trim()
+                    if (guardar && m && t !== (m.name || "")) transporte.rep.cambiarMarca(i, m.ms, t)
+                    else if (!guardar && transporte.estrenando) transporte.rep.quitarMarca(i)
+                    transporte.estrenando = false
+                    transporte.soltarTeclas()
+                }
+                onAccepted: acabar(true)
+                onActiveFocusChanged: if (!activeFocus) acabar(true)
+                Keys.onEscapePressed: acabar(false)
+                // El campo suelta Intro después de aceptarlo, y el visor lo
+                // tomaría por suyo.
+                Keys.onReturnPressed: acabar(true)
+                Keys.onEnterPressed: acabar(true)
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: nombre.text.length === 0
+                    text: qsTr("nombre de esta parte")
+                    color: tema.textoTenue
+                    font.pixelSize: tema.fuente
+                }
+            }
         }
 
         Punto { id: puntoA; esB: false }
@@ -379,7 +564,9 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: tema.hueco / 4
-                text: Textos.tiempoFino(previa.segundos)
+                readonly property int parte: transporte.hayRep ? transporte.rep.parteEn(previa.sobre * transporte.dur) : -1
+                text: (parte >= 0 && !transporte.compacto ? transporte.rep.nombreMarca(parte) + "  ·  " : "") + Textos.tiempoFino(previa.segundos)
+                textFormat: Text.PlainText
                 color: tema.texto
                 font.pixelSize: tema.fuente * 0.9
             }
@@ -389,9 +576,9 @@ Rectangle {
     // ------------------------------------------------------------- los botones
     Item {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        anchors.leftMargin: tema.hueco
-        anchors.rightMargin: tema.hueco
-        anchors.bottomMargin: tema.hueco / 2
+        anchors.leftMargin: transporte.orilla
+        anchors.rightMargin: transporte.orilla
+        anchors.bottomMargin: transporte.deCristal ? tema.hueco * 1.1 : tema.hueco / 2
         height: transporte.fila
 
         Row {
@@ -402,7 +589,7 @@ Rectangle {
 
             Boton {
                 texto: "−10 s"
-                pista: qsTr("10 segundos atrás (Mayús+←)")
+                pista: transporte.marcas.length > 0 ? qsTr("10 segundos atrás") : qsTr("10 segundos atrás (Mayús+←)")
                 visible: !transporte.compacto
                 onPulsado: transporte.rep.saltar(-10)
             }
@@ -429,7 +616,7 @@ Rectangle {
             Boton {
                 visible: !transporte.compacto
                 texto: "+10 s"
-                pista: qsTr("10 segundos adelante (Mayús+→)")
+                pista: transporte.marcas.length > 0 ? qsTr("10 segundos adelante") : qsTr("10 segundos adelante (Mayús+→)")
                 onPulsado: transporte.rep.saltar(10)
             }
             Text {
@@ -437,9 +624,21 @@ Rectangle {
                 leftPadding: tema.hueco / 2
                 text: Textos.tiempoFino(transporte.pos / 1000) + "  /  "
                       + Textos.tiempoFino(transporte.dur / 1000)
-                color: tema.textoTenue
+                color: transporte.deCristal ? tema.texto : tema.textoTenue
                 font.pixelSize: tema.fuente * 0.95
                 font.family: "monospace"
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                leftPadding: tema.hueco
+                readonly property int parte: transporte.hayRep && !transporte.compacto ? transporte.rep.parteEn(transporte.pos) : -1
+                visible: parte >= 0 && transporte.width > tema.fuente * 88
+                width: Math.min(implicitWidth, tema.fuente * 14)
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: visible ? transporte.rep.nombreMarca(parte) : ""
+                color: tema.texto
+                font.pixelSize: tema.fuente * 0.95
             }
             // En el panel, el sonido sí: es lo que más se cambia ahí, y el
             // resto de la fila no cabe.
@@ -450,7 +649,7 @@ Rectangle {
                 pista: transporte.hayRep && transporte.rep.silencio ? qsTr("con sonido") : qsTr("silencio")
                 onPulsado: transporte.rep.silencio = !transporte.rep.silencio
             }
-            BarraVolumen {
+            BarraVolumen { rep: transporte.rep; height: transporte.fila;
                 visible: transporte.compacto && transporte.esVideo
                 width: tema.fuente * 4.5
             }
@@ -485,19 +684,26 @@ Rectangle {
             Item { width: tema.hueco / 2; height: 1 }
 
             Boton {
+                icono: "marca"
+                visible: transporte.hayRep && transporte.rep.puedeMarcar
+                pista: transporte.marcas.length > 0 ? qsTr("marcar aquí otra parte (K); Mayús+← y Mayús+→ van de una a otra")
+                                                    : qsTr("marcar aquí el principio de una parte (K)")
+                onPulsado: transporte.rep.ponerMarca()
+            }
+            Boton {
                 texto: "A"
-                pista: qsTr("principio del tramo que se repite (I)")
+                pista: activo ? qsTr("quitar el principio del tramo (I)") : qsTr("principio del tramo que se repite (I)")
                 activo: transporte.hayRep && transporte.rep.puntoA >= 0
                 onPulsado: transporte.rep.marcar("a")
             }
             Boton {
                 texto: "B"
-                pista: qsTr("final del tramo que se repite (O)")
+                pista: activo ? qsTr("quitar el final del tramo (O)") : qsTr("final del tramo que se repite (O)")
                 activo: transporte.hayRep && transporte.rep.puntoB >= 0
                 onPulsado: transporte.rep.marcar("b")
             }
             Boton {
-                texto: "×"
+                texto: qsTr("quitar")
                 pista: qsTr("quitar el tramo (X)")
                 visible: transporte.hayRep && (transporte.rep.puntoA >= 0 || transporte.rep.puntoB >= 0)
                 onPulsado: transporte.rep.quitarTramo()
@@ -516,7 +722,7 @@ Rectangle {
                 pista: transporte.hayRep && transporte.rep.silencio ? qsTr("con sonido (M)") : qsTr("silencio (M)")
                 onPulsado: transporte.rep.silencio = !transporte.rep.silencio
             }
-            BarraVolumen { width: tema.fuente * 6 }
+            BarraVolumen { rep: transporte.rep; height: transporte.fila; width: tema.fuente * 6 }
 
             Item { width: tema.hueco / 2; height: 1 }
 

@@ -807,7 +807,7 @@ Rectangle {
                         { texto: qsTr("RAW"), valor: "raw", icono: "captura" },
                         { texto: qsTr("páginas web"), valor: "web", icono: "externo" },
                         { texto: qsTr("lienzos"), valor: "lienzo", icono: "lienzo" }
-                    ]
+                    ].filter(function (o) { return o.valor !== "lienzo" || complementos.activos.lienzo === true || ventana.lienzos.length > 0 })
                 }
                 Chip {
                     titulo: qsTr("etiquetas")

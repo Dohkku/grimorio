@@ -36,7 +36,9 @@ lista.
 
 1. `cargo test --release` y `ctest` en `app/build`: todo en verde.
 2. El commit público es uno por versión, «Grimorio X.Y.Z», encima del
-   anterior de `main`.
+   anterior de `main`. Sube primero a una rama `candidata-X.Y.Z`; con el CI
+   en verde en Linux y Windows, ese mismo commit pasa a `main`, donde ya no se
+   vuelve a probar.
 3. Etiqueta `vX.Y.Z` y empujar: el CI compila Linux y Windows, pasa las
    pruebas en los dos y crea la release con los apartados de `CHANGELOG.md`
    y `NOVEDADES.md`.

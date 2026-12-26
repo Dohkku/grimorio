@@ -27,6 +27,7 @@ MiBiblioteca.grimorio/
 │   ├── proxy/01/JK/…mp4  H.264 copy of the videos Qt cannot open
 │   ├── tira/             frames in a grid for the video scrub bar
 │   ├── onda/             waveform and spectrum of each sound (`.onda`)
+│   ├── recortes/         mask of each removed background, and the touch-ups on it
 │   ├── pdf/              rendered pages, by number and width
 │   ├── malla/            3D models ready for the viewer (`.malla`)
 │   ├── huellas.bin       what «similar to this one» compares
@@ -114,6 +115,8 @@ bits. Two properties we rely on everywhere:
 - `adult` (only when `true`) marks what safe mode blurs.
 - `rotation` (0, 90, 180 or 270) is the rotation it is viewed with. The
   original is not rotated.
+- `marks` are the markers placed on a video or a sound: `ms`, the moment, and
+  `name`, its name if it has one.
 - `orden` stores the manual order: for each folder (its id, or `""` for
   «All»), the position of the item. They are numbers with gaps between them,
   so one can be inserted in the middle without renumbering.
@@ -228,7 +231,7 @@ header (16 bytes)
 
 record (repeated)
   0       0xA5   start marker
-  1       flags  0 = JPEG
+  1       flags  0 (the bytes are JPEG, or PNG if the image is transparent)
   2..4    u16 LE id length
   4..8    u32 LE data length
   8..     id in UTF-8, no terminator

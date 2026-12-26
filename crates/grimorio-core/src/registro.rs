@@ -41,6 +41,9 @@ pub struct Parche {
     /// El giro de la vista, en grados (ver `Item::rotation`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giro: Option<u16>,
+    /// Las marcas de un vídeo, todas (ver `Item::marks`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marcas: Option<Vec<crate::item::Marca>>,
     /// El mapa de orden entero (ver `Item::orden`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub orden: Option<std::collections::BTreeMap<String, f64>>,
@@ -100,6 +103,12 @@ impl Parche {
             ..Default::default()
         }
     }
+    pub fn marcas(v: Vec<crate::item::Marca>) -> Self {
+        Parche {
+            marcas: Some(v),
+            ..Default::default()
+        }
+    }
     pub fn orden(v: std::collections::BTreeMap<String, f64>) -> Self {
         Parche {
             orden: Some(v),
@@ -132,6 +141,7 @@ impl Parche {
             papelera: molde.papelera.map(|_| item.trashed),
             adulto: molde.adulto.map(|_| item.adult),
             giro: molde.giro.map(|_| item.rotation),
+            marcas: molde.marcas.as_ref().map(|_| item.marks.clone()),
             orden: molde.orden.as_ref().map(|_| item.orden.clone()),
             pila: molde
                 .pila
@@ -210,6 +220,12 @@ impl Parche {
             if item.rotation != v {
                 atras.giro = Some(item.rotation);
                 item.rotation = v;
+            }
+        }
+        if let Some(v) = &self.marcas {
+            let v = crate::item::marcas_en_orden(v);
+            if item.marks != v {
+                atras.marcas = Some(std::mem::replace(&mut item.marks, v));
             }
         }
         if let Some(p) = &self.pila {
@@ -386,6 +402,18 @@ impl Registro {
 mod tests {
     use super::*;
     use crate::item::OriginMode;
+
+    #[test]
+    fn las_marcas_se_ordenan_y_se_deshacen() {
+        let mut it = Item::new("x".into(), "v".into(), "mp4".into(), 1, crate::item::OriginMode::Copy);
+        assert!(!serde_json::to_string(&it).unwrap().contains("marks"), "sin marcas no se escribe");
+        let m = |ms, name: &str| crate::item::Marca { ms, name: name.into() };
+        let atras = Parche::marcas(vec![m(9000, " final "), m(1000, ""), m(1000, "repe")]).aplicar(&mut it);
+        assert_eq!(it.marks, [m(1000, ""), m(9000, "final")]);
+        assert!(it.search_text().contains("final"), "se encuentra por el nombre de una parte");
+        atras.aplicar(&mut it);
+        assert!(it.marks.is_empty());
+    }
 
     #[test]
     fn el_giro_se_normaliza_y_se_deshace() {

@@ -16,7 +16,7 @@
 
 pub mod huella;
 
-use image::{DynamicImage, GenericImageView, ImageBuffer, Luma, RgbaImage};
+use image::{DynamicImage, GenericImageView, ImageBuffer, ImageDecoder, Luma, RgbaImage};
 use std::path::Path;
 use tract_onnx::prelude::*;
 
@@ -85,12 +85,25 @@ impl Recortador {
 
     /// La imagen con el fondo transparente.
     pub fn recortar(&self, img: &DynamicImage) -> TractResult<RgbaImage> {
-        let mascara = self.mascara(img)?;
-        let mut rgba = img.to_rgba8();
-        for (p, m) in rgba.pixels_mut().zip(mascara.pixels()) {
-            // Lo que ya era transparente sigue siéndolo: la máscara solo quita.
-            p[3] = ((p[3] as u16 * m[0] as u16) / 255) as u8;
-        }
-        Ok(rgba)
+        Ok(aplicar(img, &self.mascara(img)?))
     }
+}
+
+/// Abre una imagen de pie: una foto de móvil viene tumbada, con la vuelta
+/// apuntada en su EXIF.
+pub fn abrir(ruta: &Path) -> image::ImageResult<DynamicImage> {
+    let mut d = image::ImageReader::open(ruta)?.with_guessed_format()?.into_decoder()?;
+    let vuelta = d.orientation()?;
+    let mut img = DynamicImage::from_decoder(d)?;
+    img.apply_orientation(vuelta);
+    Ok(img)
+}
+
+pub fn aplicar(img: &DynamicImage, mascara: &ImageBuffer<Luma<u8>, Vec<u8>>) -> RgbaImage {
+    let mut rgba = img.to_rgba8();
+    for (p, m) in rgba.pixels_mut().zip(mascara.pixels()) {
+        // Lo que ya era transparente sigue siéndolo: la máscara solo quita.
+        p[3] = ((p[3] as u16 * m[0] as u16) / 255) as u8;
+    }
+    rgba
 }

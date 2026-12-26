@@ -40,6 +40,32 @@ Item {
     /// Clic derecho en (x, y) de la ventana: el menú de lo que se ve.
     signal menu(real x, real y)
 
+    /// Se está haciendo algo con ella que tarda: se la recorre con la luz.
+    property bool escaneando: false
+    /// Si por su tipo puede tener transparencia. Entonces el original se pide
+    /// antes: la previsualización es JPEG y no la enseña.
+    property bool puedeHueco: false
+    /// Deja ver lo de detrás: se le pone algo debajo (`ajustes.vacio`).
+    readonly property bool conHueco: pixeles.listo && pixeles.fuente === original && pixeles.hueco
+
+    /// Enseña cómo se le va el fondo: `antes` es la imagen con él, por URL. Se
+    /// llama justo antes de pasar a la versión que ya no lo tiene.
+    onConHuecoChanged: if (conHueco) nucleo.revisarCara(idElemento)
+    readonly property bool deshaciendo: deshacer.puesto
+    /// Retocando el recorte que se ve: lo pinta `RetoqueFondo` en su sitio.
+    property bool retocando: false
+    readonly property var retoque: cargaRetoque.item
+    /// Un trozo que se está volviendo a mirar.
+    property bool mirandoTrozo: false
+    function dejarDeshacer() { irse.stop(); deshacer.quitar() }
+    function deshacerFondo(antes, despues) {
+        if (tema.ritmo <= 0) return
+        deshacer.quitar()
+        conFondo.source = antes
+        sinFondo.source = despues
+        deshacer.puesto = true
+    }
+
     // -------------------------------------------------------------- medidas
     // Las medidas de cada imagen se apuntan al cargar, con el id del que son,
     // y no se atan ni se borran.
@@ -193,7 +219,7 @@ Item {
     property bool pedirAlta: false
     Timer {
         id: quieto
-        interval: 400
+        interval: vi.puedeHueco ? 60 : 400
         onTriggered: vi.pedirAlta = true
     }
 
@@ -246,6 +272,27 @@ Item {
         height: vi.girada ? hueco.width : hueco.height
         rotation: vi.giro
 
+        // Lo que se ve por donde la imagen no tiene nada. Solo el trozo que está
+        // en pantalla: acercada, la foto entera son cientos de miles de píxeles.
+        Image {
+            id: vacio
+            readonly property string modo: ajustes.vacio
+            x: Math.max(0, vi.posX)
+            y: Math.max(0, vi.posY)
+            width: Math.max(0, Math.min(marco.width, vi.posX + vi.dibW) - x)
+            height: Math.max(0, Math.min(marco.height, vi.posY + vi.dibH) - y)
+            visible: opacity > 0 && modo !== "nada"
+            opacity: vi.conHueco || deshacer.puesto || vi.retocando ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 160 * tema.ritmo } }
+            fillMode: Image.Tile
+            horizontalAlignment: Image.AlignLeft
+            verticalAlignment: Image.AlignTop
+            smooth: false
+            source: "image://grim/vacio/" + (modo === "blanco" ? "ffffff" : modo === "negro" ? "000000"
+                    : modo === "contraste" ? (pixeles.contraste.length > 0 ? pixeles.contraste : "000000")
+                    : (pixeles.clara ? "oscuro/" : "claro/") + Math.max(6, Math.round(tema.fuente * 0.75)))
+        }
+
         Image {
             id: previa
             // A su tamaño natural y escalada, no estirada con `width`: cambiarle
@@ -257,12 +304,13 @@ Item {
             transformOrigin: Item.TopLeft
             scale: vi.hayPrevia ? vi.dibW / vi.previaW : 1
             source: vi.fuenteArchivo.length > 0 ? vi.fuenteArchivo
-                    : vi.idElemento.length > 0 ? "image://grim/previa/" + vi.idElemento : ""
+                    : vi.idElemento.length > 0 ? "image://grim/previa/" + vi.idElemento + ventana.cara(vi.idElemento) : ""
             asynchronous: true
             cache: true
             // Solo con sus medidas apuntadas: se apuntan una vuelta después de
             // cargar, y entretanto se pintaba a tamaño natural, descentrada.
-            visible: vi.hayPrevia && !vi.hayAlta
+            visible: vi.hayPrevia && !vi.hayAlta && !tapada
+            readonly property bool tapada: vi.retocando && vi.retoque !== null && vi.retoque.motor.listo
             smooth: vi.dibW < vi.previaW * 2
             mipmap: true
             onStatusChanged: medirLuego.restart()
@@ -276,7 +324,7 @@ Item {
             scale: vi.hayAlta ? vi.dibW / vi.altaW : 1
             // Por el proveedor y no con la ruta: Qt no sabe abrir WebP en esta
             // máquina, y el proveedor cae al núcleo cuando Qt no sabe.
-            visible: vi.hayAlta
+            visible: vi.hayAlta && !previa.tapada
             source: !vi.pedirAlta || vi.colocadaPara !== vi.idElemento || !vi.conOriginal || vi.idElemento.length === 0 ? ""
                     : vi.fuenteArchivo.length > 0 ? vi.fuenteArchivo
                     : "image://grim/original/" + vi.idElemento
@@ -290,6 +338,66 @@ Item {
             // desaparecía unos fotogramas.
             mipmap: true
             onStatusChanged: medirLuego.restart()
+        }
+
+        Escaner {
+            x: vi.posX
+            y: vi.posY
+            width: vi.dibW
+            height: vi.dibH
+            fuente: vi.hayAlta ? alta : previa
+            enMarcha: vi.escaneando && vi.pintada
+        }
+
+        // El fondo yéndose, encima de la que ya no lo tiene. Empieza cuando las
+        // tres están: la de antes, la de después y la que se queda.
+        Item {
+            id: deshacer
+            property bool puesto: false
+            property real avance: 0
+            readonly property bool listo: puesto && conFondo.status === Image.Ready
+                                          && sinFondo.status === Image.Ready && vi.pintada
+            x: vi.posX
+            y: vi.posY
+            width: vi.dibW
+            height: vi.dibH
+            function quitar() {
+                puesto = false
+                avance = 0
+                conFondo.source = ""
+                sinFondo.source = ""
+            }
+            onListoChanged: if (listo) irse.restart()
+            NumberAnimation {
+                id: irse
+                target: deshacer
+                property: "avance"
+                from: 0
+                to: 1
+                duration: 1500 * tema.ritmo
+                easing.type: Easing.InOutQuad
+                onFinished: deshacer.quitar()
+            }
+            // Mientras llegan, la de antes tal cual, sin que se note el cambio.
+            Image {
+                id: conFondo
+                anchors.fill: parent
+                visible: deshacer.puesto && !deshacer.listo
+                asynchronous: true
+                mipmap: true
+                onStatusChanged: if (status === Image.Error) vi.dejarDeshacer()
+            }
+            Image { id: sinFondo; visible: false; onStatusChanged: if (status === Image.Error) vi.dejarDeshacer(); asynchronous: true; mipmap: true; anchors.fill: parent }
+            ShaderEffect {
+                anchors.fill: parent
+                visible: deshacer.listo
+                property var antes: conFondo
+                property var despues: sinFondo
+                property real avance: deshacer.avance
+                property color tinta: tema.seleccion
+                property size tam: Qt.size(Math.max(1, width), Math.max(1, height))
+                fragmentShader: "qrc:/sombreadores/deshacer.frag.qsb"
+            }
         }
 
         // La rejilla de píxeles, desde 12×: a esa escala un píxel son doce de
@@ -368,6 +476,21 @@ Item {
                 const d = r.angleDelta.y !== 0 ? r.angleDelta.y : r.angleDelta.x
                 vi.zoomA(vi.escalaReal * Math.pow(1.0015, d), r.x, r.y)
             }
+        }
+
+        Loader {
+            id: cargaRetoque
+            active: vi.retocando
+            source: "qrc:/qml/RetoqueFondo.qml"
+            x: vi.posX
+            y: vi.posY
+            width: vi.dibW
+            height: vi.dibH
+        }
+        Escaner {
+            anchors.fill: cargaRetoque
+            fuente: vi.hayAlta ? alta : previa
+            enMarcha: vi.mirandoTrozo
         }
     }
 

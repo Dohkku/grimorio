@@ -7,6 +7,36 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 1.0.1
+
+- **Markers in videos.** Press K to leave a marker on the timeline with a name
+  already filled in: press Enter to keep it, or type another. Shift+← and Shift+→
+  jump from one to the next. They are saved with the video, and search finds their
+  names. Sounds have them too.
+- **Adjust the cutout.** On an image without background you change how much stays,
+  the edge, the margin and the halo, and see it at once. Paint what is missing or
+  left over: the brush follows contours and stops at the edges.
+- **Removing a background shows its work.** A light goes over the image while it
+  runs, and pressing it twice no longer makes two copies.
+- **You can tell what is transparent**, with a checkerboard behind it in the viewer
+  and in the grid. T switches to white, black, a contrasting color or nothing.
+- **Accept only what you want from the AI.** Each name, note and tag has its own
+  switch, and you can fix it on the spot. It can also look at one image again.
+- **«Similar» no longer goes through your whole library.** It looks at the closest
+  ones first and shows them as it finds them. «Look at more» keeps going.
+- **Canvases are an add-on.** If you already used Grimorio they stay on.
+- **Glass video controls** in the crystal theme: they float over the picture and let
+  it show through.
+- **Skipping in a video shows how far you went** on the timeline, and it adds up if
+  you press several times.
+- **Loop points come off the way they go on:** press I or O again, or right-click
+  the letter.
+- **Ollama answers.** Some models, such as `qwen3-vl:8b`, think until they run out of
+  room. Grimorio now says so and suggests `qwen3-vl:8b-instruct`, which works.
+- **Fixes.** The editor plays at your volume, and you can change it right there. F is full screen again in the viewer. Making a version the main one no
+  longer leaves the viewer blank. Phone photos keep their orientation when their
+  background is removed. The storage bar stays inside its panel.
+
 ## 1.0.0
 
 Grimorio reaches 1.0. Your library opens as always, with nothing to convert.

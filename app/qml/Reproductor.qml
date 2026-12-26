@@ -59,8 +59,15 @@ Item {
     /// encima y se apartan solos.
     property bool reservarMandos: false
     /// Lo que mide la barra de los mandos, para quien encaja cosas alrededor.
-    readonly property real alturaMandos: transporte.height
+    readonly property real alturaMandos: flotan ? 0 : transporte.height
+    /// Los mandos, en una barra de vidrio que flota sobre el vídeo y lo deja
+    /// ver a través. La pide el visor con un tema líquido. El sonido no: su onda
+    /// quedaría debajo.
+    property bool deCristal: false
+    readonly property bool flotan: deCristal && !compacto && !soloSonido
     signal pedirPantallaCompleta()
+    /// Se acabó de escribir en los mandos: las teclas, a quien las tuviera.
+    signal soltarTeclas()
     /// El ratón se ha movido encima del vídeo: quien esconde los mandos
     /// tiene que volver a enseñarlos.
     signal actividad(real x, real y)
@@ -243,9 +250,11 @@ Item {
         velocidad = velocidades[Math.max(0, Math.min(velocidades.length - 1, i + d))]
     }
 
-    /// Pone el principio o el final del tramo en la posición actual. Si queda
+    /// Pone el principio o el final del tramo en la posición actual, o lo quita
+    /// si ya estaba: para moverlo se arrastra. Si queda
     /// al revés, se dan la vuelta: nadie quiere un bucle que no avanza.
     function marcar(cual) {
+        if ((cual === "a" ? puntoA : puntoB) >= 0) { quitarPunto(cual); return }
         const t = reproduccion.position
         if (cual === "a") puntoA = t
         else puntoB = t
@@ -278,7 +287,64 @@ Item {
     function saltar(segundos) {
         // Por `irA`, con su freno: pulsar diez veces «+10 s» seguidas son cien
         // segundos, contados desde el último salto pedido.
-        irA(posicionPedida() + segundos * 1000)
+        const de = posicionPedida()
+        irA(de + segundos * 1000)
+        // Lo que se ha movido de verdad: contra el final ya no se avanza.
+        const va = Math.max(0, Math.min(duracion, de + segundos * 1000)) - de
+        saltado = (cuentaSalto.running && saltado * va > 0 ? saltado : 0) + va
+        letrero = ""
+        cuentaSalto.restart()
+    }
+    /// Lo que se lleva saltado de seguido, en milisegundos; cambiar de
+    /// sentido empieza la cuenta otra vez. Lo enseña la bola de la barra.
+    property real saltado: 0
+    /// En vez de la cuenta, un nombre: la marca a la que se ha ido.
+    property string letrero: ""
+    readonly property bool contandoSalto: cuentaSalto.running
+    Timer { id: cuentaSalto; interval: 1100 }
+
+    // ---------------------------------------------------------- las marcas
+    /// `[{ms, name}]`, por orden. Son del elemento y salen de su ficha.
+    readonly property var marcas: nucleo.ficha.id === idElemento && nucleo.ficha.marcas ? nucleo.ficha.marcas : []
+    /// Solo con la ficha delante: sin ella no se sabe qué marcas había.
+    readonly property bool puedeMarcar: idElemento.length > 0 && nucleo.ficha.id === idElemento
+    function nombreMarca(i) { return i < 0 || i >= marcas.length ? "" : marcas[i].name || nombreDeSerie(i) }
+    function nombreDeSerie(i) { return qsTr("parte %1").arg(i + 1) }
+    /// En qué parte cae un momento: la de la última marca de antes, o -1.
+    function parteEn(ms) {
+        let p = -1
+        for (let i = 0; i < marcas.length; i++) if (marcas[i].ms <= ms + 1) p = i
+        return p
+    }
+    /// El momento de la marca recién puesta, hasta que se le abre el nombre.
+    property real marcaNueva: -1
+    /// Pone una marca donde se está. Si ya hay una ahí, la quita.
+    function ponerMarca() {
+        if (!puedeMarcar || !(duracion > 0)) return
+        const t = Math.round(posicionPedida())
+        const cerca = marcas.findIndex(function (m) { return Math.abs(m.ms - t) < 300 })
+        if (cerca >= 0) { quitarMarca(cerca); return }
+        const l = marcas.concat([{ ms: t, name: "" }]).sort(function (a, b) { return a.ms - b.ms })
+        // Los mandos le abren el nombre en cuanto vuelva guardada.
+        marcaNueva = t
+        nucleo.ponerMarcas(idElemento, l)
+    }
+    function quitarMarca(i) { nucleo.ponerMarcas(idElemento, marcas.filter(function (m, j) { return j !== i })) }
+    function cambiarMarca(i, ms, nombre) {
+        nucleo.ponerMarcas(idElemento, marcas.map(function (m, j) { return j === i ? { ms: Math.round(ms), name: nombre } : m }))
+    }
+    /// A la marca siguiente (1) o a la de antes (-1). Antes de la primera está
+    /// el principio. Yendo atrás, la que se acaba de pasar no cuenta: si no, con
+    /// el vídeo en marcha no se saldría de ella.
+    function irAMarca(sentido) {
+        const t = posicionPedida()
+        let i = -2
+        if (sentido > 0) i = marcas.findIndex(function (m) { return m.ms > t + 50 })
+        else for (let j = 0; j < marcas.length; j++) if (marcas[j].ms < t - (enMarcha ? 2000 : 50)) i = j
+        if (i === -1) return
+        irA(i < 0 ? 0 : marcas[i].ms)
+        letrero = i < 0 ? qsTr("principio") : nombreMarca(i)
+        cuentaSalto.restart()
     }
 
     // Salir de pantalla lo para; volver a entrar lo arranca.
@@ -452,7 +518,7 @@ Item {
     // cada una y el orden entre ellos no está dicho—, así que se pregunta
     // cada vez que cambia cualquiera, y una vez por vuelta.
     onSoloSonidoChanged: Qt.callLater(pedirOnda)
-    onIdElementoChanged: Qt.callLater(pedirOnda)
+    onIdElementoChanged: { marcaNueva = -1; Qt.callLater(pedirOnda) }
     function pedirOnda() {
         if (!conMandos || !soloSonido || String(fuente).length === 0
                 || idElemento.length === 0) return
@@ -758,7 +824,8 @@ Item {
     // pagar por nada en cada celda de la malla.
     Item {
         anchors.fill: parent
-        anchors.bottomMargin: reproductor.reservarMandos && transporte.visible ? transporte.height : 0
+        anchors.bottomMargin: reproductor.reservarMandos && transporte.visible && !reproductor.flotan ? transporte.height : 0
+        id: pelicula
         clip: reproductor.zoom > 1
         // La capa va aquí y no en el `VideoOutput`: este es del tamaño del
         // hueco, y el vídeo de dentro ya lleva su zoom. En el vídeo, la capa
@@ -936,9 +1003,21 @@ Item {
     Transporte {
         id: transporte
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        anchors.margins: reproductor.flotan ? tema.hueco * 1.5 : 0
+        // Entera sobre la imagen, o entera en la franja de abajo si cabe: a
+        // medias, el borde del vídeo la cruzaba.
+        anchors.bottomMargin: {
+            const m = anchors.margins
+            if (!reproductor.flotan || reproductor.zoom > 1 || !reproductor.hayFotograma) return m
+            const r = salidaVideo.contentRect
+            const franja = Math.max(0, (pelicula.height - (reproductor.girado ? r.width : r.height)) / 2)
+            return franja >= height + m * 2 ? m : franja + m
+        }
+        detras: reproductor.flotan ? pelicula : null
         rep: reproductor
         compacto: reproductor.compacto
         escondido: reproductor.mandosOcultos
         visible: reproductor.conMandos && !reproductor.roto
+        onSoltarTeclas: reproductor.soltarTeclas()
     }
 }

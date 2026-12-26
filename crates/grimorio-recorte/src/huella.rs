@@ -37,6 +37,20 @@ impl Huellas {
     pub fn de(&self, img: &DynamicImage) -> TractResult<Vec<i8>> {
         // Entera, aunque se deforme: recortar el centro, que es lo que se hacía
         // al entrenar, tira los lados de un cartel o de un panorama.
+        // Lo transparente, sobre blanco: si no, contaría el fondo escondido.
+        let plana;
+        let img = if img.color().has_alpha() {
+            let mut p = img.to_rgba8();
+            for q in p.pixels_mut() {
+                for i in 0..3 {
+                    q[i] = ((q[i] as u32 * q[3] as u32 + 255 * (255 - q[3] as u32)) / 255) as u8;
+                }
+            }
+            plana = DynamicImage::ImageRgba8(p);
+            &plana
+        } else {
+            img
+        };
         let rgb = img
             .resize_exact(LADO as u32, LADO as u32, image::imageops::FilterType::Triangle)
             .to_rgb8();

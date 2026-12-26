@@ -49,27 +49,79 @@ fn principio(hash: &str) -> [u8; HASH] {
     h
 }
 
-fn con_cara(lib: &Library) -> Result<Vec<(String, String)>> {
-    let q = crate::Query { limit: usize::MAX >> 1, ..Default::default() };
-    Ok(lib
-        .index()
-        .search(&q)?
-        .into_iter()
-        .filter(|h| h.kind != crate::Familia::Lienzo)
-        .filter_map(|h| Some((h.id.clone(), lib.load_item(&h.id).ok()?.hash)))
-        .collect())
+/// Qué toca mirar, y cómo va la biblioteca.
+#[derive(Debug, Default)]
+pub struct PorMirar {
+    /// `(id, previsualización)`, lo más cercano primero.
+    pub lista: Vec<(String, PathBuf)>,
+    pub miradas: usize,
+    pub total: usize,
 }
 
-/// Las que faltan por sacar: `(id, previsualización)`.
-pub fn pendientes(lib: &Library) -> Result<Vec<(String, PathBuf)>> {
+/// Las que faltan por mirar para comparar con `ids`, `tope` como mucho.
+///
+/// No se recorre la biblioteca entera por una búsqueda: van primero las
+/// propias `ids` y detrás las que ya se sabe que tienen algo que ver, por lo
+/// que dice el índice (carpetas, etiquetas, color y forma). Lo mirado se queda,
+/// así que cada búsqueda sabe un poco más. Sin `ids`, las últimas que entraron.
+pub fn por_mirar(lib: &Library, ids: &[String], tope: usize) -> Result<PorMirar> {
     let hay = cargar(lib);
-    Ok(con_cara(lib)?
+    let todas = lib.index().para_comparar()?;
+    let mut r = PorMirar::default();
+    let bases: Vec<_> = todas.iter().filter(|x| ids.contains(&x.id)).collect();
+    let mut vecinos: HashMap<String, u32> = HashMap::new();
+    for id in ids {
+        for (otro, n) in lib.index().vecinos(id)? {
+            *vecinos.entry(otro).or_insert(0) += n;
+        }
+    }
+    let cerca = |x: &crate::index::ParaComparar| -> f32 {
+        if ids.contains(&x.id) {
+            return f32::MAX;
+        }
+        let comun = vecinos.get(&x.id).copied().unwrap_or(0).min(4) as f32 * 0.4;
+        let visto = bases
+            .iter()
+            .map(|b| {
+                let color = match (b.color, x.color) {
+                    (Some(p), Some(q)) => {
+                        let d: f32 = (0..3).map(|i| (p[i] as f32 - q[i] as f32).powi(2)).sum();
+                        1.0 - d.sqrt() / 442.0
+                    }
+                    _ => 0.0,
+                };
+                let forma = match (b.phash, x.phash) {
+                    (Some(p), Some(q)) => 1.0 - crate::image_ops::hamming(p, q) as f32 / 64.0,
+                    _ => 0.0,
+                };
+                color * 1.5 + forma
+            })
+            .fold(0.0, f32::max);
+        comun + visto
+    };
+    let mut faltan: Vec<(f32, &str)> = Vec::new();
+    for x in &todas {
+        if hay.get(&x.id).is_some_and(|(h, _)| *h == principio(&x.hash)) {
+            r.miradas += 1;
+            r.total += 1;
+            continue;
+        }
+        // Sin color ni forma no hubo imagen de la que sacarlos: un sonido sin
+        // carátula no se mirará nunca, y contarlo dejaría la cuenta a medias.
+        r.total += usize::from(x.color.is_some() || x.phash.is_some());
+        if tope > 0 {
+            faltan.push((if ids.is_empty() { 0.0 } else { cerca(x) }, &x.id));
+        }
+    }
+    // Estable: a igual cercanía, las últimas que entraron.
+    faltan.sort_by(|a, b| b.0.total_cmp(&a.0));
+    r.lista = faltan
         .into_iter()
-        .filter(|(id, hash)| hay.get(id).is_none_or(|(h, _)| *h != principio(hash)))
-        .map(|(id, _)| (lib.preview_path(&id), id))
-        .filter(|(p, _)| p.is_file())
-        .map(|(p, id)| (id, p))
-        .collect())
+        .map(|(_, id)| (id.to_string(), lib.preview_path(id)))
+        .filter(|(_, p)| p.is_file())
+        .take(tope)
+        .collect();
+    Ok(r)
 }
 
 /// Apunta las recién sacadas, en hexadecimal como las da el programa.
@@ -136,10 +188,13 @@ pub fn parecidas(lib: &Library, ids: &[String], tope: usize) -> Result<Vec<Strin
         return Ok(Vec::new());
     }
     let mio = centro.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6);
-    let mut v: Vec<(f32, String)> = con_cara(lib)?
+    let mut v: Vec<(f32, String)> = lib
+        .index()
+        .para_comparar()?
         .into_iter()
-        .filter(|(id, _)| !ids.contains(id))
-        .filter_map(|(id, _)| {
+        .map(|x| x.id)
+        .filter(|id| !ids.contains(id))
+        .filter_map(|id| {
             let (_, v) = hay.get(&id)?;
             let (mut punto, mut largo) = (0f32, 0f32);
             for (c, x) in centro.iter().zip(v.iter()) {
@@ -169,6 +224,47 @@ mod tests {
         (0..LARGO).map(|i| format!("{:02x}", v(i) as u8)).collect()
     }
 
+    fn faltan(lib: &Library) -> Vec<(String, PathBuf)> {
+        por_mirar(lib, &[], usize::MAX).unwrap().lista
+    }
+
+    #[test]
+    fn se_mira_primero_lo_cercano_y_con_tope() {
+        let d = tempfile::tempdir().unwrap();
+        let mut lib = Library::create(&d.path().join("b.grimorio"), "b").unwrap();
+        let ids: Vec<String> = [[200u8, 10, 10], [10, 10, 200], [190, 20, 20], [10, 200, 10], [180, 30, 10]]
+            .iter()
+            .enumerate()
+            .map(|(k, c)| {
+                let p = d.path().join(format!("{k}.png"));
+                image::RgbImage::from_pixel(20, 20 + k as u32, image::Rgb(*c)).save(&p).unwrap();
+                import(&mut lib, &[p], &ImportOptions::default(), &|_, _| {}).unwrap().ids[0].clone()
+            })
+            .collect();
+        let v = |lib: &Library, q: &[String], tope| por_mirar(lib, q, tope).unwrap().lista.into_iter().map(|x| x.0).collect::<Vec<_>>();
+        // La propia y las dos rojas, sin tocar la azul ni la verde.
+        assert_eq!(v(&lib, &ids[..1], 3), [ids[0].clone(), ids[2].clone(), ids[4].clone()]);
+        let r = por_mirar(&lib, &ids[..1], 0).unwrap();
+        assert_eq!((r.lista.len(), r.miradas, r.total), (0, 0, 5));
+        // Lo que no tiene imagen no cuenta: no se podrá mirar nunca.
+        let p = d.path().join("roto.wav");
+        std::fs::write(&p, b"nada").unwrap();
+        import(&mut lib, &[p], &ImportOptions::default(), &|_, _| {}).unwrap();
+        assert_eq!(lib.index().para_comparar().unwrap().len(), 6);
+        assert_eq!(por_mirar(&lib, &ids[..1], 0).unwrap().total, 5);
+        guardar(&lib, &[(ids[0].clone(), hex(|_| 9)), (ids[2].clone(), hex(|_| 9))]).unwrap();
+        assert_eq!(v(&lib, &ids[..1], 1), [ids[4].clone()], "lo mirado no se repite");
+        assert_eq!(por_mirar(&lib, &[], 0).unwrap().miradas, 2);
+        // Una etiqueta en común pesa más que un color algo más cercano.
+        let mut it = lib.load_item(&ids[0]).unwrap();
+        it.tags = vec!["mar".into(), "sal".into(), "sol".into(), "pez".into()];
+        lib.save_item(&it).unwrap();
+        let mut it2 = lib.load_item(&ids[1]).unwrap();
+        it2.tags = it.tags.clone();
+        lib.save_item(&it2).unwrap();
+        assert_eq!(v(&lib, &ids[..1], 1), [ids[1].clone()]);
+    }
+
     #[test]
     fn se_guardan_se_comparan_y_un_archivo_cortado_se_arregla() {
         let d = tempfile::tempdir().unwrap();
@@ -180,7 +276,7 @@ mod tests {
                 import(&mut lib, &[p], &ImportOptions::default(), &|_, _| {}).unwrap().ids[0].clone()
             })
             .collect();
-        assert_eq!(pendientes(&lib).unwrap().len(), 4);
+        assert_eq!(faltan(&lib).len(), 4);
         assert!(parecidas(&lib, &ids[..1], 9).unwrap().is_empty(), "sin huellas no se inventa nada");
         // 0 y 1 apuntan casi igual; 2, a medias; 3, al revés.
         let lote = vec![
@@ -196,7 +292,7 @@ mod tests {
         b.extend_from_slice(b"a medias");
         std::fs::write(&p, b).unwrap();
         assert_eq!(guardar(&lib, &lote[2..]).unwrap(), 2);
-        assert!(pendientes(&lib).unwrap().is_empty());
+        assert!(faltan(&lib).is_empty());
         assert_eq!(parecidas(&lib, &ids[..1], 9).unwrap(), [ids[1].clone(), ids[2].clone()]);
         assert_eq!(parecidas(&lib, &ids[..1], 1).unwrap().len(), 1);
         // Lo tirado ni sale ni cuenta; un archivo ajeno se empieza de cero.
@@ -205,8 +301,8 @@ mod tests {
         lib.save_item(&it).unwrap();
         assert_eq!(parecidas(&lib, &ids[..1], 9).unwrap(), [ids[2].clone()]);
         std::fs::write(&p, "otra cosa").unwrap();
-        assert_eq!(pendientes(&lib).unwrap().len(), 3);
+        assert_eq!(faltan(&lib).len(), 3);
         guardar(&lib, &lote[..1]).unwrap();
-        assert_eq!(pendientes(&lib).unwrap().len(), 2);
+        assert_eq!(faltan(&lib).len(), 2);
     }
 }

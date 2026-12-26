@@ -110,6 +110,8 @@ pub enum Evento<'a> {
         estrellas: u8,
         etiquetas: &'a [String],
         nota: Option<&'a str>,
+        /// `[{ms, name}]`, por orden.
+        marcas: &'a [grimorio_core::item::Marca],
         carpetas: &'a [String],
         importado: &'a str,
         modificado: &'a str,
@@ -144,8 +146,9 @@ pub enum Evento<'a> {
     /// Lo que encontró el panel de buscar, y con qué.
     Panel { que: &'a str, elementos: Vec<PiezaJson> },
     Aplanado { id: &'a str, ruta: &'a str },
-    /// Las huellas que faltan: `[id, previsualización]`.
-    Huellas { faltan: Vec<(&'a str, String)> },
+    /// Las huellas que toca sacar: `[id, previsualización]`, y cuántas hay ya
+    /// de cuántas.
+    Huellas { faltan: Vec<(&'a str, String)>, miradas: usize, total: usize },
     /// La miniatura de un lienzo cambió: la URL es la misma y hay que decirlo.
     LienzoCara { id: &'a str },
     Lienzos { lista: Vec<ElementoJson> },
@@ -228,6 +231,8 @@ pub struct VersionJson {
     /// La ruta del archivo, para enseñarlo, copiarlo o arrastrarlo tal cual.
     pub ruta: String,
     pub principal: bool,
+    /// Es lo que quedó al quitarle el fondo a otra.
+    pub sin_fondo: bool,
     /// Con qué se hizo, si la hizo Grimorio: «jpg · 1600 px · 82 %».
     pub receta: Option<String>,
 }
@@ -436,6 +441,7 @@ fn versiones(lib: &Library, it: &grimorio_core::Item) -> Vec<VersionJson> {
         .map(|v| VersionJson {
             ruta: lib.original_path(&v).to_string_lossy().into_owned(),
             principal: v.id == principal,
+            sin_fondo: v.receta.as_ref().is_some_and(|r| r.recorte.is_some()),
             receta: v.receta.as_ref().map(|r| {
                 if r.recorte.is_some() {
                     return t("sin fondo", "no background").to_string();
@@ -473,9 +479,9 @@ pub fn panel(aviso: &Aviso, lib: &Library, que: &str, ids: &[String]) {
     manda(aviso, &Evento::Panel { que, elementos: elementos(lib, ids) });
 }
 
-pub fn huellas(aviso: &Aviso, faltan: &[(String, std::path::PathBuf)]) {
-    let faltan = faltan.iter().map(|(id, p)| (id.as_str(), p.to_string_lossy().into_owned())).collect();
-    manda(aviso, &Evento::Huellas { faltan });
+pub fn huellas(aviso: &Aviso, p: &grimorio_core::huellas::PorMirar) {
+    let faltan = p.lista.iter().map(|(id, p)| (id.as_str(), p.to_string_lossy().into_owned())).collect();
+    manda(aviso, &Evento::Huellas { faltan, miradas: p.miradas, total: p.total });
 }
 
 fn elementos(lib: &Library, ids: &[String]) -> Vec<PiezaJson> {
@@ -630,6 +636,7 @@ pub fn ficha(aviso: &Aviso, cmd: u64, lib: &Library, it: &grimorio_core::Item) {
             estrellas: it.stars,
             etiquetas: &it.tags,
             nota: it.note.as_deref(),
+            marcas: &it.marks,
             carpetas: &it.folders,
             importado: &it.imported_at,
             modificado: &it.modified_at,

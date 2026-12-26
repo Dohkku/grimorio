@@ -507,10 +507,7 @@ fn prepare_one(
 
     // Miniaturas antes de tocar disco: si la imagen es basura, no dejamos rastro.
     let grid = match &lienzo.imagen {
-        Some(img) => Some(image_ops::encode_jpeg(
-            &image_ops::make_thumb(img, THUMB_GRID),
-            82,
-        )?),
+        Some(img) => Some(image_ops::cara(img, THUMB_GRID, 82)?),
         None => None,
     };
 
@@ -534,7 +531,7 @@ fn prepare_one(
         if opts.previews {
             if let Some(img) = &lienzo.imagen {
                 let preview =
-                    image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_PREVIEW), 86)?;
+                    image_ops::cara(img, THUMB_PREVIEW, 86)?;
                 let p = rutas.preview(&id);
                 let padre = p.parent().unwrap();
                 std::fs::create_dir_all(padre).map_err(|e| Error::io(padre, e))?;
@@ -622,9 +619,9 @@ pub fn rehacer_miniaturas(
         item.phash = format!("{:016x}", image_ops::dhash(img));
         item.palette = image_ops::palette(img, 5);
 
-        let grid = image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_GRID), 82)?;
+        let grid = image_ops::cara(img, THUMB_GRID, 82)?;
         let referencia = pack.append(&item.id, &grid)?;
-        let preview = image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_PREVIEW), 86)?;
+        let preview = image_ops::cara(img, THUMB_PREVIEW, 86)?;
         let p = lib.preview_path(&item.id);
         std::fs::create_dir_all(p.parent().unwrap())
             .map_err(|e| Error::io(p.parent().unwrap(), e))?;
@@ -684,10 +681,10 @@ pub fn refrescar(lib: &mut Library, ids: &[String]) -> Result<usize> {
             if let Some(img) = &lienzo.imagen {
                 item.phash = format!("{:016x}", image_ops::dhash(img));
                 item.palette = image_ops::palette(img, 5);
-                let grid = image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_GRID), 82)?;
+                let grid = image_ops::cara(img, THUMB_GRID, 82)?;
                 referencia = Some(pack.append(&item.id, &grid)?);
                 let preview =
-                    image_ops::encode_jpeg(&image_ops::make_thumb(img, THUMB_PREVIEW), 86)?;
+                    image_ops::cara(img, THUMB_PREVIEW, 86)?;
                 let p = lib.preview_path(&item.id);
                 if let Some(padre) = p.parent() {
                     std::fs::create_dir_all(padre).map_err(|e| Error::io(padre, e))?;
@@ -701,6 +698,23 @@ pub fn refrescar(lib: &mut Library, ids: &[String]) -> Result<usize> {
         hechos += 1;
     }
     Ok(hechos)
+}
+
+/// Rehace la cara de `id` si es de cuando las transparentes se guardaban en
+/// JPEG, que las rellenaba. Devuelve si hizo falta.
+pub fn revisar_cara(lib: &mut Library, id: &str) -> Result<bool> {
+    let empieza = std::fs::File::open(lib.preview_path(id)).ok().and_then(|mut f| {
+        let mut b = [0u8; 2];
+        std::io::Read::read_exact(&mut f, &mut b).ok().map(|_| b)
+    });
+    if empieza != Some([0xFF, 0xD8]) {
+        return Ok(false);
+    }
+    let it = lib.load_item(id)?;
+    let ruta = lib.original_path(&it);
+    let (_, bytes, _) = leer_y_hashear(&ruta, &it.ext)?;
+    let hueco = medio::abrir(&ruta, &it.ext, &bytes).ok().and_then(|l| l.imagen).is_some_and(|i| image_ops::con_hueco(&i));
+    Ok(hueco && refrescar(lib, &[id.to_string()])? > 0)
 }
 
 /// El blake3 de un archivo, leído a trozos: el mismo que guarda la
@@ -736,6 +750,27 @@ mod tests {
             *p = Rgb([(x % 256) as u8, (y % 256) as u8, tinte]);
         }
         im.save(path).unwrap();
+    }
+
+    #[test]
+    fn una_cara_vieja_de_algo_sin_fondo_se_rehace_una_vez() {
+        let d = tempfile::tempdir().unwrap();
+        let mut lib = Library::create(&d.path().join("b.grimorio"), "b").unwrap();
+        let f = d.path().join("f.png");
+        image::RgbaImage::from_fn(80, 80, |x, _| image::Rgba([200, 9, 9, if x < 40 { 255 } else { 0 }])).save(&f).unwrap();
+        let liso = d.path().join("l.png");
+        image::RgbImage::from_pixel(80, 80, image::Rgb([1, 2, 3])).save(&liso).unwrap();
+        let ids = import(&mut lib, &[f, liso], &ImportOptions::default(), &|_, _| {}).unwrap().ids;
+        let empieza = |lib: &Library, id: &str| std::fs::read(lib.preview_path(id)).unwrap()[0];
+        let de = |lib: &Library, png: bool| ids.iter().find(|i| (empieza(lib, i) == 0x89) == png).unwrap().clone();
+        let (hueca, lisa) = (de(&lib, true), de(&lib, false));
+        // Como la dejaba la 1.0: en JPEG.
+        let vieja = image_ops::encode_jpeg(&image::RgbImage::new(80, 80), 80).unwrap();
+        std::fs::write(lib.preview_path(&hueca), vieja).unwrap();
+        assert!(revisar_cara(&mut lib, &hueca).unwrap());
+        assert_eq!(empieza(&lib, &hueca), 0x89);
+        assert!(!revisar_cara(&mut lib, &hueca).unwrap(), "la segunda vez no hay nada que hacer");
+        assert!(!revisar_cara(&mut lib, &lisa).unwrap());
     }
 
     #[test]

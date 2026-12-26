@@ -45,6 +45,61 @@ pub fn make_thumb(img: &DynamicImage, max: u32) -> RgbImage {
     img.thumbnail(nw, nh).to_rgb8()
 }
 
+/// Si deja ver lo de detrás en algún sitio. Unos píxeles de canto suavizado no
+/// cuentan.
+pub fn con_hueco(img: &DynamicImage) -> bool {
+    if !img.color().has_alpha() {
+        return false;
+    }
+    let p = img.thumbnail(96, 96).to_rgba8();
+    let n = p.pixels().filter(|p| p[3] < 250).count();
+    n * 500 > (p.width() * p.height()) as usize
+}
+
+/// Sobre blanco: para lo que no entiende de transparencia. Tirar el canal sin
+/// más saca los colores que hubiera escondidos debajo, casi siempre el fondo
+/// que se quitó.
+pub fn sobre_blanco(img: &DynamicImage) -> RgbImage {
+    if !img.color().has_alpha() {
+        return img.to_rgb8();
+    }
+    let p = img.to_rgba8();
+    RgbImage::from_fn(p.width(), p.height(), |x, y| {
+        let q = p.get_pixel(x, y);
+        let a = q[3] as u32;
+        image::Rgb([0, 1, 2].map(|i| ((q[i] as u32 * a + 255 * (255 - a)) / 255) as u8))
+    })
+}
+
+/// La cara de una imagen, lista para guardar: JPEG, o PNG si tiene
+/// transparencia, que JPEG no la sabe llevar. Quien la lee mira cómo empieza.
+pub fn cara(img: &DynamicImage, max: u32, calidad: u8) -> Result<Vec<u8>> {
+    if !con_hueco(img) {
+        return encode_jpeg(&make_thumb(img, max), calidad);
+    }
+    // El color, multiplicado por lo que se ve antes de encoger: si no, en el
+    // canto asoma el del fondo quitado.
+    let mut p = img.to_rgba8();
+    for q in p.pixels_mut() {
+        for i in 0..3 {
+            q[i] = (q[i] as u16 * q[3] as u16 / 255) as u8;
+        }
+    }
+    let p = DynamicImage::ImageRgba8(p);
+    let (w, h) = p.dimensions();
+    let mut p = if w <= max && h <= max { p.to_rgba8() } else { p.thumbnail(max, max).to_rgba8() };
+    for q in p.pixels_mut() {
+        if q[3] > 0 {
+            for i in 0..3 {
+                q[i] = (q[i] as u16 * 255 / q[3] as u16).min(255) as u8;
+            }
+        }
+    }
+    let mut out = std::io::Cursor::new(Vec::with_capacity(64 * 1024));
+    p.write_to(&mut out, image::ImageFormat::Png)?;
+    Ok(out.into_inner())
+}
+
 pub fn encode_jpeg(img: &RgbImage, quality: u8) -> Result<Vec<u8>> {
     let mut out = Vec::with_capacity(16 * 1024);
     let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
@@ -109,9 +164,13 @@ pub fn oklab_to_srgb(lab: [f32; 3]) -> [u8; 3] {
 /// Paleta dominante por k-medias en Oklab sobre una versión reducida.
 /// Determinista: mismos píxeles, misma paleta, siempre.
 pub fn palette(img: &DynamicImage, k: usize) -> Vec<PaletteEntry> {
-    let small = img.thumbnail(48, 48).to_rgb8();
+    // Lo transparente no es un color: sin quitarlo salía el del fondo que ya
+    // no está.
+    let small = img.thumbnail(48, 48).to_rgba8();
+    let hay = small.pixels().any(|p| p[3] >= 128);
     let pixels: Vec<[f32; 3]> = small
         .pixels()
+        .filter(|p| p[3] >= 128 || !hay)
         .map(|p| srgb_to_oklab(p[0], p[1], p[2]))
         .collect();
     if pixels.is_empty() {
@@ -275,6 +334,22 @@ mod tests {
             .map(|i| (p[0].rgb[i] as i32 - [200, 40, 60][i]).abs())
             .sum();
         assert!(d < 12, "paleta {:?}", p[0].rgb);
+    }
+
+    #[test]
+    fn la_cara_de_algo_sin_fondo_lo_dice() {
+        // Un cuadrado rojo sobre un verde que ya no se ve.
+        let im = DynamicImage::ImageRgba8(image::RgbaImage::from_fn(400, 400, |x, y| {
+            let dentro = (100..300).contains(&x) && (100..300).contains(&y);
+            image::Rgba(if dentro { [200, 10, 10, 255] } else { [10, 200, 10, 0] })
+        }));
+        assert!(con_hueco(&im));
+        let c = decode(&cara(&im, 100, 80).unwrap()).unwrap().to_rgba8();
+        assert_eq!((c.width(), c.get_pixel(5, 5)[3], c.get_pixel(50, 50)[3]), (100, 0, 255));
+        assert!(palette(&im, 5).iter().all(|p| p.rgb[1] < 60), "ni rastro del verde");
+        assert_eq!(sobre_blanco(&im).get_pixel(5, 5).0, [255, 255, 255]);
+        let lisa = DynamicImage::ImageRgb8(im.to_rgb8());
+        assert!(cara(&lisa, 100, 80).unwrap().starts_with(&[0xFF, 0xD8]));
     }
 
     #[test]

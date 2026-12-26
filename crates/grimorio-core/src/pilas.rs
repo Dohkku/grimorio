@@ -356,6 +356,9 @@ impl Library {
         item.name = format!("{} ({})", fuente.name, describir(receta, &item));
         if en_pila {
             item.pila = Some(principal);
+            // Llegó cuando llegó su foto: al hacerla principal se queda donde
+            // estaba, y no salta al principio de la galería.
+            item.imported_at = fuente.imported_at.clone();
         } else {
             item.folders = fuente.folders.clone();
             item.tags = fuente.tags.clone();

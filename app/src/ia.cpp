@@ -5,6 +5,7 @@
 
 #include <QBuffer>
 #include <QImage>
+#include <QPainter>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
@@ -36,6 +37,13 @@ QByteArray enBase64(const QString &previa)
     QByteArray b;
     QBuffer f(&b);
     f.open(QIODevice::WriteOnly);
+    // Lo transparente, sobre blanco: si no, ve el fondo que ya no está.
+    if (img.hasAlphaChannel()) {
+        QImage lisa(img.size(), QImage::Format_RGB32);
+        lisa.fill(Qt::white);
+        QPainter(&lisa).drawImage(0, 0, img);
+        img = lisa;
+    }
     img.convertToFormat(QImage::Format_RGB32).save(&f, "JPEG", 85);
     return b.toBase64();
 }
@@ -87,6 +95,8 @@ QString Ia::modelo() const
     if (m_motor == CLAUDE) return QString::fromLatin1(MODELO_CLAUDE);
     // El primero que sepa mirar imágenes, por cómo se llaman.
     static const QRegularExpression VE(QStringLiteral("vl|vision|llava|gemma|minicpm-v|moondream"));
+    for (const QString &m : m_modelos)
+        if (m.contains(VE) && m.contains(QLatin1String("instruct"))) return m;
     for (const QString &m : m_modelos)
         if (m.contains(VE)) return m;
     return m_modelos.value(0);
@@ -156,7 +166,7 @@ void Ia::mirar()
             for (const QJsonValue &v : QJsonDocument::fromJson(b).object()[QStringLiteral("models")].toArray())
                 m_modelos << v[QStringLiteral("name")].toString();
             m_disco.setValue(QStringLiteral("ia/modelos-ollama"), m_modelos);
-            if (m_modelos.isEmpty()) m_caido = tr("Ollama no tiene ningún modelo; prueba «ollama pull qwen3-vl:8b»");
+            if (m_modelos.isEmpty()) m_caido = tr("Ollama no tiene ningún modelo; prueba «ollama pull qwen3-vl:8b-instruct»");
         }
         emit cambio();
         emit mirado(m_caido.isEmpty(), m_caido.isEmpty() ? tr("contesta bien") : m_caido);
@@ -236,6 +246,10 @@ void Ia::mandar(const Encargo &e)
     } else {
         r.setUrl(QUrl(servidor() + QStringLiteral("/api/chat")));
         cuerpo[QStringLiteral("stream")] = false;
+        // Sin pensar en voz alta, a quien haga caso; y con sitio para varias
+        // imágenes, que con el de fábrica se queda a medias.
+        cuerpo[QStringLiteral("think")] = false;
+        cuerpo[QStringLiteral("options")] = QJsonObject { { QStringLiteral("num_ctx"), 8192 } };
         cuerpo[QStringLiteral("format")] = e.esquema;
         cuerpo[QStringLiteral("messages")] = QJsonArray { QJsonObject {
             { QStringLiteral("role"), QStringLiteral("user") }, { QStringLiteral("content"), e.texto },
@@ -259,7 +273,12 @@ void Ia::mandar(const Encargo &e)
             for (const QJsonValue &v : o[QStringLiteral("content")].toArray())
                 if (v[QStringLiteral("type")].toString() == QLatin1String("text")) texto += v[QStringLiteral("text")].toString();
         } else {
-            texto = o[QStringLiteral("message")][QStringLiteral("content")].toString();
+            const QJsonValue m = o[QStringLiteral("message")];
+            texto = m[QStringLiteral("content")].toString();
+            // Los que piensan siempre se gastan el sitio pensando y no llegan
+            // a contestar.
+            if (texto.trimmed().isEmpty() && !m[QStringLiteral("thinking")].toString().isEmpty())
+                mal = tr("%1 piensa y no llega a contestar; prueba la variante «instruct», como qwen3-vl:8b-instruct").arg(modelo());
         }
         const QJsonObject dicho = QJsonDocument::fromJson(texto.toUtf8()).object();
         if (mal.isEmpty() && dicho.isEmpty()) mal = tr("la respuesta no se entiende");
@@ -284,12 +303,12 @@ void Ia::proponer(const QVariantList &elementos, const QStringList &pide, const 
     if (pide.contains(QStringLiteral("nota"))) {
         props[QStringLiteral("note")] = cadena();
         reglas << QStringLiteral("note: one or two plain sentences with what is seen, its style, colors and composition, "
-                                 "with the words someone would type to find it.");
+                                 "using naturally the words someone would type to find it. No keyword lists.");
     }
     if (pide.contains(QStringLiteral("etiquetas"))) {
         props[QStringLiteral("tags")] = lista(cadena());
         reglas << (etiquetas.isEmpty()
-                       ? QStringLiteral("tags: 3 to 6 short lowercase tags.")
+                       ? QStringLiteral("tags: 3 to 6 short lowercase tags, plain words with their accents and spaces.")
                        : QStringLiteral("tags: 2 to 6 tags. Prefer these existing ones, spelled exactly the same, and add a "
                                         "new one only if none fits: ") + etiquetas.join(QStringLiteral(", ")));
     }
@@ -324,6 +343,8 @@ void Ia::proponer(const QVariantList &elementos, const QStringList &pide, const 
                        for (const QJsonValue &t : o[QStringLiteral("tags")].toArray()) {
                            QString s = t.toString().simplified();
                            while (s.startsWith(QLatin1Char('#'))) s.remove(0, 1);
+                           // «fuegos_artificiales»: así etiquetan las redes, no la gente.
+                           s = s.replace(QLatin1Char('_'), QLatin1Char(' ')).simplified();
                            if (!s.isEmpty() && s.size() <= 40 && !tags.contains(s) && tags.size() < 8) tags << s;
                        }
                        if (!tags.isEmpty()) p[QStringLiteral("etiquetas")] = tags;

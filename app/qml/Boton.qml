@@ -43,6 +43,9 @@ Item {
     /// Con su menú abierto son una sola pieza (Liquido.qml): sin marco ni fondo
     /// propios, que se verían dentro de la otra.
     property bool fundido: false
+    /// Lo que hace ya está en marcha: no se puede volver a pulsar y una raya
+    /// de luz lo recorre.
+    property bool ocupado: false
     signal pulsado()
 
     width: Math.max(altura, contenido.implicitWidth + (texto.length > 0 ? tema.hueco * 2 : 0))
@@ -59,7 +62,7 @@ Item {
     anchors.verticalCenter: centrado && parent ? parent.verticalCenter : undefined
 
     readonly property bool encima: raton.containsMouse
-    readonly property bool apretado: raton.pressed
+    readonly property bool apretado: raton.pressed && !ocupado
 
     Item {
         id: cara
@@ -113,8 +116,31 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
         }
 
+        Item {
+            id: carril
+            visible: boton.ocupado
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: tema.radio; rightMargin: tema.radio; bottomMargin: 1 }
+            height: 2
+            clip: true
+            Rectangle {
+                width: tema.ritmo > 0 ? parent.width * 0.35 : parent.width
+                height: parent.height
+                radius: 1
+                color: tema.seleccion
+                NumberAnimation on x {
+                    running: boton.ocupado && boton.visible && tema.ritmo > 0
+                    loops: Animation.Infinite
+                    from: -carril.width * 0.35
+                    to: carril.width
+                    duration: 1100
+                    easing.type: Easing.InOutQuad
+                }
+            }
+        }
+
         Row {
             id: contenido
+            opacity: boton.ocupado ? 0.65 : 1
             anchors.centerIn: parent
             spacing: tema.hueco * 0.45
             readonly property color tinta: boton.principal ? tema.fondo
@@ -177,7 +203,7 @@ Item {
         id: raton
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: boton.pulsado()
+        cursorShape: boton.ocupado ? Qt.ArrowCursor : Qt.PointingHandCursor
+        onClicked: if (!boton.ocupado) boton.pulsado()
     }
 }

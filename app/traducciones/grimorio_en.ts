@@ -758,6 +758,18 @@
 <context>
     <name>Complementos</name>
     <message>
+        <source>lienzos</source>
+        <translation>canvases</translation>
+    </message>
+    <message>
+        <source>Una mesa sin bordes para colocar imágenes y notas.</source>
+        <translation>An endless table to lay out images and notes.</translation>
+    </message>
+    <message>
+        <source>Apunta a tus imágenes sin copiarlas y se guarda en la biblioteca como un archivo más. Apagado, los que ya tengas se siguen abriendo.</source>
+        <translation>It points to your images without copying them and is kept in the library like one more file. Turned off, the ones you already have still open.</translation>
+    </message>
+    <message>
         <source>quitar el fondo</source>
         <translation>remove background</translation>
     </message>
@@ -778,12 +790,12 @@
         <translation>similar</translation>
     </message>
     <message>
-        <source>Compara forma, composición y textura. La primera vez recorre la biblioteca y guarda una huella de cada imagen. Trabaja en tu ordenador; solo usa internet para bajar el modelo.</source>
-        <translation>Compares shape, composition and texture. The first time it goes through the library and keeps a fingerprint of each image. It works on your computer; it only goes online to download the model.</translation>
+        <source>Compara forma, composición y textura. Al buscar mira las más cercanas a la que eliges y las recuerda; la biblioteca entera, solo si se lo pides. Trabaja en tu ordenador; solo usa internet para bajar el modelo.</source>
+        <translation>Compares shape, composition and texture. When you search it looks at the ones closest to your pick and remembers them; the whole library, only if you ask. It works on your computer; it only uses the internet to download the model.</translation>
     </message>
     <message>
-        <source>mirando tu biblioteca: %1 de %2</source>
-        <translation>looking through your library: %1 of %2</translation>
+        <source>miradas %1 de %2</source>
+        <translation>looked at %1 of %2</translation>
     </message>
     <message>
         <source>nombrar y etiquetar</source>
@@ -979,6 +991,14 @@
     <message>
         <source>reproducir el tramo (Espacio)</source>
         <translation>play the clip (Space)</translation>
+    </message>
+    <message>
+        <source>con sonido (M)</source>
+        <translation>unmute (M)</translation>
+    </message>
+    <message>
+        <source>silencio (M)</source>
+        <translation>mute (M)</translation>
     </message>
     <message>
         <source>guardar fotograma</source>
@@ -1279,8 +1299,8 @@
         <translation>no Ollama model has been chosen</translation>
     </message>
     <message>
-        <source>Ollama no tiene ningún modelo; prueba «ollama pull qwen3-vl:8b»</source>
-        <translation>Ollama has no models; try “ollama pull qwen3-vl:8b”</translation>
+        <source>Ollama no tiene ningún modelo; prueba «ollama pull qwen3-vl:8b-instruct»</source>
+        <translation>Ollama has no models; try «ollama pull qwen3-vl:8b-instruct»</translation>
     </message>
     <message>
         <source>contesta bien</source>
@@ -1309,6 +1329,10 @@
     <message>
         <source>la respuesta llegó a medias</source>
         <translation>the answer was cut short</translation>
+    </message>
+    <message>
+        <source>%1 piensa y no llega a contestar; prueba la variante «instruct», como qwen3-vl:8b-instruct</source>
+        <translation>%1 thinks and never gets to answer; try the «instruct» variant, like qwen3-vl:8b-instruct</translation>
     </message>
     <message>
         <source>la respuesta no se entiende</source>
@@ -1692,6 +1716,22 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>save from Brave, Chrome and friends with one click</translation>
     </message>
     <message>
+        <source>parar</source>
+        <translation>stop</translation>
+    </message>
+    <message>
+        <source>recorrer la biblioteca entera</source>
+        <translation>go through the whole library</translation>
+    </message>
+    <message>
+        <source>unos %1 min, por detrás; se puede parar</source>
+        <translation>about %1 min, in the background; you can stop it</translation>
+    </message>
+    <message>
+        <source>menos de un minuto</source>
+        <translation>less than a minute</translation>
+    </message>
+    <message>
         <source>bajando… %1 %</source>
         <translation>downloading… %1 %</translation>
     </message>
@@ -1738,6 +1778,10 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>pulsa las teclas…</source>
         <translation>press the keys…</translation>
+    </message>
+    <message>
+        <source>uno que vea imágenes, como qwen3-vl:8b-instruct</source>
+        <translation>one that sees images, like qwen3-vl:8b-instruct</translation>
     </message>
     <message>
         <source>apariencia</source>
@@ -2160,10 +2204,6 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>you have: %1</translation>
     </message>
     <message>
-        <source>uno que vea imágenes, como qwen3-vl</source>
-        <translation>one that sees images, like qwen3-vl</translation>
-    </message>
-    <message>
         <source>comprobar</source>
         <translation>check</translation>
     </message>
@@ -2190,6 +2230,34 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>lentas</source>
         <translation>slow</translation>
+    </message>
+    <message>
+        <source>detrás de lo transparente</source>
+        <translation>behind what is transparent</translation>
+    </message>
+    <message>
+        <source>lo que se ve en el visor por donde una imagen no tiene fondo; con la T se cambia allí</source>
+        <translation>what the viewer shows where an image has no background; T changes it there</translation>
+    </message>
+    <message>
+        <source>tablero</source>
+        <translation>checkerboard</translation>
+    </message>
+    <message>
+        <source>blanco</source>
+        <translation>white</translation>
+    </message>
+    <message>
+        <source>negro</source>
+        <translation>black</translation>
+    </message>
+    <message>
+        <source>contraste</source>
+        <translation>contrast</translation>
+    </message>
+    <message>
+        <source>nada</source>
+        <translation>nothing</translation>
     </message>
     <message>
         <source>vídeo al dejar el ratón encima</source>
@@ -2439,12 +2507,20 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>Pick an image to find the ones that look like it.</translation>
     </message>
     <message>
-        <source>Mirando tu biblioteca: %1 de %2. Puede que salgan más.</source>
-        <translation>Looking through your library: %1 of %2. More may turn up.</translation>
+        <source>Comparando %1 de %2…</source>
+        <translation>Comparing %1 of %2…</translation>
     </message>
     <message>
         <source>No hay ninguna que se le parezca.</source>
         <translation>None of them look like it.</translation>
+    </message>
+    <message>
+        <source>Entre las %1 que he mirado no hay ninguna que se le parezca.</source>
+        <translation>None of the %1 looked at so far resembles it.</translation>
+    </message>
+    <message>
+        <source>Miradas %1 de %2, las más cercanas primero.</source>
+        <translation>Looked at %1 of %2, closest first.</translation>
     </message>
     <message>
         <source>Nada con eso.</source>
@@ -2473,6 +2549,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>Mirando tus imágenes…</source>
         <translation>Looking at your images…</translation>
+    </message>
+    <message>
+        <source>parar</source>
+        <translation>stop</translation>
+    </message>
+    <message>
+        <source>mirar más</source>
+        <translation>look at more</translation>
     </message>
     <message>
         <source>abrir complementos</source>
@@ -2770,8 +2854,8 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>looking: %1 of %2</translation>
     </message>
     <message>
-        <source>esto es lo que propone; quita lo que no te convenza</source>
-        <translation>this is what it suggests; remove what you don&apos;t like</translation>
+        <source>esto es lo que propone; pulsa lo que no quieras</source>
+        <translation>this is what it suggests; click what you don&apos;t want</translation>
     </message>
     <message>
         <source>borrar esta receta</source>
@@ -2870,16 +2954,48 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>anything else it should know: “tag the period and technique too”</translation>
     </message>
     <message>
-        <source>ponerlo</source>
-        <translation>put it back</translation>
+        <source>nombres</source>
+        <translation>names</translation>
     </message>
     <message>
-        <source>quitar solo esto</source>
-        <translation>remove just this</translation>
+        <source>notas</source>
+        <translation>notes</translation>
+    </message>
+    <message>
+        <source>carpetas</source>
+        <translation>folders</translation>
+    </message>
+    <message>
+        <source>quitarlo en todas</source>
+        <translation>remove it from all</translation>
+    </message>
+    <message>
+        <source>ponerlo en todas</source>
+        <translation>put it back in all</translation>
+    </message>
+    <message>
+        <source>quitarla de todas</source>
+        <translation>remove it from all</translation>
+    </message>
+    <message>
+        <source>ponerla en todas</source>
+        <translation>put it back in all</translation>
+    </message>
+    <message>
+        <source>ahora «%1»</source>
+        <translation>now «%1»</translation>
     </message>
     <message>
         <source>a la carpeta «%1»</source>
         <translation>to the folder “%1”</translation>
+    </message>
+    <message>
+        <source>+ etiqueta</source>
+        <translation>+ tag</translation>
+    </message>
+    <message>
+        <source>que la vuelva a mirar</source>
+        <translation>look at it again</translation>
     </message>
     <message>
         <source>ponerla</source>
@@ -2888,6 +3004,22 @@ Ctrl+click to select several; Shift+click, a range.</translation>
     <message>
         <source>dejarla como está</source>
         <translation>leave it as it is</translation>
+    </message>
+    <message>
+        <source>aplicada</source>
+        <translation>applied</translation>
+    </message>
+    <message>
+        <source>aplicar solo esta</source>
+        <translation>apply only this one</translation>
+    </message>
+    <message>
+        <source>quitar todo</source>
+        <translation>remove all</translation>
+    </message>
+    <message>
+        <source>ponerlo todo</source>
+        <translation>put it all back</translation>
     </message>
     <message>
         <source>volver a la receta</source>
@@ -2941,6 +3073,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
         <translation>grim-recorte is missing next to the program: backgrounds cannot be removed</translation>
     </message>
     <message>
+        <source>no se pudo mirar ese trozo</source>
+        <translation>could not look at that part</translation>
+    </message>
+    <message>
+        <source>no se pudo guardar el recorte</source>
+        <translation>could not save the cutout</translation>
+    </message>
+    <message>
         <source>quitando el fondo…</source>
         <translation>removing the background…</translation>
     </message>
@@ -2978,6 +3118,14 @@ Ctrl+click to select several; Shift+click, a range.</translation>
 </context>
 <context>
     <name>Reproductor</name>
+    <message>
+        <source>parte %1</source>
+        <translation>part %1</translation>
+    </message>
+    <message>
+        <source>principio</source>
+        <translation>start</translation>
+    </message>
     <message>
         <source>error desconocido</source>
         <translation>unknown error</translation>
@@ -3203,8 +3351,24 @@ preparing a copy to watch it (only the first time)…</translation>
 <context>
     <name>Transporte</name>
     <message>
-        <source>arrastra para mover %1 · hacia arriba, lo quita</source>
-        <translation>drag to move %1 · drag up to remove it</translation>
+        <source>arrastra para mover %1 · clic derecho lo quita</source>
+        <translation>drag to move %1 · right-click removes it</translation>
+    </message>
+    <message>
+        <source>poner nombre…</source>
+        <translation>name it…</translation>
+    </message>
+    <message>
+        <source>quitar esta marca</source>
+        <translation>remove this marker</translation>
+    </message>
+    <message>
+        <source>quitar todas</source>
+        <translation>remove all</translation>
+    </message>
+    <message>
+        <source>nombre de esta parte</source>
+        <translation>name of this part</translation>
     </message>
     <message>
         <source>suelta para quitar %1</source>
@@ -3213,6 +3377,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>10 segundos atrás (Mayús+←)</source>
         <translation>back 10 seconds (Shift+←)</translation>
+    </message>
+    <message>
+        <source>10 segundos atrás</source>
+        <translation>10 seconds back</translation>
     </message>
     <message>
         <source>un fotograma atrás (,)</source>
@@ -3243,6 +3411,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>forward 10 seconds (Shift+→)</translation>
     </message>
     <message>
+        <source>10 segundos adelante</source>
+        <translation>10 seconds forward</translation>
+    </message>
+    <message>
         <source>con sonido</source>
         <translation>sound on</translation>
     </message>
@@ -3255,12 +3427,32 @@ preparing a copy to watch it (only the first time)…</translation>
         <translation>speed: click raises, right click lowers, wheel ([ and ])</translation>
     </message>
     <message>
+        <source>marcar aquí otra parte (K); Mayús+← y Mayús+→ van de una a otra</source>
+        <translation>mark another part here (K); Shift+← and Shift+→ go from one to the next</translation>
+    </message>
+    <message>
+        <source>marcar aquí el principio de una parte (K)</source>
+        <translation>mark the start of a part here (K)</translation>
+    </message>
+    <message>
         <source>principio del tramo que se repite (I)</source>
         <translation>start of the looping section (I)</translation>
     </message>
     <message>
+        <source>quitar el principio del tramo (I)</source>
+        <translation>remove the start of the loop (I)</translation>
+    </message>
+    <message>
         <source>final del tramo que se repite (O)</source>
         <translation>end of the looping section (O)</translation>
+    </message>
+    <message>
+        <source>quitar el final del tramo (O)</source>
+        <translation>remove the end of the loop (O)</translation>
+    </message>
+    <message>
+        <source>quitar</source>
+        <translation>remove</translation>
     </message>
     <message>
         <source>quitar el tramo (X)</source>
@@ -3276,11 +3468,11 @@ preparing a copy to watch it (only the first time)…</translation>
     </message>
     <message>
         <source>con sonido (M)</source>
-        <translation>sound on (M)</translation>
+        <translation>unmute (M)</translation>
     </message>
     <message>
         <source>silencio (M)</source>
-        <translation>muted (M)</translation>
+        <translation>mute (M)</translation>
     </message>
     <message>
         <source>girar a la izquierda (Mayús+R)</source>
@@ -3539,6 +3731,10 @@ preparing a copy to watch it (only the first time)…</translation>
     <message>
         <source>dirección web copiada</source>
         <translation>web address copied</translation>
+    </message>
+    <message>
+        <source>ya se le está quitando el fondo</source>
+        <translation>its background is already being removed</translation>
     </message>
     <message>
         <source>Falta el modelo para quitar fondos</source>
@@ -3911,8 +4107,32 @@ sudo apt install qml6-module-qtmultimedia</translation>
         <translation>remove background</translation>
     </message>
     <message>
+        <source>quitando el fondo…</source>
+        <translation>removing the background…</translation>
+    </message>
+    <message>
+        <source>ver sin fondo</source>
+        <translation>see without background</translation>
+    </message>
+    <message>
+        <source>ya tiene una versión sin fondo</source>
+        <translation>it already has a version without background</translation>
+    </message>
+    <message>
         <source>saca una versión sin fondo en la pila; se hace en tu ordenador</source>
         <translation>makes a version without background in the stack; it runs on your computer</translation>
+    </message>
+    <message>
+        <source>ajustar el recorte</source>
+        <translation>adjust the cutout</translation>
+    </message>
+    <message>
+        <source>cuánto se queda, el borde y lo que falte, a mano</source>
+        <translation>how much stays, the edge, and whatever is missing, by hand</translation>
+    </message>
+    <message>
+        <source>qué se ve por donde no hay imagen (T)</source>
+        <translation>what shows where there is no image (T)</translation>
     </message>
     <message>
         <source>volver a la interfaz (H)</source>
@@ -3929,6 +4149,138 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>salir (Esc)</source>
         <translation>close (Esc)</translation>
+    </message>
+    <message>
+        <source>cuánto se queda</source>
+        <translation>how much stays</translation>
+    </message>
+    <message>
+        <source>con lo dudoso: a la izquierda se quita, a la derecha se queda</source>
+        <translation>for what is unclear: left removes it, right keeps it</translation>
+    </message>
+    <message>
+        <source>borde más duro</source>
+        <translation>harder edge</translation>
+    </message>
+    <message>
+        <source>para objetos lisos; el pelo, mejor suave</source>
+        <translation>for smooth objects; hair looks better soft</translation>
+    </message>
+    <message>
+        <source>margen</source>
+        <translation>margin</translation>
+    </message>
+    <message>
+        <source>comerse un poco de borde o dejar algo alrededor</source>
+        <translation>trim the edge a little or leave something around</translation>
+    </message>
+    <message>
+        <source>quitar el halo</source>
+        <translation>remove the halo</translation>
+    </message>
+    <message>
+        <source>el color del fondo que se queda pegado al borde</source>
+        <translation>the background color that sticks to the edge</translation>
+    </message>
+    <message>
+        <source>a mano</source>
+        <translation>by hand</translation>
+    </message>
+    <message>
+        <source>mover</source>
+        <translation>move</translation>
+    </message>
+    <message>
+        <source>acercarse y moverse por la imagen</source>
+        <translation>zoom and move around the image</translation>
+    </message>
+    <message>
+        <source>dejar</source>
+        <translation>keep</translation>
+    </message>
+    <message>
+        <source>pinta lo que tiene que quedarse (D)</source>
+        <translation>paint what has to stay (D)</translation>
+    </message>
+    <message>
+        <source>quitar</source>
+        <translation>remove</translation>
+    </message>
+    <message>
+        <source>pinta lo que sobra (X)</source>
+        <translation>paint what should go (X)</translation>
+    </message>
+    <message>
+        <source>mirar aquí</source>
+        <translation>look here</translation>
+    </message>
+    <message>
+        <source>arrastra un recuadro y lo vuelve a mirar de cerca; lo de fuera no cambia</source>
+        <translation>drag a box and it looks again up close; nothing outside changes</translation>
+    </message>
+    <message>
+        <source>pincel</source>
+        <translation>brush</translation>
+    </message>
+    <message>
+        <source>también con los corchetes</source>
+        <translation>the bracket keys work too</translation>
+    </message>
+    <message>
+        <source>seguir los contornos</source>
+        <translation>follow contours</translation>
+    </message>
+    <message>
+        <source>coge lo que es de lo mismo y se para en los bordes; Alt lo cambia mientras lo aprietas</source>
+        <translation>takes what belongs together and stops at the edges; hold Alt to switch it</translation>
+    </message>
+    <message>
+        <source>hasta dónde se extiende</source>
+        <translation>how far it spreads</translation>
+    </message>
+    <message>
+        <source>más allá del pincel, mientras siga siendo lo mismo</source>
+        <translation>beyond the brush, as long as it is the same thing</translation>
+    </message>
+    <message>
+        <source>deshacer (Ctrl+Z)</source>
+        <translation>undo (Ctrl+Z)</translation>
+    </message>
+    <message>
+        <source>como salió la primera vez</source>
+        <translation>as it first came out</translation>
+    </message>
+    <message>
+        <source>cancelar</source>
+        <translation>cancel</translation>
+    </message>
+    <message>
+        <source>guardar</source>
+        <translation>save</translation>
+    </message>
+    <message>
+        <source>tablero</source>
+        <translation>checkerboard</translation>
+    </message>
+    <message>
+        <source>blanco</source>
+        <translation>white</translation>
+    </message>
+    <message>
+        <source>negro</source>
+        <translation>black</translation>
+    </message>
+    <message>
+        <source>un color que contraste</source>
+        <translation>a contrasting color</translation>
+    </message>
+    <message>
+        <source>nada</source>
+        <translation>nothing</translation>
+    </message>
+    <message>
+        <source>detrás: %1</source>
+        <translation>behind: %1</translation>
     </message>
     <message>
         <source>Mayús+R</source>

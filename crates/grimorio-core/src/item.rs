@@ -123,6 +123,10 @@ pub struct Item {
     /// lo enseña girado en la malla, el panel y el visor.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub rotation: u16,
+    /// Las marcas puestas en un vídeo o un sonido, por orden: parten la barra y
+    /// se salta de una a otra. El archivo no se toca.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<Marca>,
     /// Si es una versión de otro elemento, el id de ese otro: la principal de
     /// su pila.
     ///
@@ -139,6 +143,25 @@ pub struct Item {
     /// fuera no la tienen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub receta: Option<Receta>,
+}
+
+/// Un momento señalado de un vídeo o un sonido, con nombre si se le puso.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Marca {
+    pub ms: u64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+}
+
+/// Por orden, sin dos en el mismo sitio y con nombres que quepan.
+pub fn marcas_en_orden(v: &[Marca]) -> Vec<Marca> {
+    let mut v: Vec<Marca> = v
+        .iter()
+        .map(|m| Marca { ms: m.ms, name: m.name.trim().chars().take(120).collect() })
+        .collect();
+    v.sort_by_key(|m| m.ms);
+    v.dedup_by_key(|m| m.ms);
+    v
 }
 
 /// Cómo se saca una versión ligera de un original. El original no se toca
@@ -217,6 +240,7 @@ impl Item {
             trashed: false,
             adult: false,
             rotation: 0,
+            marks: Vec::new(),
             pila: None,
             receta: None,
         }
@@ -229,6 +253,10 @@ impl Item {
         for t in &self.tags {
             s.push(' ');
             s.push_str(t);
+        }
+        for m in &self.marks {
+            s.push(' ');
+            s.push_str(&m.name);
         }
         if let Some(n) = &self.note {
             s.push(' ');

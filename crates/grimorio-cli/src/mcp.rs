@@ -212,7 +212,8 @@ fn llamar(cli: &Cli, adultos: bool, nombre: &str, a: &Value) -> Res<Value> {
             let bytes = std::fs::read(lib.preview_path(&it.id))
                 .map_err(|_| format!("«{}» has no preview", it.name))?;
             Ok(json!([
-                { "type": "image", "data": base64(&bytes), "mimeType": "image/jpeg" },
+                { "type": "image", "data": base64(&bytes),
+                  "mimeType": if bytes.starts_with(b"\x89PNG") { "image/png" } else { "image/jpeg" } },
                 { "type": "text", "text": it.name }
             ]))
         }

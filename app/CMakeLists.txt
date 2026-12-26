@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 1.0.0 LANGUAGES CXX)
+project(grimorio VERSION 1.0.1 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -119,6 +119,7 @@ qt_add_executable(grimorio
     src/pagina.cpp
     src/captura.cpp
     src/recorte.cpp
+    src/retoque.cpp
     src/complementos.cpp
     src/fuera.cpp
     src/ia.cpp
@@ -148,10 +149,14 @@ qt_add_resources(grimorio "interfaz"
         qml/BarraSuperior.qml
         qml/BarraLateral.qml
         qml/BarraEstado.qml
+        qml/BarraVolumen.qml
         qml/Bulto.qml
         qml/FilaCarpeta.qml
         qml/FilaNueva.qml
         qml/IconoCarpeta.qml
+        qml/Escaner.qml
+        qml/Deslizador.qml
+        qml/RetoqueFondo.qml
         qml/BotonIcono.qml
         qml/Icono.qml
         qml/IconoSonido.qml
@@ -237,6 +242,8 @@ qt_add_resources(grimorio "sombreadores"
         sombreadores/vidrio.frag.qsb
         sombreadores/liquido.frag.qsb
         sombreadores/desvanecer.frag.qsb
+        sombreadores/escaner.frag.qsb
+        sombreadores/deshacer.frag.qsb
 )
 
 # Lo que se ve de cada complemento en los ajustes. Salen de la maqueta, con
@@ -251,6 +258,7 @@ qt_add_resources(grimorio "complementos"
         complementos/nombrar.png
         complementos/fuera.png
         complementos/ideas.png
+        complementos/lienzo.png
 )
 
 qt_add_resources(grimorio "temas"
@@ -371,6 +379,13 @@ add_test(NAME filas COMMAND prueba_filas)
 
 # Guardar una página entera desde su dirección, sin red: limpiar, recoger y
 # montar (ver src/pagina.h).
+# Componer un recorte: lo que cambia cada mando y lo pintado a mano.
+qt_add_executable(prueba_retoque pruebas/retoque_test.cpp src/retoque.cpp)
+target_include_directories(prueba_retoque PRIVATE src)
+target_link_libraries(prueba_retoque PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Test)
+add_test(NAME retoque COMMAND prueba_retoque)
+set_tests_properties(retoque PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 qt_add_executable(prueba_pagina pruebas/pagina_test.cpp src/pagina.cpp)
 target_include_directories(prueba_pagina PRIVATE src)
 target_link_libraries(prueba_pagina PRIVATE Qt6::Core Qt6::Network Qt6::Test)
@@ -432,7 +447,8 @@ if(QMLLINT)
     # prueba entera y dejaba sin revisar todo lo demás.
     set(CON_TIPOS_PROPIOS "${CMAKE_CURRENT_SOURCE_DIR}/qml/VisorSonido.qml"
                           "${CMAKE_CURRENT_SOURCE_DIR}/qml/Flotante.qml"
-                          "${CMAKE_CURRENT_SOURCE_DIR}/qml/VisorModelo.qml")
+                          "${CMAKE_CURRENT_SOURCE_DIR}/qml/VisorModelo.qml"
+                          "${CMAKE_CURRENT_SOURCE_DIR}/qml/RetoqueFondo.qml")
     list(REMOVE_ITEM QMLS ${CON_TIPOS_PROPIOS})
 
     add_test(NAME qml_sin_avisos COMMAND "${QMLLINT}" ${QMLS})
@@ -442,17 +458,35 @@ if(QMLLINT)
     set_tests_properties(qml_sin_avisos PROPERTIES
         SKIP_REGULAR_EXPRESSION "Failed to import")
 
-    # `--type info` solo aquí: el QtMultimedia de Qt 6.4 declara `position` y
-    # `duration` como `qlonglong`, un tipo que qmllint no tiene registrado, y
-    # avisa cinco veces por algo que no está en nuestro código. Los otros
-    # archivos siguen con la vara alta.
-    add_test(NAME qml_reproductor COMMAND "${QMLLINT}" --type info ${CON_MULTIMEDIA})
+    # Los avisos cambian de nombre con la versión de Qt: `type` y `property` de
+    # la 6.4 son después `missing-type`, `unresolved-type`, `incompatible-type`
+    # y `missing-property`. Con una opción que no conoce, qmllint se para sin
+    # revisar nada; por eso se le pasan solo las que salen en su propia ayuda.
+    execute_process(COMMAND "${QMLLINT}" --help
+        OUTPUT_VARIABLE AYUDA_QMLLINT ERROR_QUIET)
+    function(bajar_a_info salida)
+        set(opciones "")
+        foreach(aviso IN LISTS ARGN)
+            if(AYUDA_QMLLINT MATCHES "--${aviso}[ \r\n]")
+                list(APPEND opciones "--${aviso}" info)
+            endif()
+        endforeach()
+        set(${salida} "${opciones}" PARENT_SCOPE)
+    endfunction()
+    set(AVISOS_DE_TIPO type missing-type unresolved-type incompatible-type)
+
+    # Los avisos de tipo se bajan solo aquí: el QtMultimedia de Qt 6.4 declara
+    # `position` y `duration` como `qlonglong`, un tipo que qmllint no tiene
+    # registrado, y avisa cinco veces por algo que no está en nuestro código.
+    # Los otros archivos siguen con la vara alta.
+    bajar_a_info(INFO_MULTIMEDIA ${AVISOS_DE_TIPO})
+    add_test(NAME qml_reproductor COMMAND "${QMLLINT}" ${INFO_MULTIMEDIA} ${CON_MULTIMEDIA})
     set_tests_properties(qml_reproductor PROPERTIES
         SKIP_REGULAR_EXPRESSION "Failed to import")
 
     # Sin el módulo propio, qmllint no sabe nada de `Onda` ni de `Visor3D`:
     # avisa de ellos como desconocidos. Se revisa todo lo demás de esos dos
     # archivos y se dejan pasar solo los avisos de importación y de tipo.
-    add_test(NAME qml_tipos_propios COMMAND "${QMLLINT}" --import info --unqualified info --type info --property info
-             ${CON_TIPOS_PROPIOS})
+    bajar_a_info(INFO_TIPOS_PROPIOS import unqualified ${AVISOS_DE_TIPO} property missing-property)
+    add_test(NAME qml_tipos_propios COMMAND "${QMLLINT}" ${INFO_TIPOS_PROPIOS} ${CON_TIPOS_PROPIOS})
 endif()

@@ -14,6 +14,7 @@
 #include "ia.h"
 #include "parecidas.h"
 #include "recorte.h"
+#include "retoque.h"
 #include "puerta.h"
 #include "banco.h"
 #include "bibliotecas.h"
@@ -385,6 +386,10 @@ int main(int argc, char **argv)
     // Antes de que nada escriba en los ajustes: si ya había, Grimorio ya se
     // usaba aquí y este arranque puede ser una actualización (las novedades).
     const bool yaSeUsaba = QSettings().contains(QStringLiteral("bibliotecas/recientes"));
+    // Los lienzos pasaron a ser un complemento en la 1.0.1. A quien ya usaba
+    // Grimorio no se le quita nada: se le quedan encendidos.
+    if (yaSeUsaba && !QSettings().contains(QStringLiteral("complementos/lienzo")))
+        QSettings().setValue(QStringLiteral("complementos/lienzo"), true);
     Ajustes ajustes;
     // Qué puede este ordenador. GRIMORIO_VIDRIO lo fija a mano («liquido»,
     // «plano» o «noche»), para probar cada caso sin tener la tarjeta.
@@ -574,6 +579,7 @@ int main(int argc, char **argv)
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     qmlRegisterType<Onda>("Grimorio", 1, 0, "Onda");
     qmlRegisterType<Visor3D>("Grimorio", 1, 0, "Visor3D");
+    qmlRegisterType<Retoque>("Grimorio", 1, 0, "Retoque");
 
     QQmlApplicationEngine motor;
     // `Qt.uiLanguage`: lo que se arma en JavaScript (plurales, nombres de los

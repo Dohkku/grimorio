@@ -526,6 +526,17 @@ Item {
             font.pixelSize: Math.round(tema.fuente * 0.85)
             wrapMode: Text.Wrap
         }
+        // La biblioteca entera solo si se pide: en una grande son horas de
+        // procesador.
+        Boton {
+            centrado: false
+            visible: comp.modelData.id === "parecidas" && comp.modelData.puesto && comp.modelData.falta === 0
+                     && (parecidas.recorriendo || parecidas.miradas < parecidas.enTotal)
+            texto: parecidas.recorriendo ? qsTr("parar") : qsTr("recorrer la biblioteca entera")
+            pista: parecidas.recorriendo ? "" : parecidas.minutos > 0 ? qsTr("unos %1 min, por detrás; se puede parar").arg(parecidas.minutos)
+                                                                      : qsTr("menos de un minuto")
+            onPulsado: parecidas.recorriendo ? parecidas.detener() : parecidas.recorrer()
+        }
         // Encenderlo vale para lo que entre desde ahora; lo de antes se lee
         // cuando se pide, porque escribe en muchas notas de una vez.
         Boton {
@@ -1035,6 +1046,7 @@ Item {
                 // -------------------------------------------- complementos
                 Grid {
                     id: rejillaComplementos
+                    onVisibleChanged: if (visible) parecidas.contar()
                     visible: panel.pagina === "complementos"
                     width: parent.width
                     columns: 2
@@ -1083,7 +1095,7 @@ Item {
                         titulo: qsTr("modelo")
                         detalle: ia.motor === "claude" ? qsTr("cualquiera de Claude que vea imágenes; los pequeños salen más baratos")
                                : ia.modelos.length > 0 ? qsTr("tienes: %1").arg(ia.modelos.slice(0, 6).join(", "))
-                                                       : qsTr("uno que vea imágenes, como qwen3-vl")
+                                                       : qsTr("uno que vea imágenes, como qwen3-vl:8b-instruct")
                         CampoIa { inicial: ia.modelo; onPuesto: function (v) { ia.modelo = v } }
                     }
                     Fila {
@@ -1334,6 +1346,19 @@ Item {
                             ]
                             valor: ajustes.separacion
                             onElegido: function (v) { ajustes.separacion = v }
+                        }
+                    }
+                    Fila {
+                        titulo: qsTr("detrás de lo transparente")
+                        detalle: qsTr("lo que se ve en el visor por donde una imagen no tiene fondo; con la T se cambia allí")
+                        Segmentos {
+                            opciones: [
+                                { valor: "tablero", texto: qsTr("tablero") }, { valor: "blanco", texto: qsTr("blanco") },
+                                { valor: "negro", texto: qsTr("negro") }, { valor: "contraste", texto: qsTr("contraste") },
+                                { valor: "nada", texto: qsTr("nada") }
+                            ]
+                            valor: ajustes.vacio
+                            onElegido: function (v) { ajustes.vacio = v }
                         }
                     }
                     Interruptor {

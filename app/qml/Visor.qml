@@ -120,7 +120,7 @@ Item {
     readonly property real reservaAbajo: sinMarcos ? 0
         : tema.margen + rotulo.height + tema.hueco
           + (!esVideo && versiones.visible ? versiones.height + tema.hueco : 0)
-    readonly property real reservaLados: sinMarcos ? 0 : tema.margen * 2
+    readonly property real reservaLados: retocando ? mandosRetoque.width + tema.margen * 2 : sinMarcos ? 0 : tema.margen * 2
     /// El ratón encima de las versiones o de los botones: ahí no se apartan.
     readonly property bool ratonEnBarras: sobreVersiones.hovered || sobreAcciones.hovered
     /// El reproductor cargado, o null. Como `var`: sus propiedades son de un
@@ -169,6 +169,10 @@ Item {
             if (idFoco.length > 0 && nucleo.ficha.id !== idFoco) nucleo.pedirFicha(idFoco)
         } else {
             pixeles.soltar()
+            // Sin pedir el foco, que ya es de la galería.
+            retocando = false
+            imagen.mirandoTrozo = false
+            imagen.dejarDeshacer()
             if (pantallaCompleta) alternarPantallaCompleta()
         }
     }
@@ -244,7 +248,7 @@ Item {
                 // entero, una pequeña encogía de golpe al llegar la buena.
                 width: visor.esImagen && imagen.hayMedidas ? imagen.natW * imagen.encaje : parent.width
                 height: visor.esImagen && imagen.hayMedidas ? imagen.natH * imagen.encaje : parent.height
-                visible: visor.esImagen ? !imagen.pintada : grande.status !== Image.Ready && !visorPropio.listo
+                visible: visor.esImagen ? !imagen.pintada && !imagen.deshaciendo : grande.status !== Image.Ready && !visorPropio.listo
                 source: visor.visible && visor.idFoco.length > 0 ? "image://grim/" + visor.idFoco + ventana.cara(visor.idFoco) : ""
                 asynchronous: true
                 cache: true
@@ -289,6 +293,9 @@ Item {
         margenAbajo: visor.reservaAbajo
         margenLados: visor.reservaLados
         interfazFuera: visor.interfazFuera
+        escaneando: visor.quitandoFondo
+        retocando: visor.retocando
+        puedeHueco: /^(png|webp|gif|svg|avif|jxl|heic|tiff?|ico|tga)$/i.test(visor.version ? visor.version.ext : visor.foco >= 0 ? modelo.extDe(visor.foco) : "")
         onPedirGiro: function (grados) { visor.guardarGiro(grados) }
         onMenu: function (x, y) { visor.menu(x, y) }
     }
@@ -366,6 +373,12 @@ Item {
     }
     Binding {
         target: reproductor.item
+        property: "deCristal"
+        value: tema.liquido
+        when: reproductor.status === Loader.Ready
+    }
+    Binding {
+        target: reproductor.item
         property: "reservarMandos"
         value: !visor.sinMarcos
         when: reproductor.status === Loader.Ready
@@ -379,6 +392,7 @@ Item {
     Connections {
         target: reproductor.item
         ignoreUnknownSignals: true
+        function onSoltarTeclas() { visor.forceActiveFocus() }
         function onPedirPantallaCompleta() { visor.alternarPantallaCompleta() }
         function onActividad(x, y) { visor.ratonEn(x, y) }
         function onPedirGiro(grados) { visor.guardarGiro(grados) }
@@ -414,6 +428,7 @@ Item {
         // elemento: con el ratón quieto desde antes no empezaba nunca.
         despertar()
         idVersion = ""
+        imagen.dejarDeshacer()
         if (visible && idFoco.length > 0) nucleo.pedirFicha(idFoco)
         darVisorPropio()
     }
@@ -524,6 +539,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     property point desde
                     onPressed: function (e) { desde = Qt.point(e.x, e.y) }
+                    enabled: !visor.retocando
                     onClicked: visor.idVersion = chip.modelData.principal ? "" : chip.modelData.id
                     onPositionChanged: function (e) {
                         if (!pressed) return
@@ -550,10 +566,7 @@ Item {
             icono: "pila"
             visible: visor.version !== null
             texto: qsTr("hacer principal")
-            onPulsado: {
-                nucleo.hacerPrincipal(visor.version.id)
-                visor.idVersion = ""
-            }
+            onPulsado: ventana.hacerPrincipal(visor.version.id)
         }
     }
 
@@ -654,10 +667,34 @@ Item {
         }
         Boton {
             icono: "recorte"
-            texto: qsTr("quitar el fondo")
-            pista: qsTr("saca una versión sin fondo en la pila; se hace en tu ordenador")
-            visible: visor.esImagen && visor.version === null && complementos.activos.fondo === true
-            onPulsado: ventana.hacerConElemento("fondo")
+            texto: ocupado ? qsTr("quitando el fondo…") : visor.sinFondo ? qsTr("ver sin fondo") : qsTr("quitar el fondo")
+            pista: ocupado ? "" : visor.sinFondo ? qsTr("ya tiene una versión sin fondo")
+                                                 : qsTr("saca una versión sin fondo en la pila; se hace en tu ordenador")
+            ocupado: visor.quitandoFondo
+            visible: visor.esImagen && visor.version === null && visor.recorteVisto === null && complementos.activos.fondo === true
+            onPulsado: if (visor.sinFondo) visor.idVersion = visor.sinFondo.id; else ventana.hacerConElemento("fondo")
+        }
+        Boton {
+            icono: "ajustar"
+            texto: qsTr("ajustar el recorte")
+            pista: qsTr("cuánto se queda, el borde y lo que falte, a mano")
+            visible: visor.recorteVisto !== null
+            activo: visor.retocando
+            onPulsado: visor.retocando ? visor.dejarRetoque() : visor.retocar()
+        }
+        Boton {
+            id: botonVacio
+            icono: "vacio"
+            visible: visor.esImagen && imagen.conHueco
+            pista: qsTr("qué se ve por donde no hay imagen (T)")
+            onPulsado: {
+                const p = botonVacio.mapToItem(null, 0, botonVacio.height + tema.hueco * 0.5)
+                desplegable.abrirEn(p.x, p.y, {
+                    opciones: visor.vacios.map(function (o) { return { texto: o.texto, valor: o.valor } }),
+                    actual: ajustes.vacio,
+                    alElegir: function (v) { ajustes.vacio = v }
+                })
+            }
         }
         Boton {
             icono: "ojo"
@@ -679,6 +716,157 @@ Item {
             icono: "cerrar"
             pista: qsTr("salir (Esc)")
             onPulsado: visor.cerrar()
+        }
+    }
+
+    // Los mandos del recorte, al lado de la imagen y nunca encima.
+    Item {
+        id: mandosRetoque
+        z: 3
+        visible: visor.retocando
+        width: Math.round(tema.fuente * 19)
+        height: columnaRetoque.height + tema.fuente * 2.6
+        anchors { right: parent.right; rightMargin: tema.margen; verticalCenter: parent.verticalCenter }
+        readonly property var m: visor.motorRetoque
+        readonly property bool parado: m === null || !m.listo || m.guardando || imagen.mirandoTrozo
+        Cristal {
+            anchors.fill: parent
+            radio: Math.max(tema.radio, tema.radioPanel)
+            relleno: tema.panel
+            marco: true
+            altura: 1.6
+        }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: function (r) { r.accepted = true } }
+        Column {
+            id: columnaRetoque
+            x: Math.round(tema.fuente * 1.3)
+            y: x
+            width: parent.width - x * 2
+            spacing: Math.round(tema.fuente * 0.9)
+            enabled: !mandosRetoque.parado
+            opacity: enabled ? 1 : 0.6
+
+            Deslizador {
+                width: parent.width
+                titulo: qsTr("cuánto se queda")
+                pista: qsTr("con lo dudoso: a la izquierda se quita, a la derecha se queda")
+                desde: -1
+                valor: mandosRetoque.m ? mandosRetoque.m.cuanto : 0
+                onAgarrado: mandosRetoque.m.apuntarPaso()
+                onMovido: function (v) { mandosRetoque.m.cuanto = v }
+            }
+            Deslizador {
+                width: parent.width
+                titulo: qsTr("borde más duro")
+                pista: qsTr("para objetos lisos; el pelo, mejor suave")
+                valor: mandosRetoque.m ? mandosRetoque.m.dureza : 0
+                onAgarrado: mandosRetoque.m.apuntarPaso()
+                onMovido: function (v) { mandosRetoque.m.dureza = v }
+            }
+            Deslizador {
+                width: parent.width
+                titulo: qsTr("margen")
+                pista: qsTr("comerse un poco de borde o dejar algo alrededor")
+                desde: -1
+                valor: mandosRetoque.m ? mandosRetoque.m.margen : 0
+                onAgarrado: mandosRetoque.m.apuntarPaso()
+                onMovido: function (v) { mandosRetoque.m.margen = v }
+            }
+            Deslizador {
+                width: parent.width
+                titulo: qsTr("quitar el halo")
+                pista: qsTr("el color del fondo que se queda pegado al borde")
+                valor: mandosRetoque.m ? mandosRetoque.m.halo : 0
+                onAgarrado: mandosRetoque.m.apuntarPaso()
+                onMovido: function (v) { mandosRetoque.m.halo = v }
+            }
+            Text {
+                text: qsTr("a mano")
+                color: tema.textoTenue
+                font.pixelSize: Math.round(tema.fuente * 0.9)
+            }
+            Grid {
+                columns: 2
+                spacing: Math.round(tema.fuente * 0.4)
+                Repeater {
+                    model: [{ u: "mover", t: qsTr("mover"), i: "ojo", p: qsTr("acercarse y moverse por la imagen") },
+                            { u: "dejar", t: qsTr("dejar"), i: "mas", p: qsTr("pinta lo que tiene que quedarse (D)") },
+                            { u: "quitar", t: qsTr("quitar"), i: "menos", p: qsTr("pinta lo que sobra (X)") },
+                            { u: "trozo", t: qsTr("mirar aquí"), i: "captura", p: qsTr("arrastra un recuadro y lo vuelve a mirar de cerca; lo de fuera no cambia") }]
+                    delegate: Boton {
+                        required property var modelData
+                        centrado: false
+                        width: Math.floor((columnaRetoque.width - parent.spacing) / 2)
+                        recortar: true
+                        icono: modelData.i
+                        texto: modelData.t
+                        pista: modelData.p
+                        activo: imagen.retoque !== null && imagen.retoque.util === modelData.u
+                        ocupado: modelData.u === "trozo" && imagen.mirandoTrozo
+                        onPulsado: imagen.retoque.util = modelData.u
+                    }
+                }
+            }
+            Deslizador {
+                width: parent.width
+                visible: imagen.retoque !== null && imagen.retoque.pintando
+                titulo: qsTr("pincel")
+                pista: qsTr("también con los corchetes")
+                desde: 0.004
+                hasta: 0.15
+                deFabrica: 0.03
+                valor: imagen.retoque ? imagen.retoque.radio : 0.03
+                onMovido: function (v) { imagen.retoque.radio = v }
+            }
+            Boton {
+                visible: imagen.retoque !== null && imagen.retoque.pintando
+                centrado: false
+                width: parent.width
+                icono: "iman"
+                texto: qsTr("seguir los contornos")
+                pista: qsTr("coge lo que es de lo mismo y se para en los bordes; Alt lo cambia mientras lo aprietas")
+                activo: imagen.retoque !== null && imagen.retoque.listo
+                onPulsado: imagen.retoque.listo = !imagen.retoque.listo
+            }
+            Deslizador {
+                width: parent.width
+                visible: imagen.retoque !== null && imagen.retoque.pintando && imagen.retoque.listo
+                titulo: qsTr("hasta dónde se extiende")
+                pista: qsTr("más allá del pincel, mientras siga siendo lo mismo")
+                deFabrica: 0.35
+                valor: imagen.retoque ? imagen.retoque.alcance : 0.35
+                onMovido: function (v) { imagen.retoque.alcance = v }
+            }
+            Row {
+                spacing: Math.round(tema.fuente * 0.4)
+                BotonIcono {
+                    icono: "deshacer"
+                    enabled: mandosRetoque.m !== null && mandosRetoque.m.hayPasos
+                    opacity: enabled ? 1 : 0.4
+                    pista: qsTr("deshacer (Ctrl+Z)")
+                    onPulsado: mandosRetoque.m.deshacerPaso()
+                }
+                BotonIcono {
+                    icono: "repetir"
+                    pista: qsTr("como salió la primera vez")
+                    onPulsado: mandosRetoque.m.reiniciar()
+                }
+            }
+            Row {
+                spacing: Math.round(tema.fuente * 0.5)
+                Boton {
+                    texto: qsTr("cancelar")
+                    onPulsado: visor.dejarRetoque()
+                }
+                Boton {
+                    enabled: mandosRetoque.m !== null && mandosRetoque.m.cambiado
+                    opacity: enabled || ocupado ? 1 : 0.5
+                    activo: true
+                    ocupado: mandosRetoque.m !== null && mandosRetoque.m.guardando
+                    texto: qsTr("guardar")
+                    onPulsado: mandosRetoque.m.guardar(recorte.carpetaVersiones())
+                }
+            }
         }
     }
 
@@ -706,6 +894,121 @@ Item {
     /// malla y en el panel, y se deshace con Ctrl+Z como lo demás.
     function guardarGiro(grados) {
         if (idFoco.length > 0) nucleo.girar([idFoco], grados)
+    }
+
+    /// Lo que se puede poner detrás de una imagen con transparencia.
+    readonly property var vacios: [
+        { valor: "tablero", texto: qsTr("tablero") }, { valor: "blanco", texto: qsTr("blanco") },
+        { valor: "negro", texto: qsTr("negro") }, { valor: "contraste", texto: qsTr("un color que contraste") },
+        { valor: "nada", texto: qsTr("nada") }]
+    function cambiarVacio(paso) {
+        let i = 0
+        for (let j = 0; j < vacios.length; j++) if (vacios[j].valor === ajustes.vacio) i = j
+        const o = vacios[(i + paso + vacios.length) % vacios.length]
+        ajustes.vacio = o.valor
+        estado.avisar(qsTr("detrás: %1").arg(o.texto))
+    }
+
+    /// A lo que se mira se le está quitando el fondo.
+    readonly property bool quitandoFondo: visible && version === null && recorte.enCurso.indexOf(idFoco) >= 0
+    /// Su versión sin fondo, si ya tiene una.
+    readonly property var sinFondo: {
+        for (let i = 0; i < pila.length; i++) if (pila[i].sin_fondo === true && !pila[i].principal) return pila[i]
+        return null
+    }
+    Connections {
+        target: recorte
+        // Si sigue delante, se enseña lo que ha salido.
+        function onQuitado(id, nueva) {
+            if (!visor.visible || id !== visor.idFoco || visor.version !== null) return
+            for (let i = 0; i < visor.pila.length; i++) {
+                if (visor.pila[i].id !== nueva) continue
+                imagen.deshacerFondo(nucleo.imagenDeRuta(visor.principalDe().ruta), nucleo.imagenDeRuta(visor.pila[i].ruta))
+                visor.idVersion = nueva
+                return
+            }
+        }
+    }
+    // ------------------------------------------------ retocar el recorte
+    property bool retocando: false
+    /// El recorte que se está viendo, sea una versión o la que manda, o null.
+    readonly property var recorteVisto: {
+        const v = version !== null ? version : pila.length > 0 ? principalDe() : null
+        return v && v.sin_fondo === true && fotoDe(v) !== null ? v : null
+    }
+    /// De qué foto sale: la que mide lo mismo y conserva su fondo. Con varias
+    /// así —una ráfaga apilada—, la que tiene guardada la máscara.
+    function fotoDe(v) {
+        const c = pila.filter(function (x) { return x.sin_fondo !== true && x.ancho === v.ancho && x.alto === v.alto })
+        if (c.length > 1) {
+            const m = c.find(function (x) { return recorte.tieneMascara(x.id) })
+            if (m) return m
+        }
+        return c.length > 0 ? c[0] : null
+    }
+    /// Lo que se está ajustando, apuntado al empezar: `{id, principal, foto}`.
+    property var ajustando: null
+    /// De qué foto es el recorte que se está guardando, y qué se miraba.
+    property string guardandoDe: ""
+    property string guardandoEn: ""
+    readonly property var motorRetoque: retocando && imagen.retoque !== null ? imagen.retoque.motor : null
+    function retocar() {
+        const v = recorteVisto
+        if (v === null) return
+        const p = fotoDe(v)
+        ajustando = { id: v.id, principal: v.principal, foto: p.id }
+        retocando = true
+        if (imagen.retoque === null) { retocando = false; return }
+        imagen.retoque.util = "mover"
+        imagen.retoque.motor.abrir(p.id, p.ruta, v.ruta, recorte.carpetaRecortes())
+    }
+    function dejarRetoque() {
+        retocando = false
+        imagen.mirandoTrozo = false
+        forceActiveFocus()
+    }
+    onRecorteVistoChanged: if (retocando && (recorteVisto === null || recorteVisto.id !== ajustando.id)) dejarRetoque()
+    Connections {
+        target: visor.motorRetoque
+        function onGuardado(ruta) {
+            const v = visor.ajustando
+            if (v === null) return
+            visor.guardandoDe = v.foto
+            visor.guardandoEn = visor.idFoco
+            recorte.cambiarRecorte(visor.guardandoDe, ruta, v.id, v.principal)
+        }
+    }
+    Connections {
+        target: imagen.retoque
+        function onTrozoPedido(ruta) {
+            imagen.mirandoTrozo = true
+            recorte.mirarTrozo(ruta)
+        }
+    }
+    Connections {
+        target: recorte
+        function onTrozoMirado(mascara) {
+            imagen.mirandoTrozo = false
+            if (mascara.length > 0 && visor.motorRetoque !== null) visor.motorRetoque.ponerTrozo(mascara)
+        }
+        function onRetocado(id, nueva, principal) {
+            // Con lo que se mandó y no con la pila: al llegar esto, la ficha es
+            // ya la de otro de los suyos.
+            const mio = visor.visible && id === visor.guardandoDe && visor.idFoco === visor.guardandoEn
+            visor.guardandoDe = ""
+            if (!mio) return
+            visor.dejarRetoque()
+            if (principal) {
+                ventana.porEnsenar = nueva
+                ventana.esperasEnsenar = 3
+            }
+            else visor.idVersion = nueva
+        }
+    }
+
+    function principalDe() {
+        for (let i = 0; i < pila.length; i++) if (pila[i].principal) return pila[i]
+        return pila[0]
     }
 
     /// Pasa a la versión siguiente de la pila, dando la vuelta. Con la tecla V
@@ -774,6 +1077,8 @@ Item {
     /// no hay con qué reproducir, siguen pasando de elemento.
     readonly property bool flechasDelReproductor: sePuedeReproducir && reproductor.status !== Loader.Error
 
+    readonly property bool hayMarcas: rep !== null && rep.marcas.length > 0
+
     /// Un escalón de volumen, el mismo que la rueda sobre su barra. Subirlo
     /// quita el silencio; bajarlo no, que callado ya no hay nada que bajar.
     function subirVolumen(d) {
@@ -800,6 +1105,7 @@ Item {
         case "tramo": r.quitarTramo(); break
         case "bucle": r.bucle = !r.bucle; break
         case "silencio": r.silencio = !r.silencio; break
+        case "marca": r.ponerMarca(); break
         }
         return true
     }
@@ -808,6 +1114,24 @@ Item {
         despertar()
         const conMayus = (evento.modifiers & Qt.ShiftModifier) !== 0
         const conCtrl = (evento.modifiers & Qt.ControlModifier) !== 0
+        // Retocando, Esc deja el retoque y no el visor, y no se pasa de
+        // imagen: se perdería lo hecho.
+        if (retocando) {
+            evento.accepted = true
+            const usa = { [Qt.Key_D]: "dejar", [Qt.Key_X]: "quitar" }[evento.key]
+            if (evento.key === Qt.Key_Escape) {
+                if (imagen.retoque.util !== "mover") imagen.retoque.util = "mover"
+                else dejarRetoque()
+            } else if (evento.key === Qt.Key_Z && conCtrl) motorRetoque.deshacerPaso()
+            else if (usa !== undefined && !conCtrl) imagen.retoque.util = usa
+            else if (evento.key === Qt.Key_BracketLeft) imagen.retoque.radio = Math.max(0.004, imagen.retoque.radio / 1.2)
+            else if (evento.key === Qt.Key_BracketRight) imagen.retoque.radio = Math.min(0.15, imagen.retoque.radio * 1.2)
+            else if (evento.key === Qt.Key_Plus || evento.key === Qt.Key_Equal) imagen.acercar(1.25)
+            else if (evento.key === Qt.Key_Minus) imagen.acercar(0.8)
+            else if (evento.key === Qt.Key_Z) imagen.alternarCentro()
+            else if (evento.key === Qt.Key_T) cambiarVacio(conMayus ? -1 : 1)
+            return
+        }
         if (evento.key === Qt.Key_F && !(evento.modifiers & Qt.ControlModifier)) {
             alternarPantallaCompleta()
             evento.accepted = true
@@ -835,6 +1159,11 @@ Item {
             evento.accepted = true
             return
         }
+        if (evento.key === Qt.Key_T && !conCtrl && visor.esImagen && imagen.conHueco) {
+            visor.cambiarVacio(conMayus ? -1 : 1)
+            evento.accepted = true
+            return
+        }
         if (evento.key === Qt.Key_V && !(evento.modifiers & Qt.ControlModifier)
                 && visor.cambiarVersion(conMayus ? -1 : 1)) {
             evento.accepted = true
@@ -853,6 +1182,7 @@ Item {
         mandos[Qt.Key_X] = "tramo"
         mandos[Qt.Key_L] = "bucle"
         mandos[Qt.Key_M] = "silencio"
+        mandos[Qt.Key_K] = "marca"
         if (mandos[evento.key] !== undefined && visor.mandar(mandos[evento.key])) {
             evento.accepted = true
             return
@@ -883,14 +1213,14 @@ Item {
         switch (evento.key) {
         case Qt.Key_Escape: visor.cerrar(); break
         // En una foto las flechas pasan de elemento. Con algo que se reproduce
-        // son del reproductor: a los lados, cinco segundos (diez con
-        // Mayúsculas); arriba y abajo, el volumen. Pasar es Ctrl y flecha.
+        // son del reproductor: a los lados, cinco segundos (con Mayúsculas, a
+        // la marca de al lado, o diez si no hay ninguna); arriba y abajo, el volumen. Pasar es Ctrl y flecha.
         case Qt.Key_Left:
-            if (flechasDelReproductor && !conCtrl) visor.saltar(conMayus ? -10 : -5)
+            if (flechasDelReproductor && !conCtrl) conMayus && visor.hayMarcas ? rep.irAMarca(-1) : visor.saltar(conMayus ? -10 : -5)
             else visor.mover(-1)
             break
         case Qt.Key_Right:
-            if (flechasDelReproductor && !conCtrl) visor.saltar(conMayus ? 10 : 5)
+            if (flechasDelReproductor && !conCtrl) conMayus && visor.hayMarcas ? rep.irAMarca(1) : visor.saltar(conMayus ? 10 : 5)
             else visor.mover(1)
             break
         case Qt.Key_Up:
