@@ -334,37 +334,11 @@
   "errorPaginaGrande": {
     "message": "la página es demasiado grande para guardarla entera (más de 40 MB)"
   },
-  "motivoXSinDatos": {
-    "message": "X no dio los datos del tuit"
-  },
   "motivoXNoEsDeX": {
     "message": "no es una foto de X"
   },
-  "motivoDeQueTuit": {
-    "message": "no sé de qué tuit es"
-  },
   "motivoXSinVideo": {
     "message": "X no dio el vídeo"
-  },
-  "motivoXSinSesion": {
-    "message": "X no enseña ese tuit sin sesión"
-  },
-  "motivoXContesto": {
-    "message": "X contestó $n1$",
-    "description": "$1: código HTTP",
-    "placeholders": {
-      "n1": {
-        "content": "$1"
-      }
-    }
-  },
-  "motivoXNoContesto": {
-    "message": "X no contestó ($n1$)",
-    "placeholders": {
-      "n1": {
-        "content": "$1"
-      }
-    }
   },
   "accionElegir": {
     "message": "Elegir imágenes"

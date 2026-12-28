@@ -4,13 +4,16 @@
 // Va aparte de x.js para poder probarlo sin navegador (ver
 // pruebas/x.test.mjs). Como con Instagram y TikTok, nada de aquí usa las
 // clases de X, que son nombres sin sentido que cambian: se apoya en los
-// enlaces a los tuits, en las direcciones de pbs.twimg.com y en los datos que
-// da el mismo servicio con el que X pinta los tuits incrustados en otras webs.
+// enlaces a los tuits, en las direcciones de pbs.twimg.com y en los datos con
+// los que la propia página pinta el reproductor.
 //
 // Una foto se ve en una dirección con su tamaño («?format=jpg&name=small»):
 // basta pedir «name=orig» para tener la que se subió. Un vídeo se reproduce
 // desde un «blob:», sin dirección que bajar; su portada sí la tiene, y lleva
-// dentro el id del vídeo, con el que se reconoce entre los del tuit.
+// dentro el id del vídeo, con el que se reconoce entre los del tuit. Las
+// direcciones del mp4 se leen de los datos del reproductor (`variantesEnPagina`):
+// el servicio de los tuits incrustados, que se usaba antes, contesta 403 a
+// quien no firma la petición como su script.
 "use strict";
 
 const RE_TUIT = /^\/(?:([A-Za-z0-9_]{1,30})|i(?:\/web)?)\/status\/(\d+)/;
@@ -101,15 +104,52 @@ function medioBajoX(doc, x, y) {
   return null;
 }
 
-/// El token que pide el servicio de los tuits incrustados: el id del tuit,
-/// partido por 1e15, por π, escrito en base 36 y sin ceros ni punto. Es lo
-/// que calcula su propio script.
-function tokenX(id) {
-  return ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "");
-}
-
-function direccionSindicacion(id) {
-  return `https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${tokenX(id)}&lang=es`;
+/// Las versiones del vídeo que lleva la marca `marca`, según los datos con los
+/// que React pinta su reproductor: una lista de `{ url, bitrate, content_type }`,
+/// vacía si no se encuentran. Como la página ya los tiene, vale también para
+/// los tuits que piden sesión.
+///
+/// Corre en el mundo de la página (la lanza fondo.js), porque la extensión no
+/// ve lo que React cuelga de los elementos. Por eso no usa nada de fuera.
+/// Sube desde el vídeo sin salir de su `article` y se queda con lo más
+/// cercano. Con `clave`, el id del vídeo que se ve, solo vale ese; sin ella,
+/// solo si no hay duda.
+function variantesEnPagina(marca, clave) {
+  const video = document.querySelector(`[data-grimorio-video="${marca}"]`);
+  const SALTAR = new Set(["_owner", "return", "stateNode", "alternate", "sibling", "ref"]);
+  const buscar = (raiz) => {
+    const listas = [];
+    const vistos = new Set();
+    const cola = [[raiz, 0]];
+    for (let i = 0; i < cola.length && vistos.size < 20000; i++) {
+      const [o, hondo] = cola[i];
+      if (!o || typeof o !== "object" || o instanceof Node || o === window || vistos.has(o)) continue;
+      vistos.add(o);
+      try {
+        if (Array.isArray(o.variants)) {
+          const v = o.variants
+            .filter((x) => x && typeof x.url === "string" && x.url.startsWith("https://video.twimg.com/"))
+            .map((x) => ({ url: x.url, bitrate: Number(x.bitrate) || 0, content_type: String(x.content_type || "") }));
+          if (v.length && (!clave || v.some((x) => x.url.includes(`/${clave}/`) || x.url.includes(`/${clave}.`)))) listas.push(v);
+          continue;
+        }
+        if (hondo < 12) for (const k of Object.keys(o)) if (!SALTAR.has(k)) cola.push([o[k], hondo + 1]);
+      } catch (_) {
+        // Un dato que no se deja leer: a por el siguiente.
+      }
+    }
+    return listas;
+  };
+  for (let el = video; el; el = el.parentElement) {
+    const props = Object.keys(el).find((k) => k.startsWith("__reactProps$"));
+    const listas = props ? buscar(el[props]) : [];
+    if (listas.length) {
+      const distintos = new Set(listas.map((l) => l.map((v) => v.url).sort().join(" ")));
+      return clave || distintos.size === 1 ? listas[0] : [];
+    }
+    if (el.tagName === "ARTICLE") break;
+  }
+  return [];
 }
 
 /// Lo que identifica un vídeo o un gif en sus direcciones: el id que va tras
@@ -120,67 +160,16 @@ function claveX(url) {
   return m ? m[1] : null;
 }
 
-/// Un medio de los datos del tuit, a su mayor tamaño: de un vídeo o un gif el
-/// mp4 de más calidad y, detrás, los demás por si ese no contesta.
-function medioX(m) {
-  if (!m) return null;
-  const variantes = ((m.video_info && m.video_info.variants) || [])
-    .filter((v) => v && /^https:/.test(v.url || "") && /mp4/.test(v.content_type || v.url));
-  if (m.type === "video" || m.type === "animated_gif" || variantes.length) {
-    if (!variantes.length) return null;
-    variantes.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
-    // El tamaño de lo que se baja va en su dirección («/vid/1280x720/»);
-    // `original_info` es el de lo que se subió, que X no siempre sirve.
-    const info = m.original_info || {};
-    const t = variantes[0].url.match(/\/(\d+)x(\d+)\//);
-    return {
-      tipo: "video", url: variantes[0].url, alternativas: variantes.slice(1).map((v) => v.url),
-      ancho: t ? Number(t[1]) : info.width || 0, alto: t ? Number(t[2]) : info.height || 0,
-      claves: [m.media_url_https, ...variantes.map((v) => v.url)].map(claveX).filter(Boolean),
-      portada: m.media_url_https || "",
-    };
-  }
-  if (!m.media_url_https) return null;
-  const info = m.original_info || {};
-  return { tipo: "imagen", url: fotoOriginalX(m.media_url_https), alternativas: [], ancho: info.width || 0,
-           alto: info.height || 0, claves: [], portada: m.media_url_https };
-}
-
-/// Los medios de un vídeo que va en una tarjeta («unified_card»): los de
-/// anunciantes y medios grandes no van en `mediaDetails`.
-function mediosDeTarjeta(card) {
-  const v = card && card.binding_values && card.binding_values.unified_card;
-  if (!v || !v.string_value) return [];
-  try {
-    return Object.values(JSON.parse(v.string_value).media_entities || {});
-  } catch (_) {
-    return [];
-  }
-}
-
-/// Todo lo que trae un tuit según el servicio de los incrustados: sus fotos y
-/// vídeos, los de su tarjeta y los del tuit que cita, que en la página se ven
-/// dentro del mismo `article`.
-function mediosX(datos) {
-  if (!datos || datos.__typename === "TweetTombstone") return [];
-  const crudos = [];
-  for (const t of [datos, datos.quoted_tweet]) {
-    if (!t) continue;
-    crudos.push(...(t.mediaDetails || []), ...mediosDeTarjeta(t.card));
-  }
-  return crudos.map(medioX).filter(Boolean);
-}
-
-/// Cuál de los vídeos del tuit es el que se ve, por la portada (`poster`) del
-/// reproductor; con uno solo, ese. null si no se reconoce.
-function elegirVideoX(medios, poster) {
-  const videos = medios.filter((m) => m.tipo === "video");
-  const clave = claveX(poster);
-  if (clave) {
-    const v = videos.find((m) => m.claves.includes(clave));
-    if (v) return v;
-  }
-  return videos.length === 1 ? videos[0] : null;
+/// De las versiones de un vídeo, el mp4 de más calidad y, detrás, los demás
+/// por si ese no contesta. null si no hay ningún mp4.
+function mejorVideoX(variantes) {
+  const mp4 = (variantes || []).filter((v) => v && /^https:/.test(v.url || "") && /mp4/.test(v.content_type || v.url));
+  if (!mp4.length) return null;
+  mp4.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+  // El tamaño de lo que se baja va en su dirección («/vid/1280x720/»).
+  const t = mp4[0].url.match(/\/(\d+)x(\d+)\//);
+  return { url: mp4[0].url, alternativas: mp4.slice(1).map((v) => v.url),
+           ancho: t ? Number(t[1]) : 0, alto: t ? Number(t[2]) : 0 };
 }
 
 /// Un nombre que se pueda buscar luego: el autor y el texto del tuit, sin
@@ -204,7 +193,7 @@ function textoEnPagina(el) {
 // Para las pruebas en Node; en el navegador esto no existe y no hace nada.
 if (typeof module !== "undefined") {
   module.exports = {
-    enlaceX, idDeTuit, tuitX, medioBajoX, fotoOriginalX, tokenX, direccionSindicacion, claveX, medioX,
-    mediosDeTarjeta, mediosX, elegirVideoX, nombreX, textoEnPagina,
+    enlaceX, idDeTuit, tuitX, medioBajoX, fotoOriginalX, claveX, variantesEnPagina, mejorVideoX, nombreX,
+    textoEnPagina,
   };
 }

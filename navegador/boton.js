@@ -58,7 +58,10 @@ function botonGrimorio({ medioBajo, guardar }) {
       if (e.composedPath().includes(anfitrion)) return;
       if (!botonPuesto()) return esconder();
       const medio = medioBajo(e);
-      if (medio && medio !== actual) {
+      if (medio && (medio !== actual || !anfitrion.isConnected)) {
+        // X rehace el documento entero al arrancar y se lleva lo que no es
+        // suyo: si el botón ya no está en la página, se vuelve a poner.
+        if (!anfitrion.isConnected) document.documentElement.appendChild(anfitrion);
         actual = medio;
         colocar();
       } else if (!medio && actual) {

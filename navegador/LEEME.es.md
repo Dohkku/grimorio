@@ -30,9 +30,8 @@ Guarda imágenes en tu biblioteca sin descargarlas antes:
 - **En X (Twitter):** «a Grimorio» encima de cada foto, vídeo o gif, y el
   clic derecho guarda lo que hay bajo el ratón. De una foto, la original
   («name=orig», en jpg), no la reducida que se ve. De un vídeo, el mp4 más
-  grande que da el servicio con el que X pinta los tuits incrustados (lo pide
-  el fondo, sin tu sesión). Los tuits que ese servicio no enseña sin sesión,
-  o marcados como sensibles, no dan su vídeo, y el aviso lo dice.
+  grande de los que la propia página tiene para su reproductor, así que
+  también valen los tuits que piden sesión.
 - **En 4chan:** al pasar por encima de una miniatura sale «a Grimorio», y el
   clic derecho guarda lo mismo: el archivo entero —imagen, gif o webm—, no la
   miniatura «…s.jpg» que se ve, con su nombre original (también si va con
@@ -115,4 +114,4 @@ del de Instagram, sin sus clases, igual que el código; y `tiktok-datos.js`
 TikTok; y `4chan-datos.js` —el original detrás de cada miniatura, su nombre y
 su post— con el HTML de un hilo; y `x-datos.js` —de qué tuit es una foto o un
 vídeo, la foto original, el vídeo más grande— con la forma del timeline de X y
-de los datos de los tuits incrustados.
+de los datos de su reproductor.

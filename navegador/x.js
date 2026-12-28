@@ -6,21 +6,22 @@
 // «blob:», sin dirección que bajar. Así que se mira qué hay bajo el ratón
 // atravesando las capas (`medioBajoX`, de x-datos.js) y:
 // - de una foto se pide la original («name=orig»);
-// - de un vídeo, el mp4 más grande que da el servicio de los tuits
-//   incrustados (lo pide el fondo: desde la página no deja). Los tuits que
-//   ese servicio no enseña sin sesión, o marcados como sensibles, no traen el
-//   vídeo, y se dice por qué.
+// - de un vídeo, el mp4 más grande de los que la página tiene en los datos de
+//   su reproductor (los lee el fondo: desde aquí no se ven).
 // El botón es el de boton.js.
 "use strict";
 
 (() => {
-  /// Los datos del tuit según el servicio de los incrustados, o por qué no.
-  async function datosDelTuit(id) {
+  /// Las versiones del vídeo, de los datos de la página. Se le pone una marca
+  /// para que el fondo sepa cuál es, y se le quita al acabar.
+  async function variantesDe(video) {
+    const marca = Math.random().toString(36).slice(2);
+    video.dataset.grimorioVideo = marca;
     try {
-      const r = await chrome.runtime.sendMessage({ tipo: "x", id });
-      return r && r.datos ? { datos: r.datos } : { motivo: (r && r.motivo) || textoGrimorio("motivoXSinDatos") };
-    } catch (e) {
-      return { motivo: String(e.message || e) };
+      const r = await chrome.runtime.sendMessage({ tipo: "x", marca, clave: claveX(video.getAttribute("poster")) });
+      return (r && r.variantes) || [];
+    } finally {
+      delete video.dataset.grimorioVideo;
     }
   }
 
@@ -39,24 +40,19 @@
 
   async function guardarVideo(video) {
     const origen = tuitX(video, location);
-    const poster = video.getAttribute("poster") || "";
     // Un gif es un mp4 con dirección de verdad: se baja tal cual.
     if (/^https:\/\/video\.twimg\.com\//.test(video.currentSrc || video.src || "")) {
       const url = video.currentSrc || video.src;
       return guardarYAvisar([{ url, origen: origen || location.href, nombre: nombreEnPagina(video, origen) }],
                             textoGrimorio("comoOriginal"));
     }
-    let motivo = textoGrimorio("motivoDeQueTuit");
-    if (origen) {
-      const { datos, motivo: porque } = await datosDelTuit(idDeTuit(origen));
-      const v = elegirVideoX(mediosX(datos), poster);
-      if (v) {
-        const nombre = datos ? nombreX(datos, origen) : nombreEnPagina(video, origen);
-        return guardarYAvisar([{ url: v.url, alternativas: v.alternativas, origen, nombre }],
-                              v.ancho ? textoGrimorio("comoTamanoOriginal", v.ancho, v.alto) : textoGrimorio("comoOriginal"));
-      }
-      motivo = porque || textoGrimorio("motivoXSinVideo");
+    const v = mejorVideoX(await variantesDe(video));
+    if (v) {
+      return guardarYAvisar([{ url: v.url, alternativas: v.alternativas, origen: origen || location.href,
+                               nombre: nombreEnPagina(video, origen) }],
+                            v.ancho ? textoGrimorio("comoTamanoOriginal", v.ancho, v.alto) : textoGrimorio("comoOriginal"));
     }
+    const motivo = textoGrimorio("motivoXSinVideo");
     avisoGrimorio({ estado: "error", titulo: textoGrimorio("avisoNoGuardado"), detalle: motivo });
     return { ok: false, error: motivo };
   }

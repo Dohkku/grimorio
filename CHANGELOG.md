@@ -7,6 +7,14 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 1.0.2
+
+- **Saving videos from X works again.** X changed its site: the «to Grimorio»
+  button disappeared and videos failed with «X answered 403». The extension now
+  finds the video in the page you are looking at.
+- After updating, reload the extension in your browser's extensions page (↻) and
+  then the X tabs you have open.
+
 ## 1.0.1
 
 - **Markers in videos.** Press K to leave a marker on the timeline with a name

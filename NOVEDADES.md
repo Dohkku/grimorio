@@ -8,6 +8,14 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 1.0.2
+
+- **Vuelven a guardarse los vídeos de X.** X cambió su web: el botón «a Grimorio»
+  desaparecía y los vídeos fallaban con «X contestó 403». Ahora la extensión
+  encuentra el vídeo en la misma página que estás viendo.
+- Después de actualizar, recarga la extensión en la página de extensiones del
+  navegador (↻) y luego las pestañas de X que tengas abiertas.
+
 ## 1.0.1
 
 - **Marcas en los vídeos.** Pulsa K y queda una marca en la barra con su nombre

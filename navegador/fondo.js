@@ -302,19 +302,15 @@ chrome.runtime.onMessage.addListener((m, de, responder) => {
     guardarLista(m.lista).then(responder);
     return true;
   }
-  if (m.tipo === "x") {
-    // Los datos de un tuit, del servicio con el que X pinta los incrustados.
-    // Se piden aquí: desde la página de X ese servicio no contesta (CORS).
-    (async () => {
-      try {
-        const r = await fetch(direccionSindicacion(m.id), { credentials: "omit" });
-        if (!r.ok) return responder({ motivo: textoGrimorio("motivoXContesto", r.status) });
-        const datos = await r.json();
-        responder(datos && datos.__typename === "Tweet" ? { datos } : { motivo: textoGrimorio("motivoXSinSesion") });
-      } catch (e) {
-        responder({ motivo: textoGrimorio("motivoXNoContesto", e.message) });
-      }
-    })();
+  if (m.tipo === "x" && de.tab) {
+    // Las direcciones de un vídeo de X, leídas en el mundo de la página.
+    chrome.scripting.executeScript({
+      target: { tabId: de.tab.id, frameIds: [de.frameId || 0] },
+      world: "MAIN",
+      func: variantesEnPagina,
+      args: [m.marca, m.clave || ""],
+    }).then((r) => responder({ variantes: (r && r[0] && r[0].result) || [] }),
+            () => responder({ variantes: [] }));
     return true;
   }
   if (m.tipo === "cargadas" && de.tab) {

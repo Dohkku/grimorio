@@ -1,6 +1,6 @@
 // Pruebas de x-datos.js con la forma de lo que X sirve: un tuit en el feed
 // con su hora enlazada, una foto que enlaza a «/photo/1», un tuit citado y los
-// datos del servicio de los incrustados. Sin clases de X, igual que el código.
+// datos que React cuelga del reproductor. Sin clases de X, igual que el código.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -29,24 +29,28 @@ function pagina(url = "https://x.com/home") {
   return { doc: dom.window.document, loc: dom.window.location };
 }
 
-const SINDICACION = {
-  __typename: "Tweet",
-  text: "Absolutely heartbreaking footage https://t.co/xyz",
-  user: { screen_name: "MesoMax919" },
-  mediaDetails: [{
-    type: "video",
-    media_url_https: "https://pbs.twimg.com/ext_tw_video_thumb/1575559336759263233/pu/img/Kvc2iofyjHrt1DmI.jpg",
-    original_info: { width: 1920, height: 1080 },
-    video_info: { variants: [
-      { content_type: "application/x-mpegURL", url: "https://video.twimg.com/ext_tw_video/1575559336759263233/pu/pl/3qM.m3u8?tag=12" },
-      { bitrate: 256000, content_type: "video/mp4", url: "https://video.twimg.com/ext_tw_video/1575559336759263233/pu/vid/480x270/Yq.mp4?tag=12" },
-      { bitrate: 2176000, content_type: "video/mp4", url: "https://video.twimg.com/ext_tw_video/1575559336759263233/pu/vid/1280x720/AO.mp4?tag=12" },
-    ] },
-  }],
-  quoted_tweet: {
-    mediaDetails: [{ type: "photo", media_url_https: "https://pbs.twimg.com/media/Cita.jpg", original_info: { width: 800, height: 600 } }],
-  },
-};
+function variantes(id) {
+  const base = `https://video.twimg.com/ext_tw_video/${id}/pu`;
+  return [
+    { bitrate: null, content_type: "application/x-mpegURL", url: `${base}/pl/3qM.m3u8?tag=12` },
+    { bitrate: 256000, content_type: "video/mp4", url: `${base}/vid/480x270/Yq.mp4?tag=12` },
+    { bitrate: 2176000, content_type: "video/mp4", url: `${base}/vid/1280x720/AO.mp4?tag=12` },
+  ];
+}
+
+/// `variantesEnPagina` corre dentro de la página: aquí, con los globales de jsdom.
+function enPagina(doc, video, clave) {
+  video.dataset.grimorioVideo = "m1";
+  const antes = { document: globalThis.document, window: globalThis.window, Node: globalThis.Node };
+  Object.assign(globalThis, { document: doc, window: doc.defaultView, Node: doc.defaultView.Node });
+  try {
+    return x.variantesEnPagina("m1", clave);
+  } finally {
+    Object.assign(globalThis, antes);
+  }
+}
+
+const ID = "1575559336759263233";
 
 test("el enlace de un tuit, limpio, venga de x.com o de twitter.com", () => {
   const { loc } = pagina();
@@ -84,41 +88,44 @@ test("la foto a su tamaño original", () => {
   assert.equal(x.fotoOriginalX("https://example.com/a.jpg?name=small"), "https://example.com/a.jpg?name=small");
 });
 
-test("el token del servicio de los incrustados, como lo calcula X", () => {
-  assert.equal(x.tokenX("1575560063510810624"), "3thrn8435ls");
-  assert.equal(x.tokenX("1349794411333394432"), "39si5g9b29u");
-});
-
 test("del vídeo, el mp4 más grande con su tamaño de verdad, y los demás de repuesto", () => {
-  const medios = x.mediosX(SINDICACION);
-  assert.equal(medios.length, 2);
-  const v = x.elegirVideoX(medios, "https://pbs.twimg.com/ext_tw_video_thumb/1575559336759263233/pu/img/Kvc2.jpg");
+  const v = x.mejorVideoX(variantes(ID));
   assert.match(v.url, /1280x720/);
   assert.deepEqual([v.ancho, v.alto], [1280, 720]);
   assert.equal(v.alternativas.length, 1);
   assert.ok(!v.alternativas.some((u) => /m3u8/.test(u)));
-  // La foto del tuit citado, original.
-  assert.equal(medios[1].url, "https://pbs.twimg.com/media/Cita?format=jpg&name=orig");
+  assert.equal(x.mejorVideoX([]), null);
+  assert.equal(x.mejorVideoX(variantes(ID).slice(0, 1)), null);
 });
 
-test("un vídeo en una tarjeta también cuenta", () => {
-  const tarjeta = { __typename: "Tweet", card: { binding_values: { unified_card: { string_value: JSON.stringify({
-    media_entities: { "13_1": { type: "video", media_url_https: "https://pbs.twimg.com/amplify_video_thumb/1349/img/b.jpg",
-      video_info: { variants: [{ bitrate: 2176000, content_type: "video/mp4", url: "https://video.twimg.com/amplify_video/1349/vid/1280x720/AV.mp4" }] } } },
-  }) } } } };
-  const v = x.elegirVideoX(x.mediosX(tarjeta), "https://pbs.twimg.com/amplify_video_thumb/1349/img/otra.jpg");
-  assert.match(v.url, /amplify_video\/1349\/vid/);
+test("las versiones del vídeo salen de los datos del reproductor", () => {
+  const { doc } = pagina();
+  const video = doc.querySelector(".video");
+  const media = { duration_millis: 1, variants: variantes(ID) };
+  media.yo = media;
+  video.parentElement.__reactProps$abc = { children: [null, { props: { media, el: video } }] };
+  assert.deepEqual(enPagina(doc, video, ID).map((v) => v.bitrate), [0, 256000, 2176000]);
+  assert.equal(enPagina(doc, video, "").length, 3);
 });
 
-test("sin datos del tuit no hay medios, y no se elige un vídeo ajeno", () => {
-  assert.deepEqual(x.mediosX(null), []);
-  assert.deepEqual(x.mediosX({ __typename: "TweetTombstone" }), []);
-  const dos = [{ tipo: "video", claves: ["1"] }, { tipo: "video", claves: ["2"] }];
-  assert.equal(x.elegirVideoX(dos, "https://pbs.twimg.com/amplify_video_thumb/3/img/a.jpg"), null);
+test("no se elige un vídeo ajeno: ni otro id, ni con dudas, ni fuera del tuit", () => {
+  const { doc } = pagina();
+  const video = doc.querySelector(".video");
+  const caja = video.parentElement;
+  caja.__reactProps$abc = { a: { variants: variantes("1") }, b: { variants: variantes("2") } };
+  assert.deepEqual(enPagina(doc, video, ID), []);
+  assert.deepEqual(enPagina(doc, video, ""), []);
+  assert.match(enPagina(doc, video, "2")[0].url, /\/2\//);
+  delete caja.__reactProps$abc;
+  doc.querySelector("main").__reactProps$abc = { a: { variants: variantes(ID) } };
+  assert.deepEqual(enPagina(doc, video, ID), []);
+  // Una dirección que no es de los vídeos de X no vale.
+  caja.__reactProps$abc = { variants: [{ url: `https://example.com/${ID}/a.mp4`, content_type: "video/mp4" }] };
+  assert.deepEqual(enPagina(doc, video, ID), []);
 });
 
 test("el nombre: autor y texto, sin los enlaces t.co", () => {
-  assert.equal(x.nombreX(SINDICACION, "https://x.com/MesoMax919/status/1"), "@MesoMax919 · Absolutely heartbreaking footage");
+  assert.equal(x.nombreX({ text: "Absolutely heartbreaking footage https://t.co/xyz" }, "https://x.com/MesoMax919/status/1"), "@MesoMax919 · Absolutely heartbreaking footage");
   assert.equal(x.nombreX({ text: "" }, "https://x.com/aranita/status/18"), "@aranita · x 18");
   assert.equal(x.nombreX({}, "https://x.com/i/status/18"), "x 18");
   const { doc } = pagina();

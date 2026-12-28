@@ -32,10 +32,8 @@ Saves images to your library without downloading them first:
 - **On X (Twitter):** «to Grimorio» over each photo, video or gif, and right
   click saves whatever is under the mouse. From a photo, the original
   («name=orig», as jpg) instead of the reduced one you see. From a video, the
-  largest mp4 given by the service X uses to show embedded posts (the
-  background asks for it, without your session). Posts that service does not
-  show without logging in, or marked as sensitive, do not give their video,
-  and the notice says so.
+  largest mp4 among those the page itself holds for its player, so posts
+  that need you to be logged in work too.
 - **On 4chan:** hovering over a thumbnail shows «to Grimorio», and right
   click saves the same thing: the full file (image, gif or webm) instead of
   the «…s.jpg» thumbnail you see, with its original name (also when it is a
@@ -119,4 +117,4 @@ download) with the shape of what TikTok serves; and `4chan-datos.js` (the
 original behind each thumbnail, its name and its post) with the HTML of a
 thread; and `x-datos.js` (which post a photo or video belongs to, the
 original photo, the largest video) with the shape of an X timeline and of
-the embedded post data.
+the data of its player.
