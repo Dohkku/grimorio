@@ -8,6 +8,25 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 1.0.3
+
+- **Dos etiquetas enseñan lo que lleve cualquiera de las dos.** Antes solo salía lo que
+  llevaba ambas, y nada lo decía. El menú de etiquetas enseña ahora «o» e «y» entre
+  ellas: un clic cambia una por otra. Pinchar etiquetas en el panel de detalle funciona
+  igual.
+- **Filtros avanzados.** El botón nuevo «avanzado» junta condiciones de etiqueta, tipo,
+  texto, estrellas, fecha, medidas y más, en grupos de «y» y de «o», unos dentro de
+  otros. La biblioteca cambia mientras editas, y se guarda como carpeta dinámica.
+- **Varios tipos a la vez.** Elige imágenes y vídeos sin que el menú se cierre, o deja
+  un tipo fuera. El clic derecho en un tipo o una etiqueta de su menú la deja fuera.
+- **Paréntesis en el buscador**, para lo mismo a mano:
+  `(#comida tipo:vídeo | estrellas:5)`.
+- **Etiquetar a muchos se ve.** Con muchos elegidos, la etiqueta gira mientras se pone y
+  luego dice cuántos la llevan. Las sugerencias también llegan antes, y desaparecen las
+  que ya llevan todos.
+- Si usas la misma biblioteca en varios ordenadores, actualízalos todos antes de guardar
+  carpetas dinámicas con grupos: las versiones anteriores no los entienden.
+
 ## 1.0.2
 
 - **Vuelven a guardarse los vídeos de X.** X cambió su web: el botón «a Grimorio»

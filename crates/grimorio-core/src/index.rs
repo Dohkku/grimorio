@@ -700,6 +700,26 @@ impl Index {
         Ok(out)
     }
 
+    /// Qué etiquetas llevan estos elementos y cuántos lleva cada una, las más
+    /// repetidas primero. Es lo que enseña el panel con varios elegidos.
+    ///
+    /// Los ids van en un solo parámetro, como JSON: con miles elegidos, uno por
+    /// interrogación pasaría del tope de variables de SQLite.
+    pub fn etiquetas_de(&self, ids: &[String]) -> Result<Vec<(String, u64)>> {
+        let mut st = self.conn.prepare_cached(
+            "SELECT t.name, COUNT(*) c FROM (SELECT DISTINCT value AS id FROM json_each(?1)) e
+             JOIN item_tags it ON it.item_id = e.id
+             JOIN tags t ON t.id = it.tag_id
+             GROUP BY t.id ORDER BY c DESC, t.name COLLATE NOCASE ASC",
+        )?;
+        let v = st
+            .query_map(params![serde_json::json!(ids).to_string()], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        Ok(v)
+    }
+
     /// Grupos de elementos repetidos o casi iguales.
     ///
     /// Dos pasadas. La primera es exacta: mismo `blake3`, mismo archivo byte a
@@ -1537,36 +1557,9 @@ fn hit_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<QueryHit> {
 const A_LA_VISTA: &str = "(i.pila IS NULL OR NOT EXISTS \
                           (SELECT 1 FROM items p WHERE p.id = i.pila AND p.trashed = 0))";
 
-/// `hay_pilas` dice si alguna fila es versión de otra. Si ninguna lo es —lo
-/// normal en una biblioteca que no usa pilas— la condición que las esconde no
-/// se escribe: no quitaría nada y costaba leer una columna más de cada fila al
-/// recorrer la biblioteca entera, uno o dos milisegundos con cien mil.
-fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql>>) {
-    let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
-    let mut sql = format!("SELECT {SELECT_COLS} FROM items i");
-    // El orden a mano necesita la posición de cada uno en este sitio. Va lo
-    // primero para que su `?` sea el primero de los argumentos.
-    if q.sort == SortBy::Manual {
-        sql.push_str(" LEFT JOIN item_orden o ON o.item_id = i.id AND o.ctx = ?");
-        args.push(Box::new(q.folder.clone().unwrap_or_default()));
-    }
-    // Lo primero de todo y siempre: o se ve la biblioteca o se ve la papelera,
-    // nunca las dos mezcladas. Un elemento tirado que reaparece entre los
-    // demás es la forma más rápida de perderle la confianza a un programa.
-    let mut wheres: Vec<String> = vec![if q.papelera {
-        "i.trashed = 1".into()
-    } else {
-        "i.trashed = 0".to_string()
-    }];
-    // Las versiones viven debajo de su principal. En la papelera no hay
-    // pilas que valgan: ahí se ve todo lo tirado, uno por uno.
-    if let Some(p) = &q.pila {
-        wheres.push("(i.id = ? OR i.pila = ?)".into());
-        args.push(Box::new(p.clone()));
-        args.push(Box::new(p.clone()));
-    } else if !q.papelera && hay_pilas {
-        wheres.push(A_LA_VISTA.into());
-    }
+/// Lo que se pide de cada elemento, sin el texto ni la carpeta: lo mismo para
+/// la consulta entera que para cada alternativa de un paréntesis.
+fn condiciones(q: &Query, wheres: &mut Vec<String>, args: &mut Vec<Box<dyn rusqlite::ToSql>>) {
     if let Some(a) = q.adulto {
         wheres.push(format!("i.adult = {}", if a { 1 } else { 0 }));
     }
@@ -1575,19 +1568,6 @@ fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql
             "{} EXISTS (SELECT 1 FROM item_tags it WHERE it.item_id = i.id)",
             if e { "" } else { "NOT" }
         ));
-    }
-
-    let mut hay_texto = false;
-    // Un texto hecho solo de signos se queda en nada después de limpiarlo, y
-    // es lo mismo que no haber escrito: `MATCH ''` sería un error de sintaxis.
-    let fts = q.text.as_deref().map(fts_prefix_query).filter(|t| !t.is_empty());
-    if let Some(fts) = fts {
-        // La fila de FTS comparte rowid con la de items: unir es una búsqueda
-        // por clave primaria, no un escaneo.
-        sql.push_str(" JOIN items_fts ON items_fts.rowid = i.rowid");
-        wheres.push("items_fts MATCH ?".into());
-        args.push(Box::new(fts));
-        hay_texto = true;
     }
     if !q.familias.is_empty() {
         let marks = vec!["?"; q.familias.len()].join(",");
@@ -1647,28 +1627,6 @@ fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql
     for t in q.sin_texto.iter().map(|t| fts_prefix_query(t)).filter(|t| !t.is_empty()) {
         wheres.push("i.rowid NOT IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)".into());
         args.push(Box::new(t));
-    }
-    if let Some(f) = &q.folder {
-        if q.folder_recursive {
-            // Pinchar en una carpeta enseña también lo que hay en sus hijas,
-            // que es lo que espera cualquiera que haya usado un explorador de
-            // archivos. `UNION` (y no `UNION ALL`) corta en seco un ciclo en la
-            // tabla: sin eso, un `folders.json` editado a mano colgaría la
-            // consulta en vez de dar un resultado raro.
-            wheres.push(
-                "i.id IN (
-                     WITH RECURSIVE sub(id) AS (
-                         SELECT ?
-                         UNION SELECT f.id FROM folders f JOIN sub ON f.parent = sub.id
-                     )
-                     SELECT item_id FROM item_folders WHERE folder_id IN (SELECT id FROM sub)
-                 )"
-                .into(),
-            );
-        } else {
-            wheres.push("i.id IN (SELECT item_id FROM item_folders WHERE folder_id = ?)".into());
-        }
-        args.push(Box::new(f.clone()));
     }
     if let Some(s) = q.min_stars {
         wheres.push("i.stars >= ?".into());
@@ -1735,6 +1693,94 @@ fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql
             args.push(Box::new(b));
         }
     }
+    for grupo in &q.grupos {
+        let mut alternativas: Vec<String> = Vec::new();
+        for a in grupo {
+            let mut suyas: Vec<String> = Vec::new();
+            // Aquí el texto va con una subconsulta y no con el `JOIN`: unido,
+            // dejaría fuera lo que cumple la otra alternativa.
+            if let Some(t) = a.text.as_deref().map(fts_prefix_query).filter(|t| !t.is_empty()) {
+                suyas.push("i.rowid IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)".into());
+                args.push(Box::new(t));
+            }
+            condiciones(a, &mut suyas, args);
+            // Una que no pide nada (`orden:azar`, algo a medio escribir) no
+            // puede hacer que valga todo: no cuenta.
+            if !suyas.is_empty() {
+                alternativas.push(format!("({})", suyas.join(" AND ")));
+            }
+        }
+        if !alternativas.is_empty() {
+            wheres.push(format!("({})", alternativas.join(" OR ")));
+        }
+    }
+}
+
+/// `hay_pilas` dice si alguna fila es versión de otra. Si ninguna lo es —lo
+/// normal en una biblioteca que no usa pilas— la condición que las esconde no
+/// se escribe: no quitaría nada y costaba leer una columna más de cada fila al
+/// recorrer la biblioteca entera, uno o dos milisegundos con cien mil.
+fn build_sql(q: &Query, hay_pilas: bool) -> (String, Vec<Box<dyn rusqlite::ToSql>>) {
+    let mut args: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+    let mut sql = format!("SELECT {SELECT_COLS} FROM items i");
+    // El orden a mano necesita la posición de cada uno en este sitio. Va lo
+    // primero para que su `?` sea el primero de los argumentos.
+    if q.sort == SortBy::Manual {
+        sql.push_str(" LEFT JOIN item_orden o ON o.item_id = i.id AND o.ctx = ?");
+        args.push(Box::new(q.folder.clone().unwrap_or_default()));
+    }
+    // Lo primero de todo y siempre: o se ve la biblioteca o se ve la papelera,
+    // nunca las dos mezcladas. Un elemento tirado que reaparece entre los
+    // demás es la forma más rápida de perderle la confianza a un programa.
+    let mut wheres: Vec<String> = vec![if q.papelera {
+        "i.trashed = 1".into()
+    } else {
+        "i.trashed = 0".to_string()
+    }];
+    // Las versiones viven debajo de su principal. En la papelera no hay
+    // pilas que valgan: ahí se ve todo lo tirado, uno por uno.
+    if let Some(p) = &q.pila {
+        wheres.push("(i.id = ? OR i.pila = ?)".into());
+        args.push(Box::new(p.clone()));
+        args.push(Box::new(p.clone()));
+    } else if !q.papelera && hay_pilas {
+        wheres.push(A_LA_VISTA.into());
+    }
+    let mut hay_texto = false;
+    // Un texto hecho solo de signos se queda en nada después de limpiarlo, y
+    // es lo mismo que no haber escrito: `MATCH ''` sería un error de sintaxis.
+    let fts = q.text.as_deref().map(fts_prefix_query).filter(|t| !t.is_empty());
+    if let Some(fts) = fts {
+        // La fila de FTS comparte rowid con la de items: unir es una búsqueda
+        // por clave primaria, no un escaneo.
+        sql.push_str(" JOIN items_fts ON items_fts.rowid = i.rowid");
+        wheres.push("items_fts MATCH ?".into());
+        args.push(Box::new(fts));
+        hay_texto = true;
+    }
+    if let Some(f) = &q.folder {
+        if q.folder_recursive {
+            // Pinchar en una carpeta enseña también lo que hay en sus hijas,
+            // que es lo que espera cualquiera que haya usado un explorador de
+            // archivos. `UNION` (y no `UNION ALL`) corta en seco un ciclo en la
+            // tabla: sin eso, un `folders.json` editado a mano colgaría la
+            // consulta en vez de dar un resultado raro.
+            wheres.push(
+                "i.id IN (
+                     WITH RECURSIVE sub(id) AS (
+                         SELECT ?
+                         UNION SELECT f.id FROM folders f JOIN sub ON f.parent = sub.id
+                     )
+                     SELECT item_id FROM item_folders WHERE folder_id IN (SELECT id FROM sub)
+                 )"
+                .into(),
+            );
+        } else {
+            wheres.push("i.id IN (SELECT item_id FROM item_folders WHERE folder_id = ?)".into());
+        }
+        args.push(Box::new(f.clone()));
+    }
+    condiciones(q, &mut wheres, &mut args);
 
     sql.push_str(" WHERE ");
     sql.push_str(&wheres.join(" AND "));
@@ -2076,6 +2122,18 @@ mod tests {
         assert_eq!(nombres("#comida|postre"), vec!["flan", "tacos", "tarta borrador"]);
         assert_eq!(nombres("#comida|postre -ext:gif"), vec!["tacos", "tarta borrador"]);
         assert_eq!(nombres("#postre -borrador"), vec!["flan"]);
+        // Alternativas de campos distintos, sueltas y unas dentro de otras.
+        assert_eq!(nombres("(#picante | ext:gif)"), vec!["flan", "tacos"]);
+        assert_eq!(nombres("(#picante | ext:gif) -#picante"), vec!["flan"]);
+        assert_eq!(nombres("(#comida ext:png | #postre ext:gif)"), vec!["flan", "tarta borrador"]);
+        assert_eq!(nombres("(tacos | (flan | borrador) #comida)"), vec!["tacos", "tarta borrador"]);
+        assert_eq!(nombres("(tacos | flan) #postre"), vec!["flan"]);
+        // El texto de fuera se une y el de dentro no: los argumentos tienen
+        // que caer cada uno en su sitio.
+        assert_eq!(nombres("ta (ext:png | #picante) orden:manual"), vec!["tacos", "tarta borrador"]);
+        // Dos paréntesis: los dos se cumplen. Y uno que no pide nada no cuenta.
+        assert_eq!(nombres("(ext:jpg) (ext:png)"), Vec::<String>::new());
+        assert_eq!(nombres("(orden:azar | #picante)"), vec!["tacos"]);
     }
 
     #[test]

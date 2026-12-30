@@ -7,6 +7,24 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 1.0.3
+
+- **Two tags show items with either one.** Before, only items with both came up, and
+  nothing said so. The tags menu now shows «or» and «and» between tags: click one to
+  switch it. Clicking tags in the details panel works the same way.
+- **Advanced filters.** The new «advanced» button combines conditions on tags, type,
+  text, stars, date, size and more, in «and» and «or» groups, one inside another. The
+  library updates as you edit, and you can save the result as a smart folder.
+- **Several types at once.** Pick images and videos without the menu closing, or leave
+  a type out. Right-clicking a type or a tag in its menu leaves it out.
+- **Parentheses in the search box** do the same by hand:
+  `(#food type:video | stars:5)`.
+- **Tagging many items shows its progress.** With a lot selected, the tag spins while it
+  is being added and then says how many of them have it. Suggestions come sooner too,
+  and the ones they all have go away.
+- If you use the same library on several computers, update them all before saving smart
+  folders with groups: older versions don't understand them.
+
 ## 1.0.2
 
 - **Saving videos from X works again.** X changed its site: the «to Grimorio»

@@ -3,7 +3,7 @@
 # Qt se enlaza SIEMPRE de forma dinámica: la licencia LGPLv3 lo exige para poder
 # distribuir el binario sin abrir el código. Ver docs/DEPENDENCIAS.md.
 cmake_minimum_required(VERSION 3.21)
-project(grimorio VERSION 1.0.2 LANGUAGES CXX)
+project(grimorio VERSION 1.0.3 LANGUAGES CXX)
 
 # La versión que se enseña (ajustes, «acerca de», propiedades del .exe). Por
 # defecto la del `project()`; al publicar, la integración continua la saca de
@@ -168,6 +168,8 @@ qt_add_resources(grimorio "interfaz"
         qml/VisorLienzo.qml
         qml/MenuBiblioteca.qml
         qml/RenombrarLote.qml
+        qml/EditorFiltros.qml
+        qml/arbol.js
         qml/GestorEtiquetas.qml
         qml/MenuCarpeta.qml
         qml/Malla.qml
@@ -175,6 +177,7 @@ qt_add_resources(grimorio "interfaz"
         qml/CabeceraLista.qml
         qml/Inspector.qml
         qml/Etiquetas.qml
+        qml/Rueda.qml
         qml/Confirmar.qml
         qml/PreguntaPila.qml
         qml/CrearVersion.qml

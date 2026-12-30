@@ -95,7 +95,7 @@ fn herramientas() -> Value {
     json!([
         una("search_library",
             "Search the library. Plain words match name, tags, note and source. Filters: #tag, \
-             #a|b (either), -#tag (exclude), type:image|video|audio|document|font|model|raw|web, \
+             #a|b (either), -#tag (exclude), (#a type:video | stars:5) (either side, can nest), type:image|video|audio|document|font|model|raw|web, \
              stars:>=4, ext:png, color:#1f6b72, date:7d, date:2026-10, tagged:no. \
              An empty query lists the most recent items.",
             json!({

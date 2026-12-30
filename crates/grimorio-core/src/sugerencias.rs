@@ -124,6 +124,19 @@ const DISTANCIA: u32 = 14;
 /// Por debajo de esto no se propone: mejor ninguna que una al azar.
 const MINIMO: f32 = 0.3;
 
+/// Con cuántos elementos se calculan las sugerencias, como mucho. Cada uno
+/// cuesta un repaso de las huellas y otro de las webs de toda la biblioteca:
+/// con miles elegidos eran muchos segundos, y lo que se mandara mientras tanto
+/// (poner una etiqueta, por ejemplo) esperaba su turno detrás.
+const MUESTRA: usize = 24;
+
+/// Hasta `MUESTRA` elementos repartidos por toda la selección. Los primeros a
+/// secas no valen: suelen ser los de una misma tanda.
+fn muestra(ids: &[String]) -> Vec<&String> {
+    let n = ids.len().min(MUESTRA);
+    (0..n).map(|k| &ids[k * ids.len() / n]).collect()
+}
+
 /// Minúsculas y sin tildes: `Café` y `cafe` son la misma palabra para esto.
 pub fn raiz(s: &str) -> String {
     s.to_lowercase()
@@ -203,7 +216,8 @@ fn dominio(url: &str) -> Option<String> {
 
 /// Sugerencias para uno o varios elementos, las mejores primero. Con varios,
 /// valen las que encajan con el conjunto, y no se propone lo que ya tienen
-/// todos.
+/// todos. Con muchos se calculan sobre una muestra, pero lo de «ya la tienen
+/// todos» se mira en todos.
 pub fn sugerir(lib: &Library, ids: &[String], tope: usize) -> Result<Vec<Sugerencia>> {
     let conn = &lib.index().conn;
     // Todas las etiquetas, con cuántos elementos tiene cada una.
@@ -252,7 +266,6 @@ pub fn sugerir(lib: &Library, ids: &[String], tope: usize) -> Result<Vec<Sugeren
     // suma, aunque en uno lleve tilde y en otro no. Se enseña la primera.
     let mut nuevas: HashMap<String, (String, f32, Porque)> = HashMap::new();
     let casa_con_existente = |p: &str| formas(&raiz(p)).iter().find_map(|f| por_forma.get(f)).cloned();
-    let mut tienen_todos: Option<HashSet<String>> = None;
     let sumar = |t: &str, p: f32, porque: Porque, puntos: &mut HashMap<String, (f32, Porque, f32)>| {
         let e = puntos.entry(t.to_string()).or_insert((0.0, porque, 0.0));
         e.0 += p;
@@ -263,13 +276,10 @@ pub fn sugerir(lib: &Library, ids: &[String], tope: usize) -> Result<Vec<Sugeren
         }
     };
 
-    for id in ids {
+    let muestra = muestra(ids);
+    for &id in &muestra {
         let Ok(it) = lib.load_item(id) else { continue };
         let propias: HashSet<String> = it.tags.iter().cloned().collect();
-        tienen_todos = Some(match tienen_todos {
-            None => propias.clone(),
-            Some(t) => t.intersection(&propias).cloned().collect(),
-        });
 
         // 1. El nombre.
         let mut vistas = HashSet::new();
@@ -381,8 +391,21 @@ pub fn sugerir(lib: &Library, ids: &[String], tope: usize) -> Result<Vec<Sugeren
         }
     }
 
-    let ya = tienen_todos.unwrap_or_default();
-    let n = ids.len() as f32;
+    // Contra los que hay de verdad, no contra `ids.len()`: un id repetido o que
+    // ya no está haría que ninguna etiqueta llegara a «todos».
+    let hay: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM items WHERE id IN (SELECT value FROM json_each(?1))",
+        params![serde_json::json!(ids).to_string()],
+        |r| r.get(0),
+    )?;
+    let ya: HashSet<String> = lib
+        .index()
+        .etiquetas_de(ids)?
+        .into_iter()
+        .filter(|(_, c)| *c >= hay as u64)
+        .map(|(t, _)| t)
+        .collect();
+    let n = muestra.len() as f32;
     let mut out: Vec<Sugerencia> = puntos
         .into_iter()
         .filter(|(t, _)| !ya.contains(t))
@@ -489,5 +512,35 @@ mod tests {
         let s = sugerir(&lib, &[n.id.clone()], 5).unwrap();
         assert!(!s.iter().any(|x| x.etiqueta == "comida"));
         assert!(s.iter().any(|x| x.etiqueta == "japon"));
+    }
+
+    #[test]
+    fn con_muchos_no_se_propone_lo_que_ya_llevan_todos_y_si_lo_que_falta_a_uno() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut lib = crate::library::Library::create(&dir.path().join("x.grimorio"), "x").unwrap();
+        let mut ids = Vec::new();
+        for k in 0..100 {
+            let mut it = crate::Item::new(crate::id::new_id(), format!("tacos {k}"), "jpg".into(), 10, crate::OriginMode::Copy);
+            // A uno solo, y fuera de la muestra, le falta #tacos.
+            it.tags = if k == 1 { vec!["verde".into()] } else { vec!["tacos".into(), "verde".into()] };
+            lib.save_item(&it).unwrap();
+            ids.push(it.id);
+        }
+        assert!(!muestra(&ids).contains(&&ids[1]));
+        assert_eq!(muestra(&ids).len(), MUESTRA);
+        assert_eq!(muestra(&ids[..3]).len(), 3);
+        assert_eq!(
+            lib.index().etiquetas_de(&ids).unwrap(),
+            vec![("verde".to_string(), 100), ("tacos".to_string(), 99)]
+        );
+        let s = sugerir(&lib, &ids, 6).unwrap();
+        assert!(s.iter().any(|x| x.etiqueta == "tacos"), "{s:?}");
+        assert!(!s.iter().any(|x| x.etiqueta == "verde"), "{s:?}");
+        ids.remove(1);
+        // Ni un repetido ni uno que ya no está cambian quiénes son «todos».
+        ids.push(ids[0].clone());
+        ids.push(crate::id::new_id());
+        let s = sugerir(&lib, &ids, 6).unwrap();
+        assert!(!s.iter().any(|x| x.etiqueta == "tacos"), "{s:?}");
     }
 }

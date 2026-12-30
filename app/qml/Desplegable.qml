@@ -10,7 +10,7 @@
 //   modo "texto"   un campo, para lo que se escribe (una dirección web)
 //   modo "etiquetas"  todas las etiquetas con un buscador; cada una se pone
 //                  dentro (✓) o fuera (⊘) del filtro, y el menú sigue abierto
-//                  para poner varias
+//                  para poner varias. Debajo, lo puesto, con sus «y» y «o»
 import QtQuick
 import "consulta.js" as Consulta
 
@@ -32,13 +32,42 @@ Item {
     property string actual: ""
     property string pista: ""
     property var alElegir: null
+    /// En "lista", si se pueden poner varias: el estado de cada valor (1 dentro,
+    /// -1 fuera, 0 sin poner) y qué hacer al cambiarlo. El menú sigue abierto.
+    property var estadoDe: null
+    property var alMarcar: null
+    property bool soloDentro: false
+    /// En "etiquetas", las ya elegidas: con ellas el menú no toca el filtro,
+    /// solo marca y desmarca, y avisa de la lista entera a cada clic.
+    property var elegidas: null
+    function marcar(nombre) {
+        const quita = elegidas.indexOf(nombre) >= 0
+        elegidas = quita ? elegidas.filter(function (x) { return x !== nombre }) : elegidas.concat([nombre])
+        const f = alElegir
+        if (f) f(elegidas)
+    }
+    function estadoDeValor(v) {
+        const f = estadoDe
+        return f ? f(v) : 0
+    }
+    function marcarValor(v, estado) {
+        const f = alMarcar
+        if (f) f(v, estado)
+    }
     /// Dónde se pidió. El cuadro se coloca con bindings y no a mano porque su
     /// alto se sabe un instante después de poner las opciones.
     property real pedidoX: 0
     property real pedidoY: 0
     /// De dónde sale, en coordenadas del menú: lo que se pulsó, o el punto del
-    /// clic derecho.
-    property rect ancla: Qt.rect(0, 0, 1, 1)
+    /// clic derecho. Se suma a mano, y no con `mapToItem`, para que siga al
+    /// botón: el de etiquetas crece, y la barra se recoloca, con el menú abierto.
+    readonly property rect ancla: {
+        if (!boton) return punto
+        let x = 0, y = 0
+        for (let i = boton; i && i !== menu.parent; i = i.parent) { x += i.x; y += i.y }
+        return Qt.rect(x, y, boton.width, boton.height)
+    }
+    property rect punto: Qt.rect(0, 0, 1, 1)
     /// El botón del que cuelga, si lo hay: él y el menú son una sola pieza
     /// mientras está abierto (Liquido.qml), así que se quita su marco.
     property Item boton: null
@@ -83,7 +112,6 @@ Item {
         // Un poco más a la izquierda que el botón: así el cuello tiene su curva
         // a los dos lados, en vez de salir de una esquina.
         abrirEn(p.x - tema.fuente * 1.4, p.y + anclaje.height + tema.fuente * 0.5, def)
-        ancla = Qt.rect(p.x, p.y, anclaje.width, anclaje.height)
         boton = anclaje
     }
 
@@ -99,9 +127,13 @@ Item {
         pista = def.pista || ""
         titulo = def.titulo || ""
         alElegir = def.alElegir || null
+        elegidas = def.elegidas || null
+        estadoDe = def.estadoDe || null
+        alMarcar = def.alMarcar || null
+        soloDentro = def.soloDentro === true
         pedidoX = px
         pedidoY = py
-        ancla = Qt.rect(px, py, 1, 1)
+        punto = Qt.rect(px, py, 1, 1)
         boton = null
         visible = true
         abierto = true
@@ -139,6 +171,49 @@ Item {
         const f = alElegir
         cerrar()
         if (f) f(valor)
+    }
+
+    // Los dos botones de una fila que se pone dentro (✓) o fuera (⊘) del filtro.
+    component DentroFuera: Row {
+        id: dosBotones
+        property int estado: 0
+        property bool soloDentro: false
+        signal pedido(int estado)
+        spacing: tema.hueco * 0.3
+        Repeater {
+            model: dosBotones.soloDentro ? [{ estado: 1, marca: "✓", pista: "" }]
+                 : [{ estado: 1, marca: "✓", pista: qsTr("filtrar por esto") },
+                    { estado: -1, marca: "⊘", pista: qsTr("dejar fuera (clic derecho)") }]
+            delegate: Rectangle {
+                id: interruptor
+                required property var modelData
+                readonly property bool puesto: dosBotones.estado === modelData.estado
+                width: Math.round(tema.fuente * 1.7)
+                height: width
+                radius: tema.radio
+                color: puesto ? tema.seleccion : "transparent"
+                border.color: puesto ? tema.seleccion : sobreI.containsMouse ? tema.textoTenue : tema.borde
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 90 * tema.ritmo } }
+                Component.onDestruction: ventana.pistas.ocultar(interruptor)
+                Text {
+                    anchors.centerIn: parent
+                    text: interruptor.modelData.marca
+                    color: interruptor.puesto ? tema.fondo : tema.textoTenue
+                    font.pixelSize: tema.fuente * 0.9
+                }
+                MouseArea {
+                    id: sobreI
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: containsMouse && interruptor.modelData.pista.length > 0
+                        ? ventana.pistas.mostrar(interruptor, interruptor.modelData.pista)
+                        : ventana.pistas.ocultar(interruptor)
+                    onClicked: dosBotones.pedido(interruptor.puesto ? 0 : interruptor.modelData.estado)
+                }
+            }
+        }
     }
 
     MouseArea {
@@ -198,8 +273,12 @@ Item {
                         id: op
                         required property var modelData
                         readonly property bool raya: modelData.separador === true
-                        readonly property bool puesta: !raya && (modelData.valor || "") === menu.actual
-                                                       && modelData.valor !== undefined
+                        /// Se pone y se quita sin cerrar. La de valor vacío no: es «todo».
+                        readonly property bool varias: !raya && menu.estadoDe !== null
+                        readonly property int estado: varias ? menu.estadoDeValor(modelData.valor) : 0
+                        readonly property bool puesta: varias ? estado === 1
+                                                       : !raya && (modelData.valor || "") === menu.actual
+                                                         && modelData.valor !== undefined
                         width: lista.width
                         height: raya ? tema.hueco : Math.round(tema.fuente * 2.3)
                         color: "transparent"
@@ -239,12 +318,13 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: op.modelData.texto || ""
-                                color: op.puesta ? tema.seleccion : tema.texto
+                                color: op.puesta ? tema.seleccion : op.estado === -1 ? tema.textoTenue : tema.texto
+                                font.strikeout: op.estado === -1
                                 font.pixelSize: tema.fuente
                             }
                         }
                         Text {
-                            visible: !op.raya
+                            visible: !op.raya && !dosOp.visible
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
                             anchors.rightMargin: tema.hueco
@@ -258,7 +338,22 @@ Item {
                             enabled: !op.raya
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: menu.elegir(op.modelData.valor)
+                            acceptedButtons: op.varias ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+                            onClicked: function (r) {
+                                if (!op.varias) { menu.elegir(op.modelData.valor); return }
+                                const e = r.button === Qt.RightButton ? -1 : 1
+                                menu.marcarValor(op.modelData.valor, op.estado === e ? 0 : e)
+                            }
+                        }
+                        DentroFuera {
+                            id: dosOp
+                            visible: op.varias && op.modelData.valor !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: tema.hueco * 0.6
+                            soloDentro: menu.soloDentro
+                            estado: op.estado
+                            onPedido: function (e) { menu.marcarValor(op.modelData.valor, e) }
                         }
                     }
                 }
@@ -362,6 +457,32 @@ Item {
                     return out
                 }
                 readonly property real altoFila: Math.round(tema.fuente * 2.1)
+                readonly property var puestas: menu.modo === "etiquetas" && menu.visible && !menu.elegidas
+                    ? Consulta.filtroEtiquetas(ventana.textoBusqueda) : { dentro: [], fuera: [] }
+                /// Lo puesto, un renglón por condición. Cada pieza es una
+                /// etiqueta o lo que la une con la de al lado; las uniones
+                /// saben qué cambian al pulsarlas.
+                readonly property var renglones: {
+                    const p = puestas
+                    let out = []
+                    for (let g = 0; g < p.dentro.length; g++) {
+                        let piezas = []
+                        if (g > 0) piezas.push({ union: qsTr("y"), g: g - 1, k: p.dentro[g - 1].length - 1,
+                                                 pista: qsTr("tiene que cumplir las dos · pulsa para «o»") })
+                        for (let k = 0; k < p.dentro[g].length; k++) {
+                            if (k > 0) piezas.push({ union: qsTr("o"), g: g, k: k - 1,
+                                                     pista: qsTr("basta con una · pulsa para «y»") })
+                            piezas.push({ nombre: p.dentro[g][k], fuera: false })
+                        }
+                        out.push(piezas)
+                    }
+                    if (p.fuera.length > 0) {
+                        let piezas = [{ rotulo: qsTr("sin") }]
+                        for (let i = 0; i < p.fuera.length; i++) piezas.push({ nombre: p.fuera[i], fuera: true })
+                        out.push(piezas)
+                    }
+                    return out
+                }
 
                 Rectangle {
                     x: tema.hueco
@@ -383,7 +504,10 @@ Item {
                         // Intro pone la primera que encaja, para ir con el teclado.
                         onAccepted: {
                             const fs = etiquetasMenu.filas
-                            if (fs.length > 0) ventana.filtrarEtiqueta(fs[0].nombre, 1)
+                            if (fs.length > 0 && menu.elegidas) menu.marcar(fs[0].nombre)
+                            else if (fs.length > 0) ventana.filtrarEtiqueta(fs[0].nombre, 1)
+                            // Y a por la siguiente, sin borrar a mano.
+                            if (fs.length > 0) buscaEtiqueta.text = ""
                         }
                         Keys.onEscapePressed: menu.cerrar()
                         Text {
@@ -421,7 +545,9 @@ Item {
                         id: filaE
                         required property var modelData
                         /// 1 dentro del filtro, -1 fuera, 0 sin poner.
-                        readonly property int estado: Consulta.estadoEtiqueta(ventana.textoBusqueda,
+                        readonly property int estado: menu.elegidas
+                            ? (menu.elegidas.indexOf(modelData.nombre) >= 0 ? 1 : 0)
+                            : Consulta.estadoEtiqueta(ventana.textoBusqueda,
                                                                                modelData.nombre)
                         width: ListView.view.width
                         height: etiquetasMenu.altoFila
@@ -438,14 +564,23 @@ Item {
                             Behavior on opacity { NumberAnimation { duration: 90 * tema.ritmo } }
                         }
 
+                        function poner(e) {
+                            if (menu.elegidas) menu.marcar(modelData.nombre)
+                            else ventana.filtrarEtiqueta(modelData.nombre, e)
+                        }
+
                         // Clic en el nombre: dentro, o quitar si ya lo estaba.
+                        // Con el derecho, lo mismo pero fuera.
                         MouseArea {
                             id: sobreE
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: ventana.filtrarEtiqueta(filaE.modelData.nombre,
-                                                               filaE.estado === 1 ? 0 : 1)
+                            acceptedButtons: menu.elegidas ? Qt.LeftButton : Qt.LeftButton | Qt.RightButton
+                            onClicked: function (r) {
+                                const e = r.button === Qt.RightButton ? -1 : 1
+                                filaE.poner(filaE.estado === e ? 0 : e)
+                            }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -467,45 +602,83 @@ Item {
                             color: tema.textoTenue
                             font.pixelSize: tema.fuente * 0.8
                         }
-                        Row {
+                        DentroFuera {
                             id: botonesE
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
                             anchors.rightMargin: tema.hueco * 0.6
-                            spacing: tema.hueco * 0.3
-                            Repeater {
-                                model: [
-                                    { estado: 1, marca: "✓", pista: qsTr("filtrar por esta") },
-                                    { estado: -1, marca: "⊘", pista: qsTr("dejar fuera esta") }
-                                ]
-                                delegate: Rectangle {
-                                    id: interruptorE
-                                    required property var modelData
-                                    readonly property bool puesto: filaE.estado === modelData.estado
-                                    width: Math.round(tema.fuente * 1.7)
-                                    height: width
-                                    radius: tema.radio
-                                    color: puesto ? tema.seleccion : "transparent"
-                                    border.color: puesto ? tema.seleccion
-                                                : sobreI.containsMouse ? tema.textoTenue : tema.borde
-                                    border.width: 1
-                                    Component.onDestruction: ventana.pistas.ocultar(interruptorE)
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: interruptorE.modelData.marca
-                                        color: interruptorE.puesto ? tema.fondo : tema.textoTenue
-                                        font.pixelSize: tema.fuente * 0.9
-                                    }
-                                    MouseArea {
-                                        id: sobreI
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onContainsMouseChanged: containsMouse
-                                            ? ventana.pistas.mostrar(interruptorE, interruptorE.modelData.pista)
-                                            : ventana.pistas.ocultar(interruptorE)
-                                        onClicked: ventana.filtrarEtiqueta(filaE.modelData.nombre,
-                                            interruptorE.puesto ? 0 : interruptorE.modelData.estado)
+                            estado: filaE.estado
+                            soloDentro: menu.elegidas !== null
+                            onPedido: function (e) { filaE.poner(e) }
+                        }
+                    }
+                }
+
+                // Lo que pide el filtro, para leerlo y cambiarlo: el «y» y el
+                // «o» son botones, y una etiqueta se quita pulsándola. Va
+                // debajo: encima empujaría la lista mientras se va pinchando.
+                Flickable {
+                    visible: etiquetasMenu.renglones.length > 0
+                    x: tema.hueco
+                    width: parent.width - tema.hueco * 2
+                    height: Math.min(renglonesE.height, etiquetasMenu.altoFila * 5)
+                    contentHeight: renglonesE.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Column {
+                        id: renglonesE
+                        width: parent.width
+                        spacing: tema.hueco * 0.3
+                        Repeater {
+                            model: etiquetasMenu.renglones
+                            delegate: Flow {
+                                id: renglonE
+                                required property var modelData
+                                width: renglonesE.width
+                                spacing: tema.hueco * 0.3
+                                Repeater {
+                                    model: renglonE.modelData
+                                    delegate: Rectangle {
+                                        id: piezaE
+                                        required property var modelData
+                                        readonly property bool esUnion: modelData.union !== undefined
+                                        readonly property bool esRotulo: modelData.rotulo !== undefined
+                                        readonly property color tinta: esUnion ? tema.seleccion
+                                            : esRotulo || modelData.fuera ? tema.textoTenue : tema.texto
+                                        width: Math.min(renglonE.width,
+                                                        dichoE.implicitWidth + tema.hueco * (esRotulo ? 0 : esUnion ? 2 : 1.2))
+                                        height: Math.round(tema.fuente * 1.8)
+                                        radius: esUnion ? height / 2 : tema.radio
+                                        color: esRotulo ? "transparent"
+                                             : sobreP.containsMouse ? tema.borde
+                                             : esUnion ? "transparent" : tema.fondo
+                                        border.color: esUnion ? tema.seleccion : tema.borde
+                                        border.width: esRotulo ? 0 : 1
+                                        Component.onDestruction: ventana.pistas.ocultar(piezaE)
+                                        Text {
+                                            id: dichoE
+                                            anchors.centerIn: parent
+                                            width: Math.min(implicitWidth, parent.width - (piezaE.esRotulo ? 0 : tema.hueco))
+                                            elide: Text.ElideRight
+                                            text: piezaE.modelData.union || piezaE.modelData.rotulo
+                                                  || piezaE.modelData.nombre + "  ×"
+                                            color: piezaE.tinta
+                                            font.pixelSize: tema.fuente * 0.88
+                                            font.weight: piezaE.esUnion ? Font.DemiBold : Font.Normal
+                                        }
+                                        MouseArea {
+                                            id: sobreP
+                                            anchors.fill: parent
+                                            enabled: !piezaE.esRotulo
+                                            hoverEnabled: true
+                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onContainsMouseChanged: containsMouse
+                                                ? ventana.pistas.mostrar(piezaE, piezaE.modelData.pista || qsTr("quitar del filtro"))
+                                                : ventana.pistas.ocultar(piezaE)
+                                            onClicked: piezaE.esUnion
+                                                ? ventana.cambiarUnionEtiquetas(piezaE.modelData.g, piezaE.modelData.k)
+                                                : ventana.filtrarEtiqueta(piezaE.modelData.nombre, 0)
+                                        }
                                     }
                                 }
                             }
@@ -517,7 +690,11 @@ Item {
                     x: tema.hueco
                     width: parent.width - tema.hueco * 2
                     wrapMode: Text.WordWrap
-                    text: qsTr("✓ filtra por ella · ⊘ la deja fuera · otro clic la quita")
+                    visible: !menu.elegidas
+                    text: etiquetasMenu.puestas.dentro.length > 1
+                          || (etiquetasMenu.puestas.dentro[0] || []).length > 1
+                          ? qsTr("pulsa «o» para exigir las dos, o «y» para que baste con una")
+                          : qsTr("✓ filtra por ella · ⊘ o clic derecho la deja fuera · otro clic la quita")
                     color: tema.textoTenue
                     font.pixelSize: tema.fuente * 0.78
                 }

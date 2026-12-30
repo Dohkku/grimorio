@@ -180,6 +180,12 @@ Rectangle {
         function onItemCambiado(id, estado) {
             if (id === inspector.idFoco) nucleo.pedirFicha(id)
         }
+        // Un cambio en muchos no avisa de cada elemento, solo de la vista
+        // nueva. Si el foco sigue en el mismo, nadie volvía a pedir su ficha y
+        // el panel enseñaba lo de antes.
+        function onVistaNueva() {
+            if (inspector.idFoco.length > 0) nucleo.pedirFicha(inspector.idFoco)
+        }
     }
 
     // Un bloque de la ficha: título en versalitas, lo de dentro y una raya.
@@ -682,8 +688,8 @@ Rectangle {
                     cuantos: inspector.cuantos
                     ids: modelo.seleccion
                     lista: inspector.alDia && inspector.ficha.etiquetas ? inspector.ficha.etiquetas : []
-                    onAnadir: function (t) { nucleo.etiquetar(modelo.seleccion, [t], []) }
-                    onQuitar: function (t) { nucleo.etiquetar(modelo.seleccion, [], [t]) }
+                    onAnadir: function (t) { esperar(t, nucleo.etiquetar(modelo.seleccion, [t], [])) }
+                    onQuitar: function (t) { esperar(t, nucleo.etiquetar(modelo.seleccion, [], [t])) }
                     onBuscar: function (t) { ventana.filtrarPorEtiqueta(t) }
                 }
             }

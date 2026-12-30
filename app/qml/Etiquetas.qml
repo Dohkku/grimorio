@@ -19,13 +19,91 @@ Column {
     // Las sugerencias se piden con un momento de calma: al pasar con las
     // flechas por la galería, los de paso no encargan nada. Y otra vez al
     // cambiar sus etiquetas, porque lo que va junto depende de ellas.
-    onIdsChanged: pedir.restart()
+    onIdsChanged: { contar.restart(); pedir.restart() }
     onListaChanged: pedir.restart()
     Timer {
         id: pedir
         interval: 250
         onTriggered: nucleo.pedirSugerencias(raiz.ids)
     }
+    // Cuántos llevan cada una. Va aparte y antes que las sugerencias porque es
+    // una sola consulta. El respiro junta en una petición los avisos de un
+    // lote, que llegan de uno en uno.
+    Timer {
+        id: contar
+        interval: 60
+        onTriggered: {
+            raiz.contadas = raiz.queHay
+            nucleo.pedirEtiquetasDe(raiz.ids)
+        }
+    }
+
+    /// De qué selección es la cuenta pedida y de cuál la que ha llegado: con la
+    /// de otra, un «5/3» estaría a la vista un momento en cada clic.
+    property string contadas: ""
+    property string llegadas: ""
+    readonly property bool cuentaAlDia: llegadas === queHay
+    /// Cuántos de los elegidos llevan cada etiqueta: `{nombre: n}`.
+    readonly property var cuenta: {
+        const c = ({})
+        for (const e of nucleo.etiquetasElegidas) c[e.nombre] = e.n
+        return c
+    }
+    /// Las fichas que se enseñan. Con uno, las suyas en su orden; con varios,
+    /// las de todos, las más repetidas primero.
+    readonly property var fichas: cuantos > 1
+        ? nucleo.etiquetasElegidas.slice(0, tope).map(function (e) { return e.nombre })
+        : lista
+    /// Cuántas fichas caben con varios elegidos: mil elementos pueden sumar
+    /// cientos de etiquetas, y el campo de añadir quedaría fuera de la vista.
+    readonly property int tope: 40
+    readonly property int sobran: cuantos > 1 ? Math.max(0, nucleo.etiquetasElegidas.length - tope) : 0
+
+    /// Lo que se ha mandado poner o quitar y aún no se ve: `{etiqueta: número
+    /// del comando}`, y 0 cuando ya acabó y solo falta la cuenta nueva. La
+    /// ficha gira mientras tanto: con muchos elegidos tarda, y sin nada que lo
+    /// diga parecía que el clic no había llegado.
+    property var pendientes: ({})
+    /// Con otra selección, lo pendiente de la anterior ya no se enseña. Se
+    /// compara así y no con `onIdsChanged` porque rehacer la vista avisa de la
+    /// selección aunque siga siendo la misma.
+    /// Van todos los ids: con la cantidad y los extremos, cambiar uno de en
+    /// medio por otro pasaba por la misma selección.
+    readonly property string queHay: ids.join(" ")
+    onQueHayChanged: pendientes = ({})
+
+    function esperar(etiqueta, cmd) {
+        if (!cmd) return
+        const p = Object.assign({}, pendientes)
+        p[etiqueta] = cmd
+        pendientes = p
+    }
+
+    Connections {
+        target: nucleo
+        function onItemCambiado() { contar.restart() }
+        function onVistaNueva() { contar.restart(); pedir.restart() }
+        function onTerminado(numero, bien) {
+            for (const t in raiz.pendientes) {
+                if (raiz.pendientes[t] !== numero) continue
+                const p = Object.assign({}, raiz.pendientes)
+                if (bien) p[t] = 0
+                else delete p[t]
+                raiz.pendientes = p
+                contar.restart()
+                pedir.restart()
+                return
+            }
+        }
+        function onEtiquetasElegidasCambio() {
+            raiz.llegadas = raiz.contadas
+            const p = ({})
+            for (const t in raiz.pendientes)
+                if (raiz.pendientes[t] !== 0) p[t] = raiz.pendientes[t]
+            raiz.pendientes = p
+        }
+    }
+
     readonly property var porqueNueva: ({
         "nombre": qsTr("etiqueta nueva, de su nombre"),
         "carpeta": qsTr("etiqueta nueva, de la carpeta de la que vino")
@@ -44,6 +122,11 @@ Column {
     /// «enséñame todo lo que tenga esto».
     signal buscar(string etiqueta)
 
+    /// Si no queda nadie de lo elegido sin ella.
+    function laLlevanTodos(etiqueta) {
+        return cuantos > 0 && cuentaAlDia && cuenta[etiqueta] >= cuantos
+    }
+
     function enfocar() {
         campo.forceActiveFocus()
     }
@@ -59,14 +142,13 @@ Column {
         nucleo.pedirEtiquetas(t.trim())
     }
 
-    // Con varios elegidos, las fichas son las del elemento en foco pero lo que
-    // se hace va a todos. Decirlo es la diferencia entre editar en lote y
-    // quitarle una etiqueta a nueve elementos sin querer.
+    // Con varios elegidos, lo que se hace va a todos. Decirlo es la diferencia
+    // entre editar en lote y quitarle una etiqueta a nueve elementos sin querer.
     Text {
         width: raiz.width
         wrapMode: Text.Wrap
         visible: raiz.cuantos > 1
-        text: qsTr("etiquetas de uno · lo que hagas va a los %1").arg(raiz.cuantos)
+        text: qsTr("lo que hagas va a los %1").arg(raiz.cuantos)
         color: tema.textoTenue
         font.pixelSize: tema.fuente * 0.85
     }
@@ -74,18 +156,24 @@ Column {
     Flow {
         width: raiz.width
         spacing: tema.hueco * 0.5
-        visible: raiz.lista.length > 0
+        visible: raiz.fichas.length > 0
 
         Repeater {
-            model: raiz.lista
+            model: raiz.fichas
             delegate: Rectangle {
                 id: ficha
                 required property string modelData
                 /// El color de su grupo (gestor de etiquetas), o "".
                 readonly property string colorGrupo: nucleo.grupos.length >= 0
                                                      ? nucleo.colorDeEtiqueta(modelData) : ""
+                readonly property bool pendiente: raiz.pendientes[modelData] !== undefined
+                /// Con varios, cuántos la llevan; vacío si la llevan todos.
+                readonly property string parte: raiz.cuantos > 1 && raiz.cuentaAlDia
+                                                && raiz.cuenta[modelData] < raiz.cuantos
+                                                ? raiz.cuenta[modelData] + "/" + raiz.cuantos : ""
                 height: Math.round(tema.fuente * 1.7)
                 width: nombre.implicitWidth + cruz.width + tema.hueco * 1.4
+                       + (ficha.parte.length > 0 ? parte.implicitWidth + tema.hueco * 0.4 : 0)
                        + (colorGrupo.length > 0 ? punto.width + tema.hueco * 0.4 : 0)
                 radius: height / 2
                 color: fichaRaton.containsMouse ? tema.borde : tema.fondo
@@ -113,6 +201,16 @@ Column {
                     color: tema.texto
                     font.pixelSize: tema.fuente * 0.9
                 }
+                Text {
+                    id: parte
+                    anchors.baseline: nombre.baseline
+                    anchors.left: nombre.right
+                    anchors.leftMargin: tema.hueco * 0.4
+                    visible: ficha.parte.length > 0
+                    text: ficha.parte
+                    color: tema.textoTenue
+                    font.pixelSize: tema.fuente * 0.8
+                }
 
                 // Clic: filtrar por ella. Clic derecho: filtrar, dejar fuera
                 // o quitarla del filtro.
@@ -139,8 +237,13 @@ Column {
                     height: parent.height
                     width: Math.round(tema.fuente * 1.3)
 
+                    Rueda {
+                        anchors.centerIn: parent
+                        visible: ficha.pendiente
+                    }
                     Text {
                         anchors.centerIn: parent
+                        visible: !ficha.pendiente
                         text: "×"
                         color: cruzRaton.containsMouse ? tema.seleccion : tema.textoTenue
                         font.pixelSize: tema.fuente
@@ -149,6 +252,9 @@ Column {
                     MouseArea {
                         id: cruzRaton
                         anchors.fill: parent
+                        // Recién cambiada la selección, las fichas son aún las
+                        // de la anterior: quitar una se la quitaría a otros.
+                        enabled: !ficha.pendiente && (raiz.cuantos === 1 || raiz.cuentaAlDia)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: raiz.quitar(ficha.modelData)
@@ -158,12 +264,19 @@ Column {
         }
     }
 
+    Text {
+        visible: raiz.sobran > 0
+        text: qsTr("y %1 más").arg(raiz.sobran)
+        color: tema.textoTenue
+        font.pixelSize: tema.fuente * 0.85
+    }
+
     // Sugeridas: un clic y se pone. Con borde de puntos en el tono tenue para
     // que no se confundan con las que ya tiene.
     Flow {
         width: raiz.width
         spacing: tema.hueco * 0.4
-        visible: nucleo.sugerencias.length > 0
+        visible: nucleo.sugerencias.some(function (s) { return !raiz.laLlevanTodos(s.etiqueta) })
 
         Text {
             height: Math.round(tema.fuente * 1.7)
@@ -177,18 +290,32 @@ Column {
             delegate: Rectangle {
                 id: propuesta
                 required property var modelData
+                readonly property bool pendiente: raiz.pendientes[modelData.etiqueta] !== undefined
+                // Se quita en cuanto la llevan todos, sin esperar a que lleguen
+                // las sugerencias nuevas.
+                visible: !raiz.laLlevanTodos(modelData.etiqueta)
                 height: Math.round(tema.fuente * 1.7)
                 width: texto.implicitWidth + tema.hueco * 1.4
+                       + (pendiente ? girando.width + tema.hueco * 0.4 : 0)
                 radius: height / 2
                 color: propuestaRaton.containsMouse ? tema.borde : "transparent"
                 border.color: propuestaRaton.containsMouse ? tema.seleccion : tema.borde
                 border.width: 1
-                opacity: 0.55 + 0.45 * propuesta.modelData.puntos
+                opacity: pendiente ? 1 : 0.55 + 0.45 * propuesta.modelData.puntos
+                Rueda {
+                    id: girando
+                    visible: propuesta.pendiente
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: tema.hueco * 0.7
+                }
                 Text {
                     id: texto
-                    anchors.centerIn: parent
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right
+                    anchors.rightMargin: tema.hueco * 0.7
                     // Las nuevas en cursiva: ponerla la crea, y conviene verlo.
-                    text: "+ " + propuesta.modelData.etiqueta
+                    text: (propuesta.pendiente ? "" : "+ ") + propuesta.modelData.etiqueta
                     font.italic: propuesta.modelData.nueva === true
                     color: propuestaRaton.containsMouse ? tema.texto : tema.textoTenue
                     font.pixelSize: tema.fuente * 0.9
@@ -196,6 +323,7 @@ Column {
                 MouseArea {
                     id: propuestaRaton
                     anchors.fill: parent
+                    enabled: !propuesta.pendiente
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onContainsMouseChanged: containsMouse

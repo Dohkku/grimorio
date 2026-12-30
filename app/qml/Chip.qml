@@ -19,21 +19,41 @@ Rectangle {
     /// "lista", "color" o "etiquetas" (varias a la vez, cada una dentro o
     /// fuera; se eligen en su propia lista).
     property string modo: "lista"
+    /// Con "grupos" abre el editor de filtros, y enseña los paréntesis puestos,
+    /// que son lo único que no tiene otro botón que lo diga.
+    readonly property bool deGrupos: modo === "grupos"
+    readonly property string frase: modo === "etiquetas" ? Consulta.fraseEtiquetas(ventana.textoBusqueda)
+                                  : deGrupos ? Consulta.fraseGrupos(ventana.textoBusqueda) : ""
+    readonly property bool deFrase: modo === "etiquetas" || deGrupos
+    /// Se pueden poner varios valores, dentro y fuera, sin que el menú se cierre.
+    property bool varias: false
+    readonly property var puestos: varias ? Consulta.valoresDe(ventana.textoBusqueda, campo) : null
+    function nombreDe(v) {
+        for (let i = 0; i < opciones.length; i++) if (opciones[i].valor === v) return opciones[i].texto
+        return otrosNombres[v] || v
+    }
     /// Un chip que no abre nada: se enciende y se apaga (repetidos).
     property string interruptor: ""
 
-    readonly property string valor: modo === "etiquetas" ? "" : Consulta.leer(ventana.textoBusqueda, campo)
-    readonly property int nEtiquetas: modo === "etiquetas" ? Consulta.cuantasEtiquetas(ventana.textoBusqueda) : 0
-    readonly property bool puesto: modo === "etiquetas" ? nEtiquetas > 0 : valor.length > 0
+    readonly property string valor: deFrase ? "" : Consulta.leer(ventana.textoBusqueda, campo)
+    readonly property bool puesto: deFrase ? frase.length > 0
+                                   : varias ? puestos.dentro.length + puestos.fuera.length > 0 : valor.length > 0
     readonly property string valorTexto: {
-        for (let i = 0; i < opciones.length; i++)
-            if (opciones[i].valor === valor) return opciones[i].texto
-        return otrosNombres[valor] || valor
+        if (!varias) return nombreDe(valor)
+        let s = puestos.dentro.map(nombreDe).join(qsTr(" o "))
+        if (puestos.fuera.length > 0)
+            s += (s.length > 0 ? " " : "") + qsTr("sin %1").arg(puestos.fuera.map(nombreDe).join(", "))
+        return s
     }
 
     /// Solo el icono (y la flecha): para barras estrechas. El nombre y lo
     /// puesto salen en el menú al abrirlo.
     property bool soloIcono: false
+    /// Hasta dónde llega el texto, y lo que ocupa el chip con lo justo para
+    /// leerse. La fila de filtros reparte con ellos el sitio que hay.
+    property real topeTexto: tema.fuente * 20
+    readonly property real minimo: tema.fuente * 2 + tema.hueco * 2.4
+                                   + (deFrase || varias ? Math.min(rotulo.implicitWidth, tema.fuente * 8) : rotulo.implicitWidth)
     /// Con su menú abierto son una sola pieza (Liquido.qml): sin marco ni fondo
     /// propios, que se verían dentro de la otra.
     property bool fundido: false
@@ -76,10 +96,14 @@ Rectangle {
             border.width: 1
         }
         Text {
+            id: rotulo
             anchors.verticalCenter: parent.verticalCenter
             visible: !chip.soloIcono
-            text: chip.modo === "etiquetas"
-                  ? (chip.puesto ? chip.titulo + " · " + chip.nEtiquetas : chip.titulo)
+            // Las etiquetas pueden ser muchas: la frase entera está en el menú.
+            width: Math.min(implicitWidth, chip.topeTexto)
+            elide: Text.ElideRight
+            text: chip.deFrase
+                  ? (chip.puesto ? chip.titulo + ": " + chip.frase : chip.titulo)
                   : chip.puesto && chip.interruptor.length === 0 && chip.modo !== "color"
                   ? chip.titulo + ": " + chip.valorTexto : chip.titulo
             color: chip.puesto ? tema.seleccion : tema.texto
@@ -87,7 +111,7 @@ Rectangle {
         }
         Icono {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !chip.puesto && chip.interruptor.length === 0
+            visible: !chip.puesto && chip.interruptor.length === 0 && !chip.deGrupos
             nombre: "abajo"
             color: tema.textoTenue
             width: Math.round(tema.fuente * 0.9)
@@ -109,6 +133,8 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: chip.modo === "etiquetas" ? ventana.quitarFiltroEtiquetas()
+                         : chip.varias ? ventana.filtrarValor(chip.campo, "", 0)
+                         : chip.deGrupos ? ventana.ponerLinea(Consulta.quitarGrupos(ventana.textoBusqueda))
                                                      : ventana.ponerFiltro(chip.campo, "")
             }
         }
@@ -121,6 +147,10 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
+            if (chip.deGrupos) {
+                ventana.editarFiltros()
+                return
+            }
             if (chip.interruptor.length > 0) {
                 ventana.ponerFiltro(chip.campo, chip.puesto ? "" : chip.interruptor)
                 return
@@ -129,6 +159,10 @@ Rectangle {
                 modo: chip.modo,
                 opciones: chip.opciones,
                 actual: chip.valor,
+                estadoDe: !chip.varias ? null : function (v) {
+                    return v === "" ? (chip.puesto ? 0 : 1) : Consulta.estadoValor(ventana.textoBusqueda, chip.campo, v)
+                },
+                alMarcar: function (v, estado) { ventana.filtrarValor(chip.campo, v, estado) },
                 alElegir: function (v) { ventana.ponerFiltro(chip.campo, v) }
             })
         }

@@ -43,7 +43,8 @@
   con un filtro.
 - **Encontrar al instante.** Un buscador que entiende `#etiqueta`,
   `estrellas:>=4`, `tipo:vídeo`, fechas y colores, deja fuera con un menos
-  (`#comida -#picante`) y sugiere mientras escribes. Responde en milisegundos con cien mil elementos.
+  (`#comida -#picante`) y sugiere mientras escribes. O monta el filtro con clics,
+  con grupos de «y» y de «o» unos dentro de otros. Responde en milisegundos con cien mil elementos.
 - **Mirar de verdad.** Visor con zoom hasta el píxel y cuentagotas, onda de
   los sonidos, páginas de los PDF y modelos 3D con ejes como en Blender.
 - **Con el teclado.** Estrellas con los números, `Ctrl+K` para etiquetar,

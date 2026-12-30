@@ -2204,6 +2204,30 @@ mod tests {
     }
 
     #[test]
+    fn con_muchos_elegidos_se_sabe_cuantos_llevan_cada_etiqueta() {
+        // Más de un lote menudo: no hay aviso de cada elemento, así que el
+        // panel depende de la vista nueva, de «hecho» y de esta cuenta.
+        let (_d, raiz, ids) = biblioteca_con(80);
+        let r = Recolector::nuevo();
+        let n = arranca(&raiz, &r);
+        for (quienes, etiqueta) in [(&ids[..], "todos"), (&ids[..3], "tres")] {
+            r.olvida();
+            manda(
+                n,
+                &format!(r#"{{"cmd":"etiquetar","ids":{},"anadir":["{etiqueta}"]}}"#, json(quienes)),
+            );
+            r.espera("hecho");
+        }
+        r.olvida();
+        manda(n, &format!(r#"{{"cmd":"etiquetas_de","ids":{}}}"#, json(&ids)));
+        assert_eq!(
+            r.espera("etiquetas_de")["lista"],
+            serde_json::json!([{"nombre":"todos","n":80},{"nombre":"tres","n":3}])
+        );
+        unsafe { grim_parar(n) };
+    }
+
+    #[test]
     fn quitar_una_etiqueta_buscando_avisa_del_elemento_ademas_de_rehacer() {
         // Buscando, tocar etiquetas rehace la vista. Pero el panel de detalle
         // solo vuelve a pedir la ficha con el aviso del elemento: sin él

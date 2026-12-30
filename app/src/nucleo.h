@@ -54,6 +54,9 @@ class Nucleo : public QObject {
     /// Etiquetas que probablemente les van a lo elegido: `{etiqueta, puntos,
     /// porque}`, las mejores primero. Las de la última `pedirSugerencias`.
     Q_PROPERTY(QVariantList sugerencias READ sugerencias NOTIFY sugerenciasCambio)
+    /// Las etiquetas de lo elegido, con cuántos lleva cada una: `{nombre, n}`,
+    /// las más repetidas primero. Las de la última `pedirEtiquetasDe`.
+    Q_PROPERTY(QVariantList etiquetasElegidas READ etiquetasElegidas NOTIFY etiquetasElegidasCambio)
     Q_PROPERTY(QString ultimoAviso READ ultimoAviso NOTIFY aviso)
 
 public:
@@ -75,6 +78,7 @@ public:
     QVariantList vigiladas() const { return m_vigiladas; }
     QVariantMap ficha() const { return m_ficha; }
     QVariantList sugerencias() const { return m_sugerencias; }
+    QVariantList etiquetasElegidas() const { return m_etiquetasElegidas; }
     int tirados() const { return m_tirados; }
     bool hayAdultos() const { return m_adultos > 0; }
     QVariantList reparto() const { return m_reparto; }
@@ -133,7 +137,8 @@ public:
     Q_INVOKABLE void moverEntreCarpetas(const QStringList &ids, const QString &de,
                                         const QString &a);
     Q_INVOKABLE void estrellas(const QStringList &ids, int valor);
-    Q_INVOKABLE void etiquetar(const QStringList &ids, const QStringList &anadir,
+    /// Devuelve el número del comando, el que luego trae `terminado`.
+    Q_INVOKABLE quint64 etiquetar(const QStringList &ids, const QStringList &anadir,
                                const QStringList &quitar);
     /// Lienzos (ver lienzo.rs). `crearLienzo` devuelve el número del comando:
     /// el id llega con `terminado`.
@@ -221,6 +226,7 @@ public:
     /// cuesta nada: es leer un JSON pequeño en el hilo del núcleo.
     Q_INVOKABLE void pedirFicha(const QString &id);
     Q_INVOKABLE void pedirSugerencias(const QStringList &ids);
+    Q_INVOKABLE void pedirEtiquetasDe(const QStringList &ids);
     /// Mete un tramo ya cortado (derivado `tramo`) como versión de `id`, o
     /// con `suelto` como un elemento aparte, en las carpetas del original.
     Q_INVOKABLE void anadirTramo(const QString &id, const QString &ruta, double desdeMs,
@@ -275,6 +281,7 @@ signals:
     void vigiladasCambiaron();
     void fichaCambio();
     void sugerenciasCambio();
+    void etiquetasElegidasCambio();
     void registroCambio();
     /// Un elemento cambió, con su estado nuevo: estrellas, nombre, etiquetas,
     /// nota y carpetas. Va con los datos dentro para que la interfaz no tenga
@@ -330,6 +337,8 @@ private:
     QVariantMap m_ficha;
     QVariantList m_sugerencias;
     QStringList m_sugerenciasPara;
+    QVariantList m_etiquetasElegidas;
+    quint64 m_cmdElegidas = 0;
     int m_tirados = 0;
     int m_adultos = 0;
     QVariantList m_reparto;

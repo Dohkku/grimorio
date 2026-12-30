@@ -626,6 +626,10 @@
         <source>celdas más grandes (Ctrl+rueda)</source>
         <translation>bigger cells (Ctrl+wheel)</translation>
     </message>
+    <message>
+        <source>avanzado</source>
+        <translation>advanced</translation>
+    </message>
 </context>
 <context>
     <name>BibliotecaNueva</name>
@@ -936,6 +940,17 @@
     </message>
 </context>
 <context>
+    <name>Chip</name>
+    <message>
+        <source> o </source>
+        <translation> or </translation>
+    </message>
+    <message>
+        <source>sin %1</source>
+        <translation>without %1</translation>
+    </message>
+</context>
+<context>
     <name>Desplegable</name>
     <message>
         <source>ordena por cercanía a ese color</source>
@@ -958,16 +973,283 @@
         <translation>no tag matches</translation>
     </message>
     <message>
-        <source>filtrar por esta</source>
+        <source>filtrar por esto</source>
         <translation>filter by this</translation>
     </message>
     <message>
-        <source>dejar fuera esta</source>
-        <translation>exclude this</translation>
+        <source>dejar fuera (clic derecho)</source>
+        <translation>exclude (right click)</translation>
     </message>
     <message>
-        <source>✓ filtra por ella · ⊘ la deja fuera · otro clic la quita</source>
-        <translation>✓ filters by it · ⊘ excludes it · click again to clear</translation>
+        <source>✓ filtra por ella · ⊘ o clic derecho la deja fuera · otro clic la quita</source>
+        <translation>✓ filters by it · ⊘ or right click excludes it · click again to clear</translation>
+    </message>
+    <message>
+        <source>y</source>
+        <translation>and</translation>
+    </message>
+    <message>
+        <source>o</source>
+        <translation>or</translation>
+    </message>
+    <message>
+        <source>sin</source>
+        <translation>without</translation>
+    </message>
+    <message>
+        <source>tiene que cumplir las dos · pulsa para «o»</source>
+        <translation>must match both · click for “or”</translation>
+    </message>
+    <message>
+        <source>basta con una · pulsa para «y»</source>
+        <translation>either one is enough · click for “and”</translation>
+    </message>
+    <message>
+        <source>quitar del filtro</source>
+        <translation>remove from filter</translation>
+    </message>
+    <message>
+        <source>pulsa «o» para exigir las dos, o «y» para que baste con una</source>
+        <translation>click “or” to require both, or “and” to accept either</translation>
+    </message>
+</context>
+<context>
+    <name>EditorFiltros</name>
+    <message>
+        <source>etiqueta</source>
+        <translation>tag</translation>
+    </message>
+    <message>
+        <source>tipo</source>
+        <translation>type</translation>
+    </message>
+    <message>
+        <source>texto</source>
+        <translation>text</translation>
+    </message>
+    <message>
+        <source>estrellas</source>
+        <translation>rating</translation>
+    </message>
+    <message>
+        <source>importado</source>
+        <translation>imported</translation>
+    </message>
+    <message>
+        <source>forma</source>
+        <translation>shape</translation>
+    </message>
+    <message>
+        <source>extensión</source>
+        <translation>extension</translation>
+    </message>
+    <message>
+        <source>ancho</source>
+        <translation>width</translation>
+    </message>
+    <message>
+        <source>alto</source>
+        <translation>height</translation>
+    </message>
+    <message>
+        <source>peso</source>
+        <translation>size</translation>
+    </message>
+    <message>
+        <source>tiene etiquetas</source>
+        <translation>has tags</translation>
+    </message>
+    <message>
+        <source>marcado +18</source>
+        <translation>marked 18+</translation>
+    </message>
+    <message>
+        <source>imágenes</source>
+        <translation>images</translation>
+    </message>
+    <message>
+        <source>vídeos</source>
+        <translation>videos</translation>
+    </message>
+    <message>
+        <source>audio</source>
+        <translation>audio</translation>
+    </message>
+    <message>
+        <source>3D</source>
+        <translation>3D</translation>
+    </message>
+    <message>
+        <source>documentos</source>
+        <translation>documents</translation>
+    </message>
+    <message>
+        <source>fuentes</source>
+        <translation>fonts</translation>
+    </message>
+    <message>
+        <source>páginas web</source>
+        <translation>web pages</translation>
+    </message>
+    <message>
+        <source>lienzos</source>
+        <translation>canvases</translation>
+    </message>
+    <message>
+        <source>hoy</source>
+        <translation>today</translation>
+    </message>
+    <message>
+        <source>ayer</source>
+        <translation>yesterday</translation>
+    </message>
+    <message>
+        <source>7 días</source>
+        <translation>7 days</translation>
+    </message>
+    <message>
+        <source>30 días</source>
+        <translation>30 days</translation>
+    </message>
+    <message>
+        <source>este año</source>
+        <translation>this year</translation>
+    </message>
+    <message>
+        <source>apaisada</source>
+        <translation>landscape</translation>
+    </message>
+    <message>
+        <source>vertical</source>
+        <translation>portrait</translation>
+    </message>
+    <message>
+        <source>cuadrada</source>
+        <translation>square</translation>
+    </message>
+    <message>
+        <source>sí</source>
+        <translation>yes</translation>
+    </message>
+    <message>
+        <source>no</source>
+        <translation>no</translation>
+    </message>
+    <message>
+        <source>alguna de</source>
+        <translation>any of</translation>
+    </message>
+    <message>
+        <source>todas</source>
+        <translation>all of</translation>
+    </message>
+    <message>
+        <source>ninguna de</source>
+        <translation>none of</translation>
+    </message>
+    <message>
+        <source>contiene</source>
+        <translation>contains</translation>
+    </message>
+    <message>
+        <source>no contiene</source>
+        <translation>doesn't contain</translation>
+    </message>
+    <message>
+        <source>no es</source>
+        <translation>is not</translation>
+    </message>
+    <message>
+        <source>es</source>
+        <translation>is</translation>
+    </message>
+    <message>
+        <source>desde</source>
+        <translation>from</translation>
+    </message>
+    <message>
+        <source>hasta</source>
+        <translation>until</translation>
+    </message>
+    <message>
+        <source>en la fecha</source>
+        <translation>on</translation>
+    </message>
+    <message>
+        <source>hace poco</source>
+        <translation>recent</translation>
+    </message>
+    <message>
+        <source>2026-10 o 2026-10-31</source>
+        <translation>2026-10 or 2026-10-31</translation>
+    </message>
+    <message>
+        <source>500k, 10mb…</source>
+        <translation>500k, 10mb…</translation>
+    </message>
+    <message>
+        <source>píxeles</source>
+        <translation>pixels</translation>
+    </message>
+    <message>
+        <source>nombre, nota…</source>
+        <translation>name, note…</translation>
+    </message>
+    <message>
+        <source>editar filtros</source>
+        <translation>edit filters</translation>
+    </message>
+    <message>
+        <source>cerrar (Esc)</source>
+        <translation>close (Esc)</translation>
+    </message>
+    <message>
+        <source>y</source>
+        <translation>and</translation>
+    </message>
+    <message>
+        <source>o</source>
+        <translation>or</translation>
+    </message>
+    <message>
+        <source>se cumplen todas</source>
+        <translation>all must match</translation>
+    </message>
+    <message>
+        <source>basta con una</source>
+        <translation>any one is enough</translation>
+    </message>
+    <message>
+        <source>quitar el grupo</source>
+        <translation>remove group</translation>
+    </message>
+    <message>
+        <source>condición</source>
+        <translation>condition</translation>
+    </message>
+    <message>
+        <source>grupo</source>
+        <translation>group</translation>
+    </message>
+    <message>
+        <source>quitar</source>
+        <translation>remove</translation>
+    </message>
+    <message>
+        <source>elegir…</source>
+        <translation>choose…</translation>
+    </message>
+    <message>
+        <source>quitar la condición</source>
+        <translation>remove condition</translation>
+    </message>
+    <message>
+        <source>quitar todo</source>
+        <translation>clear all</translation>
+    </message>
+    <message>
+        <source>listo</source>
+        <translation>done</translation>
     </message>
 </context>
 <context>
@@ -1111,8 +1393,12 @@
         <translation>items from the same website have it</translation>
     </message>
     <message>
-        <source>etiquetas de uno · lo que hagas va a los %1</source>
-        <translation>tags of one item · what you do applies to all %1</translation>
+        <source>lo que hagas va a los %1</source>
+        <translation>what you do applies to all %1</translation>
+    </message>
+    <message>
+        <source>y %1 más</source>
+        <translation>and %1 more</translation>
     </message>
     <message>
         <source>sugeridas</source>

@@ -169,6 +169,8 @@ pub enum Evento<'a> {
     SugerenciaPila { pares: Vec<SugerenciaJson> },
     /// Las etiquetas que hay, para el autocompletado.
     Etiquetas { cmd: u64, lista: Vec<EtiquetaJson> },
+    /// Las de lo elegido, con cuántos lleva cada una.
+    EtiquetasDe { cmd: u64, lista: Vec<EtiquetaJson> },
     /// Qué se puede deshacer y qué se puede rehacer, con su nombre.
     ///
     /// Va con el título dentro para que el menú pueda decir «Deshacer poner 4
@@ -670,6 +672,11 @@ pub fn etiquetas(aviso: &Aviso, cmd: u64, lista: Vec<(String, u64)>) {
                 .collect(),
         },
     );
+}
+
+pub fn etiquetas_de(aviso: &Aviso, cmd: u64, lista: Vec<(String, u64)>) {
+    let lista = lista.into_iter().map(|(nombre, n)| EtiquetaJson { nombre, n }).collect();
+    manda(aviso, &Evento::EtiquetasDe { cmd, lista });
 }
 
 /// Se manda **después de cada cambio**, no solo cuando se deshace algo: el

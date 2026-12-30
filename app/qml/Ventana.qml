@@ -299,8 +299,10 @@ Window {
     /// un campo con el foco. Los que llevan Ctrl y no chocan con nada —buscar,
     /// etiquetar— se quedan.
     /// Con un lienzo abierto, igual: sus teclas son suyas.
+    /// En el editor de filtros, lo mismo: un Supr ahí no es para la galería.
     /// Retocando un recorte, también: su Ctrl+Z y su Esc son del retoque.
     readonly property bool escribiendo: esCampoDeTexto(activeFocusItem) || visorLienzo.abierto || visor.retocando
+                                       || editorFiltros.abierto
 
     /// Se pregunta por lo que sabe hacer y no por lo que es: `activeFocusItem`
     /// llega como `Item` pelado, y un `instanceof TextInput` contra un tipo de
@@ -1131,6 +1133,21 @@ Window {
         guardarEnDinamica()
     }
 
+    /// Cambia un «y» del filtro de etiquetas por «o», o al revés.
+    function cambiarUnionEtiquetas(g, k) {
+        textoBusqueda = Consulta.cambiarUnion(textoBusqueda, g, k)
+        consultar()
+        guardarEnDinamica()
+    }
+
+    /// La línea del buscador entera, escrita por el editor de filtros.
+    function ponerLinea(t) {
+        textoBusqueda = t
+        consultar()
+        guardarEnDinamica()
+    }
+    function editarFiltros() { editorFiltros.abrir() }
+
     function quitarFiltroEtiquetas() {
         textoBusqueda = Consulta.quitarEtiquetas(textoBusqueda)
         consultar()
@@ -1152,6 +1169,11 @@ Window {
             actual: e === 0 ? "" : String(e),
             alElegir: function (v) { ventana.filtrarEtiqueta(t, Number(v)) }
         })
+    }
+
+    /// Un valor de un campo que admite varios: 1 dentro, -1 fuera, 0 quitarlo.
+    function filtrarValor(campo, valor, estado) {
+        ponerLinea(Consulta.ponerValor(textoBusqueda, campo, valor, estado))
     }
 
     function ponerFiltro(campo, valor) {
@@ -1696,6 +1718,10 @@ Window {
         id: gestorEtiquetas
     }
 
+    EditorFiltros {
+        id: editorFiltros
+    }
+
     // Lo que sale bajo el buscador al escribir: etiquetas, carpetas, filtros.
     AyudanteBusqueda {
         id: ayudanteBusqueda
@@ -2090,6 +2116,7 @@ Window {
     Shortcut {
         sequence: "Escape"
         enabled: !ventana.escribiendo
+                 || (editorFiltros.abierto && !ventana.esCampoDeTexto(ventana.activeFocusItem))
         onActivated: {
             if (confirmacion.abierto) confirmacion.abierto = false
             else if (dialogoBiblioteca.abierto) dialogoBiblioteca.abierto = false
@@ -2098,6 +2125,7 @@ Window {
             else if (preguntaPila.abierto) preguntaPila.abierto = false
             else if (crearVersion.abierto) crearVersion.abierto = false
             else if (desplegable.abierto) desplegable.cerrar()
+            else if (editorFiltros.abierto) editorFiltros.cerrar()
             else if (menuCarpeta.abierto) menuCarpeta.cerrar()
             else if (menuBiblioteca.abierto) menuBiblioteca.cerrar()
             else if (panelAjustes.abierto) panelAjustes.cerrar()

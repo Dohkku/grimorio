@@ -77,6 +77,12 @@ void Nucleo::procesar(const QString &json)
             m_sugerencias = ev.value(QStringLiteral("lista")).toArray().toVariantList();
             emit sugerenciasCambio();
         }
+    } else if (tipo == QLatin1String("etiquetas_de")) {
+        // Igual que las sugerencias: solo la respuesta a lo último pedido.
+        if (quint64(ev.value(QStringLiteral("cmd")).toDouble()) == m_cmdElegidas) {
+            m_etiquetasElegidas = ev.value(QStringLiteral("lista")).toArray().toVariantList();
+            emit etiquetasElegidasCambio();
+        }
     } else if (tipo == QLatin1String("ficha")) {
         m_ficha = ev.toVariantMap();
         m_ficha.remove(QStringLiteral("tipo"));
@@ -528,11 +534,11 @@ void Nucleo::estrellas(const QStringList &ids, int valor)
              { QStringLiteral("valor"), qBound(0, valor, 5) } });
 }
 
-void Nucleo::etiquetar(const QStringList &ids, const QStringList &anadir,
-                       const QStringList &quitar)
+quint64 Nucleo::etiquetar(const QStringList &ids, const QStringList &anadir,
+                          const QStringList &quitar)
 {
-    if (ids.isEmpty()) return;
-    mandar({ { QStringLiteral("cmd"), QStringLiteral("etiquetar") },
+    if (ids.isEmpty()) return 0;
+    return mandar({ { QStringLiteral("cmd"), QStringLiteral("etiquetar") },
              { QStringLiteral("ids"), deLista(ids) },
              { QStringLiteral("anadir"), deLista(anadir) },
              { QStringLiteral("quitar"), deLista(quitar) } });
@@ -723,6 +729,18 @@ void Nucleo::pedirSugerencias(const QStringList &ids)
     }
     mandar({ { QStringLiteral("cmd"), QStringLiteral("sugerir_etiquetas") },
              { QStringLiteral("ids"), QJsonArray::fromStringList(ids) } });
+}
+
+void Nucleo::pedirEtiquetasDe(const QStringList &ids)
+{
+    if (ids.isEmpty()) {
+        m_cmdElegidas = 0;
+        m_etiquetasElegidas.clear();
+        emit etiquetasElegidasCambio();
+        return;
+    }
+    m_cmdElegidas = mandar({ { QStringLiteral("cmd"), QStringLiteral("etiquetas_de") },
+                             { QStringLiteral("ids"), QJsonArray::fromStringList(ids) } });
 }
 
 void Nucleo::pedirFicha(const QString &id)

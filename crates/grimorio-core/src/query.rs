@@ -85,6 +85,13 @@ pub struct Query {
     /// que cumplirse cada grupo.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub alguna_tag: Vec<Vec<String>>,
+    /// Los paréntesis del buscador: `(#a tipo:video | #b estrellas:>=4)` es un
+    /// grupo con dos alternativas y basta con que se cumpla una. Cada grupo
+    /// tiene que cumplirse, y una alternativa puede llevar los suyos. De las
+    /// alternativas solo cuentan las condiciones: ni orden, ni papelera, ni
+    /// carpeta.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grupos: Vec<Vec<Query>>,
     /// Lo que se deja fuera, con un `-` delante: `-#picante`, `-tipo:video`,
     /// `-ext:gif`, `-borrador`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -166,6 +173,7 @@ impl Default for Query {
             familias: Vec::new(),
             tags: Vec::new(),
             alguna_tag: Vec::new(),
+            grupos: Vec::new(),
             sin_tags: Vec::new(),
             sin_familias: Vec::new(),
             sin_exts: Vec::new(),

@@ -190,7 +190,9 @@ Rectangle {
         const campos = ["tipo", "color", "fecha", "estrellas", "orientacion", "repetidos"]
         for (let i = 0; i < campos.length; i++)
             if (Consulta.leer(t, campos[i]).length > 0) n += 1
+        if (Consulta.leer(t, "tipo").length === 0 && Consulta.valoresDe(t, "tipo").fuera.length > 0) n += 1
         if (Consulta.cuantasEtiquetas(t) > 0) n += 1
+        if (Consulta.grupos(t).length > 0) n += 1
         return n
     }
 
@@ -788,14 +790,37 @@ Rectangle {
             }
 
             Row {
+                id: filaChips
+                // Lo que falta (negativo) o sobra con cada chip en lo justo. Lo
+                // que sobra es para las frases; si falta, los que no están
+                // puestos se quedan en su icono.
+                readonly property real sobra: {
+                    let suma = 0
+                    for (let i = 0; i < children.length; i++) {
+                        const c = children[i]
+                        if (c.minimo !== undefined) suma += c.minimo + spacing
+                        else if (c.visible) suma += c.width + spacing
+                    }
+                    return filtros.width - tema.margen - tema.hueco * 2 - filaCeldas.width - suma
+                }
+                readonly property bool compacta: sobra < 0
+                readonly property real topeFrase: {
+                    let n = 0
+                    for (let i = 0; i < children.length; i++)
+                        if ((children[i].deFrase === true || children[i].varias === true) && children[i].puesto) n += 1
+                    return Math.min(tema.fuente * 20, tema.fuente * 8 + Math.max(0, sobra) / Math.max(1, n))
+                }
                 anchors.verticalCenter: parent.verticalCenter
                 x: tema.margen
                 spacing: tema.hueco * 0.5
 
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("tipo")
                     icono: "carpeta"
                     campo: "tipo"
+                    varias: true
+                    topeTexto: filaChips.topeFrase
                     opciones: [
                         { texto: qsTr("todo"), valor: "", icono: "todo" },
                         { texto: qsTr("imágenes"), valor: "imagen", icono: "cuadricula" },
@@ -810,18 +835,22 @@ Rectangle {
                     ].filter(function (o) { return o.valor !== "lienzo" || complementos.activos.lienzo === true || ventana.lienzos.length > 0 })
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("etiquetas")
                     icono: "etiqueta"
                     campo: "etiqueta"
                     modo: "etiquetas"
+                    topeTexto: filaChips.topeFrase
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("color")
                     icono: "color"
                     campo: "color"
                     modo: "color"
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("importado")
                     icono: "fecha"
                     campo: "fecha"
@@ -835,6 +864,7 @@ Rectangle {
                     ]
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("estrellas")
                     icono: "estrella"
                     campo: "estrellas"
@@ -847,6 +877,7 @@ Rectangle {
                     ]
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("forma")
                     icono: "forma"
                     campo: "orientacion"
@@ -858,10 +889,18 @@ Rectangle {
                     ]
                 }
                 Chip {
+                    soloIcono: filaChips.compacta && !puesto
                     titulo: qsTr("repetidos")
                     icono: "repetidos"
                     campo: "repetidos"
                     interruptor: "si"
+                }
+                Chip {
+                    soloIcono: filaChips.compacta && !puesto
+                    titulo: qsTr("avanzado")
+                    icono: "nodos"
+                    modo: "grupos"
+                    topeTexto: filaChips.topeFrase
                 }
                 // Mirando repetidos, la limpieza a un clic (solo copias exactas).
                 Boton {
@@ -874,6 +913,7 @@ Rectangle {
 
             // Cómo se pinta cada celda: con su nombre o sin él, y de qué tamaño.
             Row {
+                id: filaCeldas
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
                 anchors.rightMargin: tema.hueco

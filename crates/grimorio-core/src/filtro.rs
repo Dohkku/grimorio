@@ -8,6 +8,8 @@
 //!
 //! Un `-` delante deja fuera: `#comida -#picante`, `-tipo:video`, `-borrador`.
 //! Una barra entre etiquetas vale cualquiera de ellas: `#comida|postre`.
+//! Entre paréntesis, alternativas enteras separadas por una barra suelta, y
+//! paréntesis dentro de paréntesis: `(#comida tipo:video | estrellas:5)`.
 //!
 //! Regla de diseño: **lo que no se entiende es texto**. Si alguien pega una URL
 //! o escribe `nota:` esperando algo que no existe, el buscador busca esas
@@ -17,25 +19,99 @@
 use crate::medio::Familia;
 use crate::query::{Orientation, Query, SortBy};
 
-/// Trocea respetando las comillas: `etiqueta:"arte generativo"` es un trozo.
-fn trocear(entrada: &str) -> Vec<String> {
+/// Paréntesis dentro de paréntesis, hasta aquí. Nadie escribe tantos; quien
+/// pega un texto con mil no tiene que tumbar el programa.
+const HONDO: usize = 12;
+
+#[derive(Debug, PartialEq)]
+enum Trozo {
+    Suelto(String),
+    /// Lo de dentro de un paréntesis, tal cual, con sus comillas.
+    Grupo(String),
+}
+
+/// Trocea respetando las comillas: `etiqueta:"arte generativo"` es un trozo. Un
+/// paréntesis que abre palabra y se cierra también lo es, con lo que lleve
+/// dentro; si no se cierra, es una letra más.
+fn trocear(entrada: &str) -> Vec<Trozo> {
     let mut out = Vec::new();
     let mut actual = String::new();
     let mut comillas = false;
-    for c in entrada.chars() {
+    let mut hasta = 0;
+    for (i, c) in entrada.char_indices() {
+        if i < hasta {
+            continue;
+        }
         match c {
+            '(' if !comillas && actual.is_empty() && !entrada[..i].ends_with('"') => {
+                match cierre(&entrada[i..]) {
+                    Some(n) => {
+                        out.push(Trozo::Grupo(entrada[i + 1..i + n].to_string()));
+                        hasta = i + n + 1;
+                    }
+                    None => actual.push(c),
+                }
+            }
             '"' => comillas = !comillas,
             c if c.is_whitespace() && !comillas => {
                 if !actual.is_empty() {
-                    out.push(std::mem::take(&mut actual));
+                    out.push(Trozo::Suelto(std::mem::take(&mut actual)));
                 }
             }
             c => actual.push(c),
         }
     }
     if !actual.is_empty() {
-        out.push(actual);
+        out.push(Trozo::Suelto(actual));
     }
+    out
+}
+
+/// Dónde se cierra el paréntesis con el que empieza `s`. Los que van entre
+/// comillas no cuentan.
+fn cierre(s: &str) -> Option<usize> {
+    let mut nivel = 0usize;
+    let mut comillas = false;
+    for (i, c) in s.char_indices() {
+        match c {
+            '"' => comillas = !comillas,
+            '(' if !comillas => nivel += 1,
+            ')' if !comillas => {
+                nivel -= 1;
+                if nivel == 0 {
+                    // Pegado a otra cosa, `(a)b`, no es un grupo: es texto.
+                    let detras = s[i + 1..].chars().next();
+                    return detras.is_none_or(char::is_whitespace).then_some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Las alternativas de un grupo: lo que separa una barra suelta. La de
+/// `#a|b`, pegada, es de la etiqueta.
+fn alternativas(dentro: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut nivel, mut comillas, mut desde) = (0i32, false, 0);
+    for (i, c) in dentro.char_indices() {
+        match c {
+            '"' => comillas = !comillas,
+            '(' if !comillas => nivel += 1,
+            ')' if !comillas => nivel -= 1,
+            '|' if !comillas && nivel == 0 => {
+                let antes = dentro[..i].chars().next_back().is_none_or(char::is_whitespace);
+                let detras = dentro[i + 1..].chars().next().is_none_or(char::is_whitespace);
+                if antes && detras {
+                    out.push(&dentro[desde..i]);
+                    desde = i + 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    out.push(&dentro[desde..]);
     out
 }
 
@@ -191,11 +267,31 @@ fn fecha(v: &str, ahora: u64, desfase_s: i64) -> Option<(Option<u64>, Option<u64
 /// `estrellas:muchas`. Van a la barra de estado en vez de bloquear la
 /// búsqueda, porque quien escribe está a media palabra casi todo el rato.
 pub fn parsear(entrada: &str, base: Query) -> (Query, Vec<String>) {
+    parsear_en(entrada, base, 0)
+}
+
+fn parsear_en(entrada: &str, base: Query, hondo: usize) -> (Query, Vec<String>) {
     let mut q = base;
     let mut avisos = Vec::new();
     let mut libres: Vec<String> = Vec::new();
 
     for trozo in trocear(entrada) {
+        let trozo = match trozo {
+            Trozo::Suelto(t) => t,
+            Trozo::Grupo(_) if hondo >= HONDO => continue,
+            Trozo::Grupo(dentro) => {
+                let mut grupo = Vec::new();
+                for a in alternativas(&dentro).into_iter().filter(|a| !a.trim().is_empty()) {
+                    let (sub, quejas) = parsear_en(a, Query::default(), hondo + 1);
+                    grupo.push(sub);
+                    avisos.extend(quejas);
+                }
+                if !grupo.is_empty() {
+                    q.grupos.push(grupo);
+                }
+                continue;
+            }
+        };
         // `-algo` deja fuera lo que diga `algo`. Un `-` solo es texto.
         let (fuera, trozo) = match trozo.strip_prefix('-') {
             Some(r) if !r.is_empty() && r != "-" => (true, r.to_string()),
@@ -459,6 +555,12 @@ pub fn escribir(q: &Query) -> String {
     if let Some(e) = q.etiquetado {
         partes.push(format!("etiquetado:{}", if e { "si" } else { "no" }));
     }
+    for g in &q.grupos {
+        let alternativas: Vec<String> = g.iter().map(escribir).filter(|a| !a.is_empty()).collect();
+        if !alternativas.is_empty() {
+            partes.push(format!("({})", alternativas.join(" | ")));
+        }
+    }
     partes.join(" ")
 }
 
@@ -484,6 +586,37 @@ mod tests {
         assert_eq!(otra.sin_tags, q.sin_tags);
         assert_eq!(otra.sin_familias, q.sin_familias);
         assert_eq!(otra.sin_texto, q.sin_texto);
+    }
+
+    #[test]
+    fn un_parentesis_son_alternativas_y_caben_unos_dentro_de_otros() {
+        let q = p(r#"gato (#a tipo:video | #"b (c)" (estrellas:5 | -#d)) orden:nombre"#);
+        assert_eq!(q.text.as_deref(), Some("gato"));
+        assert_eq!(q.sort, SortBy::NameAsc);
+        assert_eq!(q.grupos.len(), 1);
+        let g = &q.grupos[0];
+        assert_eq!(g.len(), 2);
+        assert_eq!(g[0].tags, vec!["a"]);
+        assert_eq!(g[0].familias, vec![Familia::Video]);
+        assert_eq!(g[1].tags, vec!["b (c)"]);
+        assert_eq!(g[1].grupos[0].len(), 2);
+        assert_eq!(g[1].grupos[0][1].sin_tags, vec!["d"]);
+        let vuelta = p(&escribir(&p("(#a tipo:video | (estrellas:5 | -#d) #b)")));
+        assert_eq!(vuelta.grupos[0][1].grupos[0][1].sin_tags, vec!["d"]);
+        // La barra pegada sigue siendo de la etiqueta.
+        assert_eq!(p("(#a|b)").grupos[0][0].alguna_tag, vec![vec!["a".to_string(), "b".into()]]);
+    }
+
+    #[test]
+    fn un_parentesis_a_medias_es_texto_y_mil_no_tumban_nada() {
+        assert_eq!(p("foto (1").text.as_deref(), Some("foto (1"));
+        assert_eq!(p("(a)b").text.as_deref(), Some("(a)b"));
+        assert_eq!(p(r#""(a b)""#).text.as_deref(), Some("(a b)"));
+        assert_eq!(p("a) (").text.as_deref(), Some("a) ("));
+        assert!(p("()").grupos.is_empty());
+        assert!(p("( | )").grupos.is_empty());
+        p(&format!("{}a{}", "(".repeat(5000), ")".repeat(5000)));
+        p(&"(".repeat(3000));
     }
 
     #[test]

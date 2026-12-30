@@ -43,7 +43,8 @@ English · [Español](README.es.md)
 - **Find things instantly.** A search box that understands `#tag`,
   `stars:>=4`, `type:video`, dates and colors (in English or in Spanish:
   `estrellas:>=4`, `tipo:vídeo`), excludes with a minus sign
-  (`#food -#spicy`) and suggests as you type. It answers in milliseconds
+  (`#food -#spicy`) and suggests as you type. Or build the filter with clicks,
+  with «and» and «or» groups one inside another. It answers in milliseconds
   with a hundred thousand items.
 - **Really look at things.** A viewer with zoom down to the pixel and a color
   picker, waveforms for audio, pages for PDFs and 3D models with axes like in

@@ -341,6 +341,10 @@ pub enum Comando {
     Ficha {
         id: String,
     },
+    /// Qué etiquetas llevan estos elementos, y cuántos cada una.
+    EtiquetasDe {
+        ids: Vec<String>,
+    },
     /// Etiquetas que probablemente les van a estos elementos.
     SugerirEtiquetas {
         ids: Vec<String>,
@@ -1790,6 +1794,10 @@ pub fn ejecutar(
             eventos::ficha(aviso, id_cmd, lib, &it);
         }
 
+        Comando::EtiquetasDe { ids } => {
+            eventos::etiquetas_de(aviso, id_cmd, lib.index().etiquetas_de(ids)?);
+        }
+
         Comando::SugerirEtiquetas { ids } => {
             let lista = grimorio_core::sugerencias::sugerir(lib, ids, 6)?;
             eventos::sugerencias(aviso, id_cmd, ids, &lista);
@@ -2162,6 +2170,7 @@ fn cambia_la_vista(q: &Query, t: Toca) -> bool {
         || (t.adulto && q.adulto.is_some())
         // Cambiar el orden a mano solo mueve algo si se mira por ese orden.
         || (t.orden && q.sort == SortBy::Manual)
+        || q.grupos.iter().flatten().any(|a| cambia_la_vista(a, t))
 }
 
 /// Aplica un cambio a varios elementos y avisa de la forma que corresponda.
