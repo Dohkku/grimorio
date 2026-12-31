@@ -42,6 +42,15 @@ pub struct Pieza {
     pub x: f64,
     pub y: f64,
     pub w: f64,
+    /// Se mira en gris, o del revés, en este lienzo y solo en él.
+    #[serde(default, skip_serializing_if = "es_no")]
+    pub gris: bool,
+    #[serde(default, skip_serializing_if = "es_no")]
+    pub espejo: bool,
+}
+
+fn es_no(b: &bool) -> bool {
+    !*b
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -104,6 +113,8 @@ fn colocar(lib: &Library, ids: &[String], x: f64, y: f64) -> Vec<Pieza> {
                 x: x + c as f64 * (ANCHO + AIRE),
                 y: hasta[c],
                 w: ANCHO,
+                gris: false,
+                espejo: false,
             };
             hasta[c] += ANCHO * proporcion(it) + AIRE;
             p
@@ -249,7 +260,17 @@ pub fn dibujar(ruta: &Path, bytes: &[u8]) -> Option<DynamicImage> {
                     270 => imageops::rotate270(&i),
                     _ => i,
                 };
-                imageops::resize(&i, pw, ph, imageops::FilterType::Triangle)
+                let mut i = imageops::resize(&i, pw, ph, imageops::FilterType::Triangle);
+                if p.espejo != it.mirror {
+                    imageops::flip_horizontal_in_place(&mut i);
+                }
+                if p.gris {
+                    for px in i.pixels_mut() {
+                        let l = (px[0] as f32 * 0.2126 + px[1] as f32 * 0.7152 + px[2] as f32 * 0.0722).round() as u8;
+                        *px = Rgb([l, l, l]);
+                    }
+                }
+                i
             }
             None => RgbImage::from_pixel(pw, ph, TAPADO),
         };
@@ -323,12 +344,30 @@ mod tests {
     }
 
     #[test]
+    fn el_gris_y_el_espejo_son_del_lienzo_y_no_del_elemento() {
+        let (_d, mut lib, ids) = montar(1);
+        let id = crear(&mut lib, "x", &ids, None).unwrap();
+        let ruta = lib.original_path(&lib.load_item(&id).unwrap());
+        assert!(!std::fs::read_to_string(&ruta).unwrap().contains("gris"), "sin ellos no se escriben");
+        let foto = std::fs::read(lib.original_path(&lib.load_item(&ids[0]).unwrap())).unwrap();
+        let mut ps = piezas(&lib, &id).unwrap();
+        ps[0].gris = true;
+        ps[0].espejo = true;
+        guardar(&mut lib, &id, ps.clone(), true).unwrap();
+        assert_eq!(piezas(&lib, &id).unwrap(), ps);
+        let cara = image::open(lib.preview_path(&id)).unwrap().to_rgb8();
+        let c = cara.get_pixel(cara.width() / 2, cara.height() / 2);
+        assert!(c[0].abs_diff(c[1]) < 4 && c[1].abs_diff(c[2]) < 4, "la cara también, en gris: {c:?}");
+        assert_eq!(foto, std::fs::read(lib.original_path(&lib.load_item(&ids[0]).unwrap())).unwrap());
+    }
+
+    #[test]
     fn guardar_mueve_y_un_archivo_raro_no_rompe_nada() {
         let (_d, mut lib, ids) = montar(1);
         let id = crear(&mut lib, "x", &ids, None).unwrap();
         let mut ps = piezas(&lib, &id).unwrap();
         ps[0].x = -500.0;
-        ps.push(Pieza { id: None, texto: Some("una nota".into()), x: 0.0, y: 0.0, w: 26.0 });
+        ps.push(Pieza { id: None, texto: Some("una nota".into()), x: 0.0, y: 0.0, w: 26.0, gris: false, espejo: false });
         guardar(&mut lib, &id, ps.clone(), false).unwrap();
         assert_eq!(piezas(&lib, &id).unwrap(), ps);
         assert!(guardar(&mut lib, &ids[0], ps, false).is_err(), "una foto no es un lienzo");

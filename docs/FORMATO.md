@@ -115,6 +115,8 @@ bits. Two properties we rely on everywhere:
 - `adult` (only when `true`) marks what safe mode blurs.
 - `rotation` (0, 90, 180 or 270) is the rotation it is viewed with. The
   original is not rotated.
+- `mirror` (only when `true`): it is viewed mirrored, flipped horizontally after
+  rotating it. The original doesn't change either.
 - `marks` are the markers placed on a video or a sound: `ms`, the moment, and
   `name`, its name if it has one.
 - `orden` stores the manual order: for each folder (its id, or `""` for
@@ -166,6 +168,9 @@ item:
   that makes it start where requested). The format is that of the original. A
   section saved «as a new video» carries its `receta` but no `pila`: it is a
   separate item, with the folders, tags and rotation of the original.
+- `receta.vista`, if present, is the rotation the editor already baked into the
+  file (0, 90, 180 or 270, plus 3600 when flipped). It is viewed as is, without
+  its original's `rotation` or `mirror`.
 - `receta.fotograma`, if present, is the millisecond of a video this image
   (a PNG) was taken from. Like a separate section, it has no `pila` and it
   carries the folders, tags and rotation of the video.
@@ -295,5 +300,7 @@ It holds no copies.
   piece is kept and its gap is shown.
 - `x`, `y` and `w` are in table units; the height comes from the item's size. In
   a note (`texto`), `w` is the font size.
+- `gris` (grayscale) and `espejo` (mirrored), when `true`, are how the piece looks
+  on that canvas. The item doesn't change.
 - The order of the list is the drawing order: the last one goes on top.
 - Unlike other originals, this file changes when you edit it.

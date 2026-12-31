@@ -244,6 +244,8 @@ mod tests {
                 duracion_s: None,
                 ruta_ref: None,
                 adulto: false,
+                giro: 0,
+                versiones: 0,
             })
             .collect()
     }

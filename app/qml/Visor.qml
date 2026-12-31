@@ -5,6 +5,8 @@
 // decodificada en el caché, y encima la previsualización de 1024 px cuando
 // llega. Nunca hay un rectángulo vacío esperando al disco.
 import QtQuick
+import "flechas.js" as Flechas
+import "vista.js" as Vista
 import QtQuick.Window
 import "textos.js" as Textos
 
@@ -235,11 +237,13 @@ Item {
         // al pasar con las flechas a algo girado se veía un momento de pie y
         // luego se daba la vuelta.
         Item {
+            id: portada
             readonly property bool deLado: modelo.giroFoco % 180 !== 0
             anchors.centerIn: huecoPortada
             width: deLado ? huecoPortada.height : huecoPortada.width
             height: deLado ? huecoPortada.width : huecoPortada.height
             rotation: modelo.giroFoco
+            transform: Scale { origin.x: portada.width / 2; xScale: Vista.escala(modelo.giroFoco) }
 
             Image {
                 id: borrosa
@@ -288,7 +292,7 @@ Item {
         // en su sitio.
         anchoPista: visor.version ? visor.version.ancho : visor.foco >= 0 ? modelo.anchoDe(visor.foco) : 0
         altoPista: visor.version ? visor.version.alto : visor.foco >= 0 ? modelo.altoDe(visor.foco) : 0
-        giro: modelo.giroFoco
+        giro: visor.giroVisto
         margenArriba: visor.reservaArriba
         margenAbajo: visor.reservaAbajo
         margenLados: visor.reservaLados
@@ -297,6 +301,7 @@ Item {
         retocando: visor.retocando
         puedeHueco: /^(png|webp|gif|svg|avif|jxl|heic|tiff?|ico|tga)$/i.test(visor.version ? visor.version.ext : visor.foco >= 0 ? modelo.extDe(visor.foco) : "")
         onPedirGiro: function (grados) { visor.guardarGiro(grados) }
+        onPedirVoltear: visor.voltear()
         onMenu: function (x, y) { visor.menu(x, y) }
     }
 
@@ -362,7 +367,7 @@ Item {
     Binding {
         target: reproductor.item
         property: "giro"
-        value: modelo.giroFoco
+        value: visor.giroVisto
         when: reproductor.status === Loader.Ready
     }
     Binding {
@@ -396,6 +401,7 @@ Item {
         function onPedirPantallaCompleta() { visor.alternarPantallaCompleta() }
         function onActividad(x, y) { visor.ratonEn(x, y) }
         function onPedirGiro(grados) { visor.guardarGiro(grados) }
+        function onPedirVoltear() { visor.voltear() }
         function onVolumenChanged() { if (visor.rep) ajustes.volumen = visor.rep.volumen }
     }
     // El volumen guardado, el mismo que el del panel de la derecha.
@@ -647,6 +653,7 @@ Item {
                 let a = [
                     { texto: qsTr("girar a la izquierda"), valor: "girarIzq", icono: "girarIzq", atajo: qsTr("Mayús+R") },
                     { texto: qsTr("girar a la derecha"), valor: "girarDer", icono: "girarDer", atajo: "R" },
+                    { texto: qsTr("voltear"), valor: "voltear", icono: "voltear", atajo: qsTr("Mayús+H") },
                     { texto: qsTr("crear versión…"), valor: "version", icono: "pila" }
                 ]
                 a.push({ separador: true },
@@ -887,13 +894,29 @@ Item {
     /// Guarda lo que se ve del vídeo ahora mismo como una imagen aparte.
     function sacarFotograma() {
         if (!esVideo || rep === null) return
-        ventana.sacarFotograma(version ? version.id : idFoco, urlFoco, idFoco, rep.posicionPedida())
+        ventana.sacarFotograma(version ? version.id : idFoco, urlFoco, idFoco, rep.posicionPedida(),
+                               version && version.derecha ? 0 : undefined)
     }
 
     /// El giro se guarda en el elemento: se queda al volver a verlo, en la
     /// malla y en el panel, y se deshace con Ctrl+Z como lo demás.
     function guardarGiro(grados) {
+        if (fija()) return
         if (idFoco.length > 0) nucleo.girar([idFoco], grados)
+    }
+
+    /// Con qué giro se mira lo que hay delante: el de la principal, menos en
+    /// una versión que ya salió girada del editor.
+    readonly property int giroVisto: version && version.derecha ? 0 : modelo.giroFoco
+    /// El giro que se cambia es el de la principal: en una de esas no se vería.
+    function fija() {
+        if (!version || !version.derecha) return false
+        estado.avisar(qsTr("esta versión ya salió así del editor: para girarla, edítala desde el original"))
+        return true
+    }
+    function voltear() {
+        if (fija()) return
+        if (idFoco.length > 0) nucleo.voltear([idFoco])
     }
 
     /// Lo que se puede poner detrás de una imagen con transparencia.
@@ -1062,7 +1085,35 @@ Item {
 
     function mover(paso) {
         const destino = Math.max(0, Math.min(modelo.total - 1, modelo.actual + paso))
-        if (destino !== modelo.actual) modelo.elegir(destino)
+        if (destino === modelo.actual) return false
+        modelo.elegir(destino)
+        pasado = { cuando: Date.now(), hacia: paso < 0 ? -1 : 1 }
+        saltado = { cuando: 0, borde: 0, seguidos: 0 }
+        return true
+    }
+    /// El último cambio de elemento y el último salto dentro de uno: de eso
+    /// depende qué hace la próxima flecha (flechas.js).
+    property var pasado: ({ cuando: 0, hacia: 0 })
+    property var saltado: ({ cuando: 0, borde: 0, seguidos: 0 })
+    property bool pulsacionQuePaso: false
+    function flechaDeLado(sentido, repetida) {
+        const listo = reproductor.status === Loader.Ready, ahora = Date.now()
+        const pos = listo ? rep.posicionPedida() : 0, dura = listo ? rep.duracion : 0
+        const que = Flechas.decidir({
+            sentido: sentido, pos: pos, dura: dura, repetida: repetida, paso: pulsacionQuePaso,
+            haceSalto: ahora - saltado.cuando, seguidos: saltado.seguidos, borde: saltado.borde,
+            hacePase: ahora - pasado.cuando, pase: pasado.hacia
+        })
+        if (que === "nada") return
+        pulsacionQuePaso = que === "pasar" && mover(sentido)
+        if (pulsacionQuePaso || !saltar(sentido * Flechas.SALTO / 1000)) return
+        const llega = pos + sentido * Flechas.SALTO
+        const borde = llega <= 0 ? -1 : dura > 0 && dura - llega <= Flechas.SALTO ? 1 : 0
+        saltado = { cuando: ahora, borde: borde, seguidos: ahora - saltado.cuando < 700 ? saltado.seguidos + 1 : 1 }
+        // Que se sepa que otra más ya no es de este.
+        const vecino = modelo.actual + sentido
+        if (borde === sentido && vecino >= 0 && vecino < modelo.total)
+            rep.letrero = sentido < 0 ? qsTr("otra vez, el anterior") : qsTr("otra vez, el siguiente")
     }
 
     /// Adelantar o atrasar, si lo que hay delante se reproduce.
@@ -1143,7 +1194,8 @@ Item {
             return
         }
         if (evento.key === Qt.Key_H && !(evento.modifiers & Qt.ControlModifier)) {
-            alternarLimpio()
+            if (!conMayus) alternarLimpio()
+            else if (visor.version === null && (visor.esImagen || visor.esVideo)) voltear()
             evento.accepted = true
             return
         }
@@ -1214,13 +1266,20 @@ Item {
         case Qt.Key_Escape: visor.cerrar(); break
         // En una foto las flechas pasan de elemento. Con algo que se reproduce
         // son del reproductor: a los lados, cinco segundos (con Mayúsculas, a
-        // la marca de al lado, o diez si no hay ninguna); arriba y abajo, el volumen. Pasar es Ctrl y flecha.
+        // la marca de al lado, o diez si no hay ninguna); arriba y abajo, el volumen. Contra el principio o el
+        // final, otra flecha pasa de elemento; y desde cualquier sitio, Ctrl y flecha o AvPág y RePág.
         case Qt.Key_Left:
-            if (flechasDelReproductor && !conCtrl) conMayus && visor.hayMarcas ? rep.irAMarca(-1) : visor.saltar(conMayus ? -10 : -5)
+            if (flechasDelReproductor && !conCtrl) {
+                if (!conMayus) visor.flechaDeLado(-1, evento.isAutoRepeat)
+                else visor.hayMarcas ? rep.irAMarca(-1) : visor.saltar(-10)
+            }
             else visor.mover(-1)
             break
         case Qt.Key_Right:
-            if (flechasDelReproductor && !conCtrl) conMayus && visor.hayMarcas ? rep.irAMarca(1) : visor.saltar(conMayus ? 10 : 5)
+            if (flechasDelReproductor && !conCtrl) {
+                if (!conMayus) visor.flechaDeLado(1, evento.isAutoRepeat)
+                else visor.hayMarcas ? rep.irAMarca(1) : visor.saltar(10)
+            }
             else visor.mover(1)
             break
         case Qt.Key_Up:
@@ -1231,7 +1290,9 @@ Item {
             if (flechasDelReproductor) visor.subirVolumen(-1)
             else visor.mover(1)
             break
-        case Qt.Key_Backspace: visor.mover(-1); break
+        case Qt.Key_Backspace:
+        case Qt.Key_PageUp: visor.mover(-1); break
+        case Qt.Key_PageDown: visor.mover(1); break
         // El espacio pasa a la siguiente foto, salvo si lo que hay delante se
         // reproduce: ahí todo el mundo espera que pare y siga.
         case Qt.Key_Space:

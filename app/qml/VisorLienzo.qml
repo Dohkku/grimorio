@@ -13,12 +13,17 @@
 //   Supr                quitar del lienzo
 //   Ctrl+Z · Ctrl+Y     deshacer y rehacer, solo lo de este lienzo
 //   Ctrl+A · F          elegir todo · ver todo
+//   doble clic en una   verla de cerca; otra vez, volver a verlo todo
+//   O · Mayús+O         ordenar en mosaico · juntar sin cambiar tamaños
+//   P                   parar los vídeos, o ponerlos en marcha
+//   G · H               en gris (sin nada elegido, todo) · en espejo
 //   Esc                 cerrar
 //
 // El ratón lo atiende una sola zona que mira qué pieza hay debajo, en vez de
 // una por pieza: con cientos de piezas es bastante más ligero, y así arrastrar
 // varias, el recuadro y la mesa son el mismo gesto con distinto final.
 import QtQuick
+import "acomodar.js" as Acomodar
 
 FocusScope {
     id: lienzo
@@ -51,6 +56,48 @@ FocusScope {
     property var delante: []
 
     ListModel { id: piezas }
+    onZoomChanged: videos.repartir()
+    onMesaXChanged: videos.repartir()
+    onMesaYChanged: videos.repartir()
+    onElegidasChanged: videos.repartir()
+    VideosLienzo {
+        id: videos
+        candidatas: function () {
+            let v = []
+            if (!lienzo.abierto) return v
+            for (let i = 0; i < pintadas.count; i++) {
+                const p = pintadas.itemAt(i)
+                if (!p || !p.foto.esVideo) continue
+                const x = lienzo.mesaX + p.x * lienzo.zoom, y = lienzo.mesaY + p.y * lienzo.zoom
+                const w = p.width * lienzo.zoom, h = p.height * lienzo.zoom
+                if (x < mesa.width && y < mesa.height && x + w > 0 && y + h > 0 && w > 30)
+                    v.push({ pieza: p.foto, primero: p.puesta, lado: w * h })
+            }
+            return v
+        }
+    }
+    readonly property bool hayVideos: {
+        for (let i = 0; i < piezas.count; i++) {
+            const e = elementos[piezas.get(i).pid]
+            if (e && e.movil !== "") return true
+        }
+        return false
+    }
+    function pararVideos() {
+        videos.parados = !videos.parados
+    }
+    function vaciar() {
+        videos.soltar()
+        piezas.clear()
+    }
+    function poner(p) {
+        piezas.append({ pid: p.pid || "", texto: p.texto || "", px: p.px, py: p.py, pw: p.pw,
+                        gris: p.gris === true, espejo: p.espejo === true })
+    }
+    /// Todo en gris, solo para mirar: no se guarda con el lienzo.
+    property bool todoGris: false
+    /// La pieza que se está viendo de cerca, o -1.
+    property int cerca: -1
 
     /// Está cargado y a la vista.
     signal preparado()
@@ -66,7 +113,8 @@ FocusScope {
         atras = []
         delante = []
         nota = -1
-        piezas.clear()
+        todoGris = false
+        vaciar()
         abierto = true
         forceActiveFocus()
         nucleo.abrirLienzo(id)
@@ -80,7 +128,7 @@ FocusScope {
         sucio = tocado = false
         abierto = false
         listo = false
-        piezas.clear()
+        vaciar()
         propuestas.clear()
         datosPropuestas = []
         sitios = []
@@ -92,8 +140,12 @@ FocusScope {
         for (let i = 0; i < piezas.count; i++) {
             const p = piezas.get(i)
             const r = function (n) { return Math.round(n * 10) / 10 }
-            v.push(p.pid.length > 0 ? { id: p.pid, x: r(p.px), y: r(p.py), w: r(p.pw) }
-                                    : { texto: p.texto, x: r(p.px), y: r(p.py), w: r(p.pw) })
+            const o = { x: r(p.px), y: r(p.py), w: r(p.pw) }
+            if (p.pid.length > 0) o.id = p.pid
+            else o.texto = p.texto
+            if (p.gris) o.gris = true
+            if (p.espejo) o.espejo = true
+            v.push(o)
         }
         return v
     }
@@ -101,10 +153,10 @@ FocusScope {
     function cargar(lista) {
         nota = -1
         elegidas = ({})
-        piezas.clear()
+        vaciar()
         for (let i = 0; i < lista.length; i++) {
             const p = lista[i]
-            piezas.append({ pid: p.id || "", texto: p.texto || "", px: p.x, py: p.y, pw: p.w })
+            poner({ pid: p.id, texto: p.texto, px: p.x, py: p.y, pw: p.w, gris: p.gris, espejo: p.espejo })
         }
     }
 
@@ -155,7 +207,7 @@ FocusScope {
         let hasta = Array(n).fill(caida.y), e = {}
         for (let i = 0; i < ids.length; i++) {
             const c = hasta.indexOf(Math.min.apply(null, hasta))
-            piezas.append({ pid: ids[i], texto: "", px: caida.x + c * 280, py: hasta[c], pw: 260 })
+            poner({ pid: ids[i], px: caida.x + c * 280, py: hasta[c], pw: 260 })
             hasta[c] += 260 * elementos[ids[i]].proporcion + 20
             e[piezas.count - 1] = true
         }
@@ -171,7 +223,7 @@ FocusScope {
             return
         }
         apuntar()
-        piezas.append({ pid: id, texto: "", px: x, py: y, pw: w })
+        poner({ pid: id, px: x, py: y, pw: w })
         let e = {}
         e[piezas.count - 1] = true
         elegidas = e
@@ -317,8 +369,10 @@ FocusScope {
         const v = indices()
         if (v.length === 0) return
         apuntar()
+        videos.soltar()
         elegidas = ({})
         for (let k = v.length - 1; k >= 0; k--) piezas.remove(v[k])
+        videos.repartir()
         cambiado()
     }
     function alFrente(si) {
@@ -339,9 +393,98 @@ FocusScope {
         elegidas = e
     }
 
+    // ------------------------------------------------------------ ordenar
+    /// Las elegidas, o todas si no hay al menos dos.
+    function cuales() {
+        if (cuantas > 1) return indices()
+        let v = []
+        for (let i = 0; i < piezas.count; i++) v.push(i)
+        return v
+    }
+    /// Mueve piezas a la vez y a la vista: se ve de dónde sale cada una.
+    property bool moviendose: false
+    Timer { id: finMovimiento; interval: 340 * tema.ritmo; onTriggered: lienzo.moviendose = false }
+
+    /// Coloca las imágenes: "mosaico", llenando filas sin huecos; "juntas", sin
+    /// tocarles el tamaño; "altura", todas igual de altas. Las notas van debajo,
+    /// para que ninguna imagen las tape.
+    function ordenar(como) {
+        const v = cuales()
+        const cajas = v.map(function (i) {
+            const p = piezas.get(i)
+            return { i: i, nota: p.pid.length === 0, x: p.px, y: p.py, w: anchoDe(i), h: altoDe(i) }
+        })
+        let fotos = cajas.filter(function (c) { return !c.nota })
+        const notas = cajas.filter(function (c) { return c.nota })
+        if (fotos.length < 2) return
+        fotos = Acomodar.lectura(fotos).map(function (k) { return fotos[k] })
+        const x0 = Math.min.apply(null, cajas.map(function (c) { return c.x }))
+        const y0 = Math.min.apply(null, cajas.map(function (c) { return c.y }))
+        const area = fotos.reduce(function (a, c) { return a + c.w * c.h }, 0)
+        const aspecto = Math.max(0.5, Math.min(2.5, aLaVista / Math.max(1, mesa.height)))
+        let sitios
+        if (como === "mosaico") {
+            sitios = Acomodar.mosaico(fotos.map(function (c) { return c.w / c.h }), area, aspecto)
+        } else {
+            if (como === "altura") {
+                // La altura con la que siguen ocupando lo mismo entre todas.
+                const h = Math.sqrt(area / fotos.reduce(function (a, c) { return a + c.w / c.h }, 0))
+                for (let k = 0; k < fotos.length; k++) { fotos[k].w = fotos[k].w / fotos[k].h * h; fotos[k].h = h }
+            }
+            sitios = Acomodar.juntar(fotos, aspecto)
+        }
+        apuntar()
+        cerca = -1
+        finMovimiento.restart()
+        moviendose = true
+        let abajo = 0
+        for (let k = 0; k < fotos.length; k++) {
+            const c = fotos[k], w = sitios[k].w || c.w
+            piezas.setProperty(c.i, "px", x0 + sitios[k].x)
+            piezas.setProperty(c.i, "py", y0 + sitios[k].y)
+            piezas.setProperty(c.i, "pw", w)
+            abajo = Math.max(abajo, sitios[k].y + w * c.h / c.w)
+        }
+        let x = 0
+        const aire = Math.sqrt(area) * 0.03
+        for (let k = 0; k < notas.length; k++) {
+            piezas.setProperty(notas[k].i, "px", x0 + x)
+            piezas.setProperty(notas[k].i, "py", y0 + abajo + aire)
+            x += notas[k].w + aire
+        }
+        cambiado()
+        if (cuantas < 2) verTodo()
+    }
+
+    /// Pone o quita `que` ("gris" o "espejo") a las imágenes elegidas: si ya lo
+    /// tienen todas, se quita.
+    function alternarEn(que) {
+        const v = indices().filter(function (i) { return piezas.get(i).pid.length > 0 })
+        if (v.length === 0) return
+        const si = v.some(function (i) { return !piezas.get(i)[que] })
+        apuntar()
+        for (let k = 0; k < v.length; k++) piezas.setProperty(v[k], que, si)
+        cambiado()
+    }
+    function agrisar() {
+        if (cuantas > 0) alternarEn("gris")
+        else todoGris = !todoGris
+    }
+
+    /// Una pieza llenando la mesa; si ya lo hace, de vuelta a verlo todo.
+    function verDeCerca(i) {
+        if (cerca === i) { verTodo(); return }
+        const p = piezas.get(i), w = anchoDe(i), h = altoDe(i), aire = tema.fuente * 2
+        zoom = Math.max(zoomMin, Math.min(zoomMax, (aLaVista - aire * 2) / w, (mesa.height - aire * 2) / h))
+        mesaX = aLaVista / 2 - (p.px + w / 2) * zoom
+        mesaY = mesa.height / 2 - (p.py + h / 2) * zoom
+        cerca = i
+    }
+
     /// Lo que el panel de buscar no tapa.
     readonly property real aLaVista: mesa.width - (ventana.panelDeBuscar.abierto ? ventana.panelDeBuscar.width + tema.margen : 0)
     function verTodo() {
+        cerca = -1
         if (piezas.count === 0) {
             zoom = 1
             mesaX = mesa.width / 2
@@ -368,6 +511,7 @@ FocusScope {
         mesaX = x - (x - mesaX) * z / zoom
         mesaY = y - (y - mesaY) * z / zoom
         zoom = z
+        cerca = -1
     }
 
     // -------------------------------------------------------------- notas
@@ -376,7 +520,7 @@ FocusScope {
     function escribirEn(x, y) {
         soltarNota()
         antesDeNota = JSON.stringify(comoLista())
-        piezas.append({ pid: "", texto: "", px: x, py: y, pw: Math.max(8, Math.round(26 / zoom)) })
+        poner({ px: x, py: y, pw: Math.max(8, Math.round(26 / zoom)) })
         elegidas = ({})
         nota = piezas.count - 1
     }
@@ -418,6 +562,10 @@ FocusScope {
         else if (ctrl && e.key === Qt.Key_Y) rehacer()
         else if (ctrl && e.key === Qt.Key_A) elegirTodo()
         else if (!ctrl && e.key === Qt.Key_F) verTodo()
+        else if (!ctrl && e.key === Qt.Key_O) ordenar((e.modifiers & Qt.ShiftModifier) ? "juntas" : "mosaico")
+        else if (!ctrl && e.key === Qt.Key_G) agrisar()
+        else if (!ctrl && e.key === Qt.Key_P) pararVideos()
+        else if (!ctrl && e.key === Qt.Key_H) alternarEn("espejo")
         else if (e.key === Qt.Key_Space) espacio = true
         else e.accepted = false
     }
@@ -448,6 +596,8 @@ FocusScope {
                     required property real px
                     required property real py
                     required property real pw
+                    required property bool gris
+                    required property bool espejo
                     readonly property bool esNota: pid.length === 0
                     readonly property var el: esNota ? undefined : lienzo.elementos[pid]
                     readonly property bool puesta: lienzo.elegidas[index] === true
@@ -457,43 +607,24 @@ FocusScope {
                     y: py
                     width: esNota ? letras.width : pw
                     height: esNota ? letras.height : pw * (el ? el.proporcion : 0.75)
+                    Behavior on x { enabled: lienzo.moviendose; NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: lienzo.moviendose; NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
+                    Behavior on width { enabled: lienzo.moviendose; NumberAnimation { duration: 260 * tema.ritmo; easing.type: Easing.OutCubic } }
 
-                    Image {
-                        readonly property bool deLado: pieza.el !== undefined && pieza.el.giro % 180 !== 0
-                        readonly property bool tapada: pieza.el !== undefined && pieza.el.adulto && ajustes.modoSeguro
-                        visible: !pieza.esNota
-                        anchors.centerIn: parent
-                        width: deLado ? parent.height : parent.width
-                        height: deLado ? parent.width : parent.height
-                        rotation: pieza.el ? pieza.el.giro : 0
-                        source: pieza.el && pieza.el.previa.length > 0 ? nucleo.urlDeRuta(pieza.el.previa) : ""
-                        asynchronous: true
-                        mipmap: true
-                        // Pequeña mientras se vea pequeña: con cien piezas a la
-                        // vista, cien previas enteras serían cientos de megas.
-                        sourceSize.width: tapada ? 6 : grande ? 0 : 400
-                        property bool grande: false
-                        readonly property bool pideGrande: pieza.pw * lienzo.zoom > 380
-                        onPideGrandeChanged: if (pideGrande) grande = true
-                        Component.onCompleted: if (pideGrande) grande = true
-                        fillMode: Image.Stretch
-                    }
-                    // En la papelera o borrada: su hueco, que es donde volverá.
-                    Rectangle {
+                    readonly property Item foto: retrato
+                    PiezaLienzo {
+                        id: retrato
                         anchors.fill: parent
-                        visible: !pieza.esNota && lienzo.listo && (pieza.el === undefined || pieza.el.previa.length === 0)
-                        color: "transparent"
-                        border.color: tema.borde
-                        border.width: 1 / lienzo.zoom
-                        Text {
-                            anchors.centerIn: parent
-                            width: parent.width * 0.9
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: pieza.el ? pieza.el.nombre : qsTr("en la papelera")
-                            color: tema.textoTenue
-                            font.pixelSize: Math.max(1, pieza.width * 0.06)
-                        }
+                        original: pieza.el ? nucleo.urlDeRuta(pieza.el.original) : ""
+                        quieto: videos.parados
+                        onEsVideoChanged: videos.repartir()
+                        visible: !pieza.esNota
+                        el: pieza.el
+                        fuente: pieza.el && pieza.el.previa.length > 0 ? nucleo.urlDeRuta(pieza.el.previa) : ""
+                        gris: pieza.gris || lienzo.todoGris
+                        espejo: pieza.espejo
+                        sabido: lienzo.listo
+                        zoom: lienzo.zoom
                     }
                     TextEdit {
                         id: letras
@@ -513,13 +644,20 @@ FocusScope {
                         Component.onCompleted: if (escribiendo) forceActiveFocus()
                         Keys.onEscapePressed: lienzo.soltarNota()
                     }
+                    // En tamaño de pantalla y encogido, y no con el borde partido
+                    // por el zoom: por debajo de medio píxel, `Rectangle` lo da
+                    // por cero y pinta el centro de negro.
                     Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -2 / lienzo.zoom
+                        x: -2 / lienzo.zoom
+                        y: x
+                        width: pieza.width * lienzo.zoom + 4
+                        height: pieza.height * lienzo.zoom + 4
+                        scale: 1 / lienzo.zoom
+                        transformOrigin: Item.TopLeft
                         visible: pieza.puesta || lienzo.nota === pieza.index
                         color: "transparent"
                         border.color: tema.seleccion
-                        border.width: 2 / lienzo.zoom
+                        border.width: 2
                     }
                 }
             }
@@ -700,6 +838,7 @@ FocusScope {
                 const i = lienzo.piezaEn(p.x, p.y)
                 if (i < 0) lienzo.escribirEn(p.x, p.y)
                 else if (piezas.get(i).pid.length === 0) lienzo.cambiarNota(i)
+                else lienzo.verDeCerca(i)
             }
             onWheel: function (r) {
                 if (gesto !== "" && gesto !== "mesa") return
@@ -722,15 +861,25 @@ FocusScope {
 
     function menu(x, y, p) {
         let o = []
+        const colocar = cuales().filter(function (i) { return piezas.get(i).pid.length > 0 }).length < 2 ? [] : [
+            { texto: qsTr("ordenar en mosaico"), valor: "mosaico", icono: "justificado", atajo: "O" },
+            { texto: qsTr("juntar sin cambiar tamaños"), valor: "juntas", icono: "cuadricula", atajo: qsTr("Mayús+O") },
+            { texto: qsTr("igualar la altura"), valor: "altura", icono: "ajustar" },
+            { separador: true }]
+        const conFoto = indices().some(function (i) { return piezas.get(i).pid.length > 0 })
         if (cuantas > 0)
-            o = [{ texto: qsTr("traer al frente"), valor: "frente", icono: "pila" },
+            o = (conFoto ? [{ texto: qsTr("en gris"), valor: "gris", icono: "color", atajo: "G" },
+                            { texto: qsTr("en espejo"), valor: "espejo", icono: "voltear", atajo: "H" },
+                            { separador: true }] : []).concat(cuantas > 1 ? colocar : [],
+                [{ texto: qsTr("traer al frente"), valor: "frente", icono: "pila" },
                  { texto: qsTr("mandar al fondo"), valor: "fondo", icono: "pila" },
                  { separador: true },
-                 { texto: qsTr("quitar del lienzo"), valor: "quitar", icono: "cerrar", atajo: qsTr("Supr") }]
+                 { texto: qsTr("quitar del lienzo"), valor: "quitar", icono: "cerrar", atajo: qsTr("Supr") }])
         else
-            o = [{ texto: qsTr("añadir imágenes…"), valor: "anadir", icono: "buscar" },
+            o = colocar.concat([{ texto: qsTr("añadir imágenes…"), valor: "anadir", icono: "buscar" },
                  { texto: qsTr("escribir una nota"), valor: "nota", icono: "lapiz" },
-                 { texto: qsTr("ver todo"), valor: "todo", icono: "pantalla", atajo: "F" }]
+                 { texto: todoGris ? qsTr("ver en color") : qsTr("ver todo en gris"), valor: "gris", icono: "color", atajo: "G" },
+                 { texto: qsTr("ver todo"), valor: "todo", icono: "pantalla", atajo: "F" }])
         if (deQue().length > 0) {
             let con = []
             if (complementos.activos.parecidas === true) con.push({ texto: qsTr("parecidas en mi biblioteca"), valor: "parecidas", icono: "todo" })
@@ -747,6 +896,9 @@ FocusScope {
             else if (v === "quitar") quitar()
             else if (v === "nota") escribirEn(p.x, p.y)
             else if (v === "todo") verTodo()
+            else if (v === "gris") agrisar()
+            else if (v === "espejo") alternarEn("espejo")
+            else if (v === "mosaico" || v === "juntas" || v === "altura") ordenar(v)
         })
     }
 
@@ -810,6 +962,31 @@ FocusScope {
                 texto: qsTr("añadir")
                 activo: ventana.panelDeBuscar.abierto
                 onPulsado: ventana.panelDeBuscar.abierto ? ventana.panelDeBuscar.cerrar() : ventana.panelDeBuscar.abrir("biblioteca", lienzo.deQue())
+            }
+            Boton {
+                anchors.verticalCenter: parent.verticalCenter
+                altura: Math.round(tema.fuente * 2.1)
+                icono: "justificado"
+                texto: qsTr("ordenar")
+                enabled: piezas.count > 1
+                opacity: enabled ? 1 : 0.35
+                pista: qsTr("en mosaico, sin huecos (O)")
+                onPulsado: { lienzo.ordenar("mosaico"); lienzo.forceActiveFocus() }
+            }
+            Boton {
+                anchors.verticalCenter: parent.verticalCenter
+                altura: Math.round(tema.fuente * 2.1)
+                icono: "flotar"
+                texto: qsTr("flotar")
+                pista: qsTr("el lienzo en una ventana siempre encima de las demás")
+                onPulsado: { flotantes.abrirLienzo(lienzo.idLienzo, lienzo.nombre); lienzo.forceActiveFocus() }
+            }
+            BotonIcono {
+                icono: "video"
+                visible: lienzo.hayVideos
+                activo: !videos.parados
+                pista: videos.parados ? qsTr("poner los vídeos en marcha (P)") : qsTr("parar los vídeos (P)")
+                onPulsado: { lienzo.pararVideos(); lienzo.forceActiveFocus() }
             }
             BotonIcono {
                 icono: "restablecer"

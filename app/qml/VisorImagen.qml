@@ -19,6 +19,7 @@
 // Lo que dice el número de abajo es la escala sobre el original: 100 % es un
 // píxel de la foto por píxel de la pantalla, se esté viendo la previa o no.
 import QtQuick
+import "vista.js" as Vista
 
 Item {
     id: vi
@@ -110,6 +111,7 @@ Item {
     onGiroChanged: encajar()
     /// Girar es pedirlo: el visor lo guarda en el elemento y vuelve por `giro`.
     signal pedirGiro(int grados)
+    signal pedirVoltear()
 
     /// Lo que deja libre la interfaz del visor alrededor: la foto se ajusta
     /// y se mueve dentro de lo que queda, y así las estrellas, las versiones
@@ -203,7 +205,7 @@ Item {
     /// Un cuarto de vuelta: 1 a la derecha, -1 a la izquierda. Se vuelve a
     /// ajustar, porque girada ya no cabe donde cabía.
     function girar(sentido) {
-        pedirGiro((giro + 90 * sentido + 360) % 360)
+        pedirGiro(Vista.girada(giro, sentido))
     }
 
     /// Encajar ⇄ 100 %. Si la imagen cabe entera a 100 %, el otro extremo es
@@ -271,6 +273,7 @@ Item {
         width: vi.girada ? hueco.height : hueco.width
         height: vi.girada ? hueco.width : hueco.height
         rotation: vi.giro
+        transform: Scale { origin.x: marco.width / 2; xScale: Vista.escala(vi.giro) }
 
         // Lo que se ve por donde la imagen no tiene nada. Solo el trozo que está
         // en pantalla: acercada, la foto entera son cientos de miles de píxeles.
@@ -568,6 +571,12 @@ Item {
             icono: "girarDer"
             pista: qsTr("girar a la derecha (R)")
             onPulsado: vi.girar(1)
+        }
+        BotonIcono {
+            icono: "voltear"
+            activo: Vista.enEspejo(vi.giro)
+            pista: qsTr("voltear en horizontal (Mayús+H)")
+            onPulsado: vi.pedirVoltear()
         }
     }
 

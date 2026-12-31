@@ -6,6 +6,7 @@
 
 import QtQuick
 import QtQuick.Window
+import "vista.js" as Vista
 import "consulta.js" as Consulta
 import "textos.js" as Textos
 
@@ -563,6 +564,10 @@ Window {
         if (!visorAbierto && modelo.elegidos > 1) { flotarVarios(); return }
         const i = modelo.actual
         if (i < 0) return
+        if (modelo.familiaDe(i) === Textos.LIENZO) {
+            flotantes.abrirLienzo(modelo.idDe(i), modelo.nombreDe(i))
+            return
+        }
         const v = visorAbierto ? visor.version : null
         const rep = visorAbierto ? visor.rep : inspector.rep
         const suena = rep && rep.enMarcha
@@ -572,7 +577,7 @@ Window {
             nombre: modelo.nombreDe(i),
             ext: modelo.extDe(i),
             familia: modelo.familiaDe(i),
-            giro: modelo.giroDe(i),
+            giro: v && v.derecha ? 0 : modelo.giroDe(i),
             ancho: v ? v.ancho : modelo.anchoDe(i),
             alto: v ? v.alto : modelo.altoDe(i),
             desde: suena ? rep.posicion : 0
@@ -647,6 +652,7 @@ Window {
             if (f === Textos.IMAGEN || f === Textos.VIDEO) {
                 ed.push({ texto: qsTr("girar a la izquierda"), valor: "girarIzq", icono: "girarIzq" })
                 ed.push({ texto: qsTr("girar a la derecha"), valor: "girarDer", icono: "girarDer" })
+                ed.push({ texto: qsTr("voltear en horizontal"), corto: qsTr("voltear"), valor: "voltear", icono: "voltear" })
             }
             if (!varios && f === Textos.IMAGEN)
                 ed.push({ texto: qsTr("crear versión…"), valor: "version", icono: "pila" })
@@ -705,8 +711,9 @@ Window {
             break
         }
         case "desapilar": nucleo.desapilar([modelo.idDe(modelo.actual)]); break
-        case "girarIzq": nucleo.girar(modelo.seleccion, (modelo.giroFoco + 270) % 360); break
-        case "girarDer": nucleo.girar(modelo.seleccion, (modelo.giroFoco + 90) % 360); break
+        case "girarIzq": nucleo.girar(modelo.seleccion, Vista.girada(modelo.giroFoco, -1)); break
+        case "girarDer": nucleo.girar(modelo.seleccion, Vista.girada(modelo.giroFoco, 1)); break
+        case "voltear": nucleo.voltear(modelo.seleccion); break
         case "editor": visorAbierto = false; editor.abrir(modelo.actual); break
         case "fondo": quitarFondo(); break
         }
@@ -875,7 +882,7 @@ Window {
         if (v) {
             // Lo que trabaja sobre el archivo de la principal no se ofrece
             // mirando otra: girar o exportar «esto» tocaría lo que no se ve.
-            const deLaPrincipal = ["exportar", "renombrar", "girarIzq", "girarDer",
+            const deLaPrincipal = ["exportar", "renombrar", "girarIzq", "girarDer", "voltear",
                                    "version", "fondo", "editor"]
             opciones = opciones.filter(function (o) { return deLaPrincipal.indexOf(o.valor) < 0 })
             // Sin lo de en medio, dos rayas pueden quedar juntas.
@@ -2168,12 +2175,14 @@ Window {
     /// principal o una versión) y lo guarda como imagen aparte, con las
     /// carpetas y las etiquetas de `idDestino`.
     property var fotogramasPedidos: ({})
-    function sacarFotograma(idVideo, url, idDestino, ms) {
+    /// Con `vista`, el fotograma sale con ese giro y ese espejo ya hechos; sin
+    /// ella, se mira con los del elemento.
+    function sacarFotograma(idVideo, url, idDestino, ms, vista) {
         if (idVideo.length === 0 || String(url).length === 0) return
         ms = Math.max(0, Math.round(ms))
-        const clave = derivados.pedir("fotograma", idVideo, url, { "ms": ms })
+        const clave = derivados.pedir("fotograma", idVideo, url, { "ms": ms, "vista": vista || 0 })
         const p = fotogramasPedidos
-        p[clave] = { id: idDestino, ms: ms }
+        p[clave] = { id: idDestino, ms: ms, vista: vista === undefined ? -1 : vista }
         fotogramasPedidos = p
         estado.avisar(qsTr("sacando el fotograma…"))
     }
@@ -2183,7 +2192,7 @@ Window {
             const p = ventana.fotogramasPedidos[clave]
             if (!p) return
             delete ventana.fotogramasPedidos[clave]
-            if (r.ok) nucleo.anadirFotograma(p.id, r.ruta, p.ms)
+            if (r.ok) nucleo.anadirFotograma(p.id, r.ruta, p.ms, p.vista)
             else estado.avisar(qsTr("no se pudo sacar el fotograma: %1").arg(r.error))
         }
     }

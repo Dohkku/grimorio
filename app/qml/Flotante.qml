@@ -20,6 +20,7 @@
 // lo mínimo y sigue ahí aunque Grimorio se cierre. `dato` es lo que se sabe
 // del elemento; la imagen —el original, o su portada— la pone `image://flotante`.
 import QtQuick
+import "vista.js" as Vista
 import Grimorio
 import "textos.js" as Textos
 
@@ -101,6 +102,7 @@ Window {
     // La imagen o, de un vídeo, un PDF o un modelo, su portada mientras llega
     // lo de verdad.
     Image {
+        id: quieta
         visible: !dato.animada && !flotante.esSonido && !flotante.esLetra
                  && !(flotante.esPdf && pdf.status === Image.Ready)
                  && !(flotante.esModelo && visor3d.triangulos > 0)
@@ -108,17 +110,20 @@ Window {
         width: flotante.tumbada ? parent.height : parent.width
         height: flotante.tumbada ? parent.width : parent.height
         rotation: flotante.giro
+        transform: Scale { origin.x: quieta.width / 2; xScale: Vista.escala(flotante.giro) }
         source: dato.hayImagen ? dato.imagen : ""
         fillMode: Image.PreserveAspectFit
         mipmap: true
         smooth: true
     }
     Loader {
+        id: animada
         active: dato.animada
         anchors.centerIn: parent
         width: flotante.tumbada ? parent.height : parent.width
         height: flotante.tumbada ? parent.width : parent.height
         rotation: flotante.giro
+        transform: Scale { origin.x: animada.width / 2; xScale: Vista.escala(flotante.giro) }
         sourceComponent: AnimatedImage {
             source: dato.url
             fillMode: Image.PreserveAspectFit

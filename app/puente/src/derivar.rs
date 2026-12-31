@@ -40,6 +40,9 @@ pub enum Peticion {
         hasta_ms: u64,
         #[serde(default)]
         exacto: bool,
+        /// El giro y el espejo con los que sale (ver `Item::vista`).
+        #[serde(default)]
+        vista: u16,
     },
     /// Un fotograma de un vídeo, para guardarlo como imagen aparte.
     Fotograma {
@@ -47,6 +50,8 @@ pub enum Peticion {
         id: String,
         ruta: PathBuf,
         ms: u64,
+        #[serde(default)]
+        vista: u16,
     },
     /// Dónde están los fotogramas clave de un vídeo: si un recorte se copia o
     /// se recodifica.
@@ -163,6 +168,7 @@ pub fn responder(peticion: &[u8]) -> Value {
             desde_ms,
             hasta_ms,
             exacto,
+            vista,
             ..
         } => derivado::cortar_tramo(
             &raiz,
@@ -172,13 +178,14 @@ pub fn responder(peticion: &[u8]) -> Value {
                 hasta_ms,
                 exacto,
             },
+            vista,
         )
         .map(|r| json!({ "ruta": r })),
         Peticion::Onda { raiz, id, ruta } => {
             derivado::onda(&raiz, &id, &ruta).map(|r| json!({ "ruta": r }))
         }
-        Peticion::Fotograma { raiz, ruta, ms, .. } => {
-            derivado::fotograma(&raiz, &ruta, ms).map(|r| json!({ "ruta": r }))
+        Peticion::Fotograma { raiz, ruta, ms, vista, .. } => {
+            derivado::fotograma(&raiz, &ruta, ms, vista).map(|r| json!({ "ruta": r }))
         }
         Peticion::Claves { ruta, .. } => {
             derivado::claves_video(&ruta).map(|c| json!({ "claves": c }))

@@ -115,6 +115,8 @@ azar. Dos propiedades que usamos en todas partes:
 - `adult` (solo si es `true`) marca lo que el modo seguro difumina.
 - `rotation` (0, 90, 180 o 270) es el giro con el que se mira. El original no
   se gira.
+- `mirror` (solo si es `true`): se mira en espejo, volteado en horizontal después
+  de girarlo. El original tampoco cambia.
 - `marks` son las marcas puestas en un vídeo o un sonido: `ms`, el momento, y
   `name`, su nombre si lo tiene.
 - `orden` guarda el orden a mano: por cada carpeta (su id, o `""` para
@@ -166,6 +168,9 @@ principal:
   original. Un tramo guardado «como vídeo nuevo» lleva su `receta` pero no
   `pila`: es un elemento aparte, con las carpetas, las etiquetas y el giro
   del original.
+- `receta.vista`, si está, es el giro con el que el editor sacó ya hecho el
+  archivo (0, 90, 180 o 270, más 3600 si va volteado). Se mira tal cual, sin el
+  `rotation` ni el `mirror` de su original.
 - `receta.fotograma`, si está, es el milisegundo de un vídeo del que se
   sacó esta imagen (un PNG). Como un tramo aparte, va sin `pila` y con las
   carpetas, las etiquetas y el giro del vídeo.
@@ -296,5 +301,7 @@ elementos. No lleva copias dentro.
   pieza se conserva y se enseña su hueco.
 - `x`, `y` y `w` van en las unidades de la mesa; el alto sale de las medidas del
   elemento. En una nota (`texto`), `w` es el tamaño de la letra.
+- `gris` y `espejo`, si están a `true`, son cómo se mira la pieza en ese lienzo.
+  El elemento no cambia.
 - El orden de la lista es el de dibujo: lo último queda encima.
 - A diferencia de los demás originales, este archivo cambia al editarlo.

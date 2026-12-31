@@ -37,6 +37,7 @@ fn completo() -> Item {
     it.trashed = true;
     it.adult = true;
     it.rotation = 90;
+    it.mirror = true;
     it.marks = vec![grimorio_core::item::Marca { ms: 1, name: "m".into() }];
     it.pila = Some("01Y".into());
     it.receta = Some(Receta {
@@ -50,6 +51,7 @@ fn completo() -> Item {
             exacto: true,
         }),
         fotograma: Some(3),
+        vista: Some(90),
     });
     it
 }

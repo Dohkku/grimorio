@@ -1789,6 +1789,7 @@ mod tests {
         let r = Recolector::nuevo();
         let n = arranca(&raiz, &r);
         r.espera("vista");
+        r.olvida();
         manda(
             n,
             &format!(
@@ -1796,20 +1797,24 @@ mod tests {
                 texto_json(&alli)
             ),
         );
-        let hasta = Instant::now() + Duration::from_secs(20);
-        let traido = loop {
-            assert!(Instant::now() < hasta, "no llegó");
-            let lib = Library::open(&raiz).unwrap();
-            let hits = lib.index().search(&grimorio_core::Query::default()).unwrap();
-            if let Some(h) = hits.first() {
-                let it = lib.load_item(&h.id).unwrap();
-                if it.stars > 0 {
-                    break it;
-                }
-            }
-            drop(lib);
-            std::thread::sleep(Duration::from_millis(100));
-        };
+        // Parar va por la misma cola: cuando vuelve, el comando ha terminado.
+        // Así no se abre la biblioteca mientras el núcleo importa, que es
+        // escribir en su índice y competir con él por el cerrojo.
+        unsafe { grim_parar(n) };
+        let errores: Vec<String> = r
+            .eventos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|v| v["tipo"] == "error")
+            .map(|v| v.to_string())
+            .collect();
+        assert!(errores.is_empty(), "el núcleo se quejó: {errores:#?}");
+
+        let lib = Library::open(&raiz).unwrap();
+        let hits = lib.index().search(&grimorio_core::Query::default()).unwrap();
+        assert_eq!(hits.len(), 1, "tenía que llegar uno");
+        let traido = lib.load_item(&hits[0].id).unwrap();
         assert_ne!(traido.id, id_alli, "es una copia, con id propio");
         assert_eq!(traido.name, "el gato bueno");
         assert_eq!(traido.tags, vec!["gato".to_string(), "referencia".to_string()]);
@@ -1820,7 +1825,6 @@ mod tests {
         let alla = otra.load_item(&id_alli).unwrap();
         assert!(!alla.trashed);
         assert!(otra.original_path(&alla).exists());
-        unsafe { grim_parar(n) };
     }
 
     #[test]

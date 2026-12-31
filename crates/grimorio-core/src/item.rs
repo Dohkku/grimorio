@@ -123,6 +123,10 @@ pub struct Item {
     /// lo enseña girado en la malla, el panel y el visor.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub rotation: u16,
+    /// Se mira en espejo: lo de la izquierda, a la derecha. Le da la vuelta a lo
+    /// que se ve, después de girarlo. Como el giro, no toca el archivo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mirror: bool,
     /// Las marcas puestas en un vídeo o un sonido, por orden: parten la barra y
     /// se salta de una a otra. El archivo no se toca.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -188,6 +192,11 @@ pub struct Receta {
     /// Si es un fotograma sacado de un vídeo: en qué milisegundo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fotograma: Option<u64>,
+    /// Con qué giro y espejo salió ya hecho el archivo (ver [`Item::vista`]). Lo
+    /// pone el editor, también a cero: quiere decir que el archivo se mira tal
+    /// cual y no como se mira su original.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vista: Option<u16>,
 }
 
 /// Un trozo de un vídeo o de un sonido.
@@ -240,6 +249,7 @@ impl Item {
             trashed: false,
             adult: false,
             rotation: 0,
+            mirror: false,
             marks: Vec::new(),
             pila: None,
             receta: None,
@@ -422,6 +432,25 @@ mod tests {
 
 fn es_cero(v: &u16) -> bool {
     *v == 0
+}
+
+/// Lo que se suma al giro cuando además se mira en espejo.
+///
+/// Los dos viajan en un solo número hasta la pantalla —índice, vista,
+/// eventos— porque siempre van juntos. Son vueltas enteras: a quien solo mire el
+/// giro (`% 180`, o rotar esos grados) el espejo no le cambia nada.
+pub const ESPEJO: u16 = 3600;
+
+impl Item {
+    /// Cómo se mira: el giro, más [`ESPEJO`] si va en espejo.
+    pub fn vista(&self) -> u16 {
+        self.rotation + if self.mirror { ESPEJO } else { 0 }
+    }
+}
+
+/// Un número de [`Item::vista`] leído del índice, por si trae algo raro.
+pub fn vista_normal(v: i64) -> u16 {
+    giro_normal((v % 360) as i32) + if v >= ESPEJO as i64 { ESPEJO } else { 0 }
 }
 
 /// Un giro cualquiera llevado a 0, 90, 180 o 270.

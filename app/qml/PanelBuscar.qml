@@ -6,6 +6,7 @@
 // mismo panel en los dos sitios porque la pregunta es la misma; lo que cambia
 // es qué se hace con la respuesta.
 import QtQuick
+import "vista.js" as Vista
 
 Item {
     id: panel
@@ -519,10 +520,12 @@ Item {
                                 color: tema.fondo
                                 clip: true
                                 Image {
+                                    id: cara
                                     anchors.centerIn: parent
                                     width: hallado.girado ? parent.height : parent.width
                                     height: hallado.girado ? parent.width : parent.height
                                     rotation: hallado.deFuera ? 0 : hallado.modelData.giro
+                                    transform: Scale { origin.x: cara.width / 2; xScale: hallado.deFuera ? 1 : Vista.escala(hallado.modelData.giro) }
                                     source: hallado.deFuera ? nucleo.urlDeRuta(hallado.modelData.miniatura)
                                           : hallado.modelData.previa.length > 0 ? nucleo.urlDeRuta(hallado.modelData.previa) : ""
                                     sourceSize.width: !hallado.deFuera && hallado.modelData.adulto && ajustes.modoSeguro ? 5 : 400

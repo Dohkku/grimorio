@@ -246,6 +246,21 @@ pub fn tira_video(
 
 // ----------------------------------------------------------------- tramos
 
+/// Los filtros de ffmpeg que dejan la imagen como se mira: primero el giro y
+/// después el espejo (ver [`crate::Item::vista`]). Sin nada que hacer, `None`.
+fn filtro_de_vista(vista: u16) -> Option<String> {
+    let mut f = match vista % 360 {
+        90 => vec!["transpose=clock"],
+        180 => vec!["hflip", "vflip"],
+        270 => vec!["transpose=cclock"],
+        _ => vec![],
+    };
+    if vista >= crate::item::ESPEJO {
+        f.push("hflip");
+    }
+    (!f.is_empty()).then(|| f.join(","))
+}
+
 /// Corta un tramo de un vídeo o de un sonido a un archivo nuevo en
 /// `cache/versiones/`, de donde [`crate::Library::anadir_version`] lo mete en
 /// la pila moviéndolo. Va aquí y no en la biblioteca porque puede tardar (el
@@ -257,7 +272,11 @@ pub fn tira_video(
 /// El archivo lleva desde el fotograma clave de antes, pero en MP4 y MOV una
 /// lista de edición hace que se vea desde el punto pedido; otros contenedores
 /// pueden enseñar ese trozo de más. Con `exacto` se recodifica y corta justo.
-pub fn cortar_tramo(raiz: &Path, original: &Path, tramo: crate::Tramo) -> Result<PathBuf> {
+///
+/// `vista` es el giro y el espejo con los que tiene que salir, ya en los
+/// fotogramas y no como una nota del contenedor, que muchos programas no leen:
+/// eso obliga a recodificar la imagen, y el sonido se copia si el corte deja.
+pub fn cortar_tramo(raiz: &Path, original: &Path, tramo: crate::Tramo, vista: u16) -> Result<PathBuf> {
     if tramo.hasta_ms <= tramo.desde_ms {
         return Err(mal(t("el tramo acaba antes de empezar", "the clip ends before it starts")));
     }
@@ -277,12 +296,19 @@ pub fn cortar_tramo(raiz: &Path, original: &Path, tramo: crate::Tramo) -> Result
     let orig = original.to_string_lossy();
     let sal = destino.to_string_lossy();
     let mut args: Vec<&str> = vec!["-v", "error", "-y", "-ss", &desde, "-i", &orig, "-t", &dura];
-    if tramo.exacto {
+    let filtro = filtro_de_vista(vista);
+    if tramo.exacto || filtro.is_some() {
         // Que ffmpeg elija los códecs del contenedor; en MP4 y compañía,
         // H.264 casi sin pérdida y deprisa.
         args.extend_from_slice(&["-map", "0:v?", "-map", "0:a?"]);
         if matches!(ext.as_str(), "mp4" | "m4v" | "mov" | "mkv") {
             args.extend_from_slice(&["-c:v", "libx264", "-crf", "18", "-preset", "veryfast"]);
+        }
+        if let Some(f) = &filtro {
+            args.extend_from_slice(&["-vf", f]);
+            if !tramo.exacto {
+                args.extend_from_slice(&["-c:a", "copy"]);
+            }
         }
     } else {
         // Sin `-avoid_negative_ts make_zero` a propósito: con él, lo que hay
@@ -316,7 +342,9 @@ pub fn cortar_tramo(raiz: &Path, original: &Path, tramo: crate::Tramo) -> Result
 /// segundo antes, se leen solo esos fotogramas, se quedan los que empiezan
 /// hasta el momento pedido y el archivo se reescribe con cada uno: queda el
 /// último.
-pub fn fotograma(raiz: &Path, original: &Path, ms: u64) -> Result<PathBuf> {
+///
+/// Con `vista`, girado y en espejo como diga (ver [`cortar_tramo`]).
+pub fn fotograma(raiz: &Path, original: &Path, ms: u64, vista: u16) -> Result<PathBuf> {
     let dir = raiz.join("cache").join("versiones");
     std::fs::create_dir_all(&dir).map_err(|source| Error::Io {
         path: dir.clone(),
@@ -326,7 +354,11 @@ pub fn fotograma(raiz: &Path, original: &Path, ms: u64) -> Result<PathBuf> {
     let antes = ms.min(500);
     let entra = format!("{:.3}", (ms - antes) as f64 / 1000.0);
     let lee = format!("{:.3}", (antes + 50) as f64 / 1000.0);
-    let filtro = format!("select=lte(t\\,{:.3})", antes as f64 / 1000.0);
+    let mut filtro = format!("select=lte(t\\,{:.3})", antes as f64 / 1000.0);
+    if let Some(f) = filtro_de_vista(vista) {
+        filtro.push(',');
+        filtro.push_str(&f);
+    }
     let orig = original.to_string_lossy();
     let sal = destino.to_string_lossy();
     let args = [
@@ -1087,7 +1119,7 @@ mod tests {
         )
         .unwrap();
         // En 3,95 s se ve el fotograma 39, el que empieza en 3,9.
-        let hecho = fotograma(dir.path(), &mp4, 3_950).unwrap();
+        let hecho = fotograma(dir.path(), &mp4, 3_950, 0).unwrap();
         let esperado = dir.path().join("39.png");
         externo::correr(
             "ffmpeg",
@@ -1103,7 +1135,57 @@ mod tests {
         assert_eq!(a.dimensions(), (160, 90));
         assert!(a == b, "salió otro fotograma");
         // Y en el principio, el primero.
-        assert!(fotograma(dir.path(), &mp4, 0).is_ok());
+        assert!(fotograma(dir.path(), &mp4, 0, 0).is_ok());
+    }
+
+    #[test]
+    fn el_tramo_sale_girado_y_volteado_en_sus_fotogramas() {
+        if !externo::hay("ffmpeg") {
+            eprintln!("sin ffmpeg: prueba saltada");
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let mp4 = dir.path().join("esquina.mp4");
+        // Azul, con la esquina de arriba a la izquierda en rojo, y con sonido.
+        externo::correr(
+            "ffmpeg",
+            &[
+                "-v", "error", "-f", "lavfi", "-i",
+                "color=blue:s=160x96:r=10:d=3,drawbox=0:0:40:40:red:fill", "-f", "lavfi", "-i",
+                "sine=duration=3", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "-y", &mp4.to_string_lossy(),
+            ],
+            Duration::from_secs(60),
+        )
+        .unwrap();
+        // Dónde acaba la esquina roja: (a la derecha, abajo).
+        for (vista, medidas, derecha, abajo) in [
+            (0, (160, 96), false, false),
+            (90, (96, 160), true, false),
+            (180, (160, 96), true, true),
+            (270, (96, 160), false, true),
+            (3600, (160, 96), true, false),
+            (3690, (96, 160), false, false),
+        ] {
+            for exacto in [false, true] {
+                let tr = crate::Tramo { desde_ms: if exacto { 700 } else { 0 }, hasta_ms: 2000, exacto };
+                let r = cortar_tramo(dir.path(), &mp4, tr, vista).unwrap();
+                let foto = image::open(fotograma(dir.path(), &r, 500, 0).unwrap()).unwrap().to_rgb8();
+                assert_eq!(foto.dimensions(), medidas, "vista {vista}");
+                let x = if derecha { medidas.0 - 10 } else { 10 };
+                let y = if abajo { medidas.1 - 10 } else { 10 };
+                assert!(foto.get_pixel(x, y)[0] > 200, "vista {vista}: la esquina roja no está en su sitio");
+                let d = externo::correr_leyendo(
+                    "ffprobe",
+                    &["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", &r.to_string_lossy()],
+                    Duration::from_secs(20),
+                )
+                .unwrap();
+                assert!(d.contains("audio"), "vista {vista}: sin sonido");
+            }
+            // Y el fotograma suelto, igual.
+            let f = image::open(fotograma(dir.path(), &mp4, 500, vista).unwrap()).unwrap();
+            assert_eq!((f.width(), f.height()), medidas);
+        }
     }
 
     #[test]

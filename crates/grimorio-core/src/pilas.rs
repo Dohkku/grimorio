@@ -269,7 +269,7 @@ impl Library {
         }
         let original = self.original_path(&fuente);
         let ext = fuente.ext.to_ascii_lowercase();
-        let tmp = crate::derivado::cortar_tramo(self.root(), &original, tramo)?;
+        let tmp = crate::derivado::cortar_tramo(self.root(), &original, tramo, 0)?;
         let receta = Receta {
             formato: ext,
             calidad: 100,
@@ -277,6 +277,7 @@ impl Library {
             recorte: None,
             tramo: Some(tramo),
             fotograma: None,
+            vista: None,
         };
         let r = self.anadir_version(id, &tmp, &receta);
         let _ = std::fs::remove_file(&tmp);
@@ -362,9 +363,13 @@ impl Library {
         } else {
             item.folders = fuente.folders.clone();
             item.tags = fuente.tags.clone();
-            // Girado como se miraba: un vídeo de pie guardado tumbado se ve
-            // derecho por su giro, y su fotograma tiene que verse igual.
+        }
+        // Girado como se miraba: un vídeo de pie guardado tumbado se ve derecho
+        // por su giro, y lo que sale de él tiene que verse igual. Menos lo que ya
+        // sale girado en el archivo, que se giraría dos veces.
+        if receta.vista.is_none() {
             item.rotation = fuente.rotation;
+            item.mirror = fuente.mirror;
         }
         item.receta = Some(receta.clone());
         item.origin.path = None;
@@ -479,7 +484,13 @@ fn describir(receta: &Receta, hecho: &Item) -> String {
         return t("sin fondo", "no background").into();
     }
     if let Some(tr) = receta.tramo {
-        return format!("{}–{}", reloj(tr.desde_ms), reloj(tr.hasta_ms));
+        let v = receta.vista.unwrap_or(0);
+        let como = match (v % 360 != 0, v >= crate::item::ESPEJO) {
+            (_, true) => t(" volteado", " flipped"),
+            (true, _) => t(" girado", " rotated"),
+            _ => "",
+        };
+        return format!("{}–{}{como}", reloj(tr.desde_ms), reloj(tr.hasta_ms));
     }
     if let Some(ms) = receta.fotograma {
         return format!("{} {}", t("fotograma", "frame"), reloj(ms));
@@ -870,6 +881,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         let v = lib.crear_version(&original, &receta).unwrap();
         let version = lib.load_item(&v).unwrap();
@@ -916,6 +928,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         let out = codificar(&img, "webp", &r).unwrap();
         let back = image::load_from_memory(&out).unwrap();
@@ -931,6 +944,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         assert!(lib.crear_version(&a, &r).is_err());
     }
@@ -970,6 +984,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         let e = lib.estimar_version(&id, &receta).unwrap();
         assert_eq!((e.ancho, e.alto), (400, 267));
@@ -990,6 +1005,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         let perdida = lib.estimar_version(&id, &con(75)).unwrap().peso;
         let sin = lib.estimar_version(&id, &con(100)).unwrap().peso;
@@ -1009,6 +1025,7 @@ mod tests {
             recorte: Some("isnet-general-use".into()),
             tramo: None,
             fotograma: None,
+            vista: None,
         };
         let fuera = foto(d.path(), "recorte.png", 300, 200, 4);
         let v = lib.anadir_version(&id, &fuera, &receta).unwrap();
@@ -1043,6 +1060,7 @@ mod tests {
                 exacto: false,
             }),
             fotograma: None,
+            vista: None,
         };
         let fuera = foto(d.path(), "tramo.png", 300, 200, 4);
         let v = lib.anadir_suelto(&id, &fuera, &receta).unwrap();
@@ -1052,6 +1070,37 @@ mod tests {
         assert_eq!(hecho.folders, vec!["CARPETA".to_string()]);
         assert!(hecho.name.ends_with("(0:03,0–0:10,5)"), "{}", hecho.name);
         assert_eq!(lib.que_se_deshace(), Some("recortar"));
+    }
+
+    #[test]
+    fn lo_que_sale_ya_girado_del_editor_no_se_gira_otra_vez() {
+        let (d, mut lib) = biblioteca();
+        let id = importa(&mut lib, &[foto(d.path(), "clip.png", 300, 200, 3)])[0].clone();
+        let mut it = lib.load_item(&id).unwrap();
+        it.rotation = 90;
+        it.mirror = true;
+        lib.save_item(&it).unwrap();
+        let con = |vista| Receta {
+            formato: "png".into(),
+            calidad: 100,
+            lado: 0,
+            recorte: None,
+            tramo: Some(crate::Tramo { desde_ms: 0, hasta_ms: 2000, exacto: false }),
+            fotograma: None,
+            vista,
+        };
+        for (vista, suelto, se_mira, nombre) in [
+            (Some(3690), false, 0, "(0:00,0–0:02,0 volteado)"),
+            (Some(270), true, 0, "(0:00,0–0:02,0 girado)"),
+            (Some(0), true, 0, "(0:00,0–0:02,0)"),
+            (None, false, 3690, "(0:00,0–0:02,0)"),
+        ] {
+            let fuera = foto(d.path(), "hecho.png", 200, 300, 4);
+            let v = if suelto { lib.anadir_suelto(&id, &fuera, &con(vista)) } else { lib.anadir_version(&id, &fuera, &con(vista)) };
+            let hecho = lib.load_item(&v.unwrap()).unwrap();
+            assert_eq!(hecho.vista(), se_mira, "{vista:?}");
+            assert!(hecho.name.ends_with(nombre), "{}", hecho.name);
+        }
     }
 
     #[test]
@@ -1068,6 +1117,7 @@ mod tests {
             recorte: None,
             tramo: None,
             fotograma: Some(8_040),
+            vista: None,
         };
         let fuera = foto(d.path(), "fotograma.png", 300, 200, 4);
         let v = lib.anadir_suelto(&id, &fuera, &receta).unwrap();

@@ -14,6 +14,7 @@
 // por su id cuando cambia el foco. La vista guarda solo lo que hace falta para
 // pintar cien mil celdas; el panel enseña una cosa cada vez.
 import QtQuick
+import "vista.js" as Vista
 import "textos.js" as Textos
 
 Rectangle {
@@ -283,12 +284,14 @@ Rectangle {
                 clip: true
 
                 Image {
+                    id: caraGrande
                     // Con el giro guardado del elemento, como en la malla.
                     readonly property bool deLado: modelo.giroFoco % 180 !== 0
                     anchors.centerIn: parent
                     width: (deLado ? parent.height : parent.width) - vista.paspartu * 2
                     height: (deLado ? parent.width : parent.height) - vista.paspartu * 2
                     rotation: modelo.giroFoco
+                    transform: Scale { origin.x: caraGrande.width / 2; xScale: Vista.escala(modelo.giroFoco) }
                     visible: inspector.foco >= 0 && inspector.mosaico.length === 0
                     source: inspector.idFoco.length > 0
                             ? "image://grim/" + inspector.idFoco + ventana.cara(inspector.idFoco) : ""

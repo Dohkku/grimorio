@@ -10,10 +10,16 @@
 //   I · O        inicio y fin donde está el cabezal
 //   ← →          un fotograma (una décima en un sonido)
 //   ↑ ↓ · M      volumen, y silencio
+//   R · Mayús+R  girar a la derecha, a la izquierda
+//   Mayús+H      voltear en horizontal
 //   S            guardar el fotograma del cabezal como imagen aparte
 //   Intro        guardar como versión
 //   Mayús+Intro  guardar como vídeo nuevo
 //   Esc          cerrar
+//
+// Se abre con el giro y el espejo que tenga el elemento, y lo que se ve es lo
+// que sale: el vídeo nuevo los lleva en sus fotogramas, y se ve igual en
+// cualquier programa. El original y cómo se mira no cambian.
 //
 // El imán: con él puesto, el inicio y el fin se pegan a tiempos redondos,
 // múltiplos de `ajustes.pasoIman` (medio segundo si no se cambia): un corte
@@ -30,6 +36,7 @@
 // parado y fuera de pantalla, hasta que se vuelve a abrir.
 import QtQuick
 import Grimorio
+import "vista.js" as Vista
 import "textos.js" as Textos
 
 Item {
@@ -59,6 +66,13 @@ Item {
     /// lo que se pidió es un corte justo.
     readonly property bool exacto: esVideo && entrada > 0
         && (claves.length === 0 || !enClave(entrada))
+    /// El giro y el espejo con los que va a salir (vista.js).
+    property int vista: 0
+    readonly property bool deLado: vista % 180 !== 0
+    /// Sacar otra imagen, girada o en espejo, es recodificarla.
+    readonly property bool recodifica: exacto || (esVideo && vista !== 0)
+    function girar(sentido) { vista = Vista.girada(vista, sentido) + (Vista.enEspejo(vista) ? 3600 : 0) }
+    function voltear() { vista = Vista.enEspejo(vista) ? vista - 3600 : vista + 3600 }
     /// Alguien arrastra un asa: la rejilla se enseña más.
     property bool arrastrando: false
     /// El fin sigue al final del vídeo hasta que alguien lo mueve: la
@@ -103,6 +117,7 @@ Item {
         original = modelo.urlDe(i)
         nombre = modelo.nombreDe(i)
         familia = modelo.familiaDe(i)
+        vista = esVideo ? modelo.giroDe(i) : 0
         entrada = 0
         salida = 0
         finAlFinal = true
@@ -213,7 +228,8 @@ Item {
         claveCorte = derivados.pedir("tramo", idElemento, original, {
             "desde_ms": Math.round(entrada),
             "hasta_ms": Math.round(salida),
-            "exacto": exacto
+            "exacto": exacto,
+            "vista": vista
         })
     }
 
@@ -240,7 +256,7 @@ Item {
                 editor.cortando = false
                 if (r.ok) {
                     nucleo.anadirTramo(editor.idElemento, r.ruta, editor.entrada, editor.salida,
-                                       editor.exacto, editor.suelto)
+                                       editor.exacto, editor.suelto, editor.vista)
                     editor.cerrar()
                 } else {
                     editor.error = r.error
@@ -298,9 +314,24 @@ Item {
         onActivated: if (editor.rep) editor.rep.silencio = !editor.rep.silencio
     }
     Shortcut {
+        sequence: "R"
+        enabled: editor.abierto && editor.esVideo && !editor.cortando && !ventana.escribiendo
+        onActivated: editor.girar(1)
+    }
+    Shortcut {
+        sequence: "Shift+R"
+        enabled: editor.abierto && editor.esVideo && !editor.cortando && !ventana.escribiendo
+        onActivated: editor.girar(-1)
+    }
+    Shortcut {
+        sequence: "Shift+H"
+        enabled: editor.abierto && editor.esVideo && !editor.cortando && !ventana.escribiendo
+        onActivated: editor.voltear()
+    }
+    Shortcut {
         sequence: "S"
         enabled: editor.abierto && editor.esVideo && !ventana.escribiendo
-        onActivated: ventana.sacarFotograma(editor.idElemento, editor.original, editor.idElemento, editor.cabezal)
+        onActivated: ventana.sacarFotograma(editor.idElemento, editor.original, editor.idElemento, editor.cabezal, editor.vista)
     }
     Shortcut {
         sequences: ["Return", "Enter"]
@@ -374,6 +405,7 @@ Item {
     Binding { target: reproductor.item; property: "soloSonido"; value: !editor.esVideo; when: reproductor.status === Loader.Ready }
     Binding { target: reproductor.item; property: "conMandos"; value: false; when: reproductor.status === Loader.Ready }
     Binding { target: reproductor.item; property: "enPantalla"; value: editor.abierto; when: reproductor.status === Loader.Ready }
+    Binding { target: reproductor.item; property: "giro"; value: editor.vista; when: reproductor.status === Loader.Ready }
     Binding { target: reproductor.item; property: "bucle"; value: false; when: reproductor.status === Loader.Ready }
     // El volumen guardado, el mismo que el del visor y el del panel.
     Binding { target: reproductor.item; property: "volumen"; value: ajustes.volumen; when: reproductor.status === Loader.Ready }
@@ -435,7 +467,8 @@ Item {
                     readonly property bool lista: editor.esVideo && t.ok === true && tiraEntera.status === Image.Ready
                     readonly property real fotoAncho: lista ? tiraEntera.sourceSize.width / t.columnas : 1
                     readonly property real fotoAlto: lista ? tiraEntera.sourceSize.height / t.filas : 1
-                    readonly property real celda: height * fotoAncho / Math.max(1, fotoAlto)
+                    readonly property real celda: editor.deLado ? height * fotoAlto / Math.max(1, fotoAncho)
+                                                                : height * fotoAncho / Math.max(1, fotoAlto)
                     readonly property int cuantas: lista ? Math.max(1, Math.ceil(width / celda)) : 0
                     Image {
                         id: tiraEntera
@@ -447,21 +480,31 @@ Item {
                     Repeater {
                         model: fotos.cuantas
                         delegate: Item {
+                            id: foto
                             required property int index
                             readonly property real segundos: (index + 0.5) * editor.dur / 1000 / fotos.cuantas
                             readonly property int n: Math.min(fotos.t.n - 1, Math.floor(segundos / fotos.t.cadaS))
-                            readonly property real escala: fotos.height / fotos.fotoAlto
+                            readonly property real escala: (editor.deLado ? fotos.celda : fotos.height) / fotos.fotoAlto
                             width: fotos.celda
                             height: fotos.height
-                            clip: true
-                            Image {
-                                source: tiraEntera.source
-                                asynchronous: true
-                                cache: true
-                                width: tiraEntera.sourceSize.width * parent.escala
-                                height: tiraEntera.sourceSize.height * parent.escala
-                                x: -(parent.n % fotos.t.columnas) * fotos.fotoAncho * parent.escala
-                                y: -Math.floor(parent.n / fotos.t.columnas) * fotos.fotoAlto * parent.escala
+                            // Cada uno, girado y volteado como va a salir.
+                            Item {
+                                id: marco
+                                anchors.centerIn: parent
+                                width: editor.deLado ? parent.height : parent.width
+                                height: editor.deLado ? parent.width : parent.height
+                                rotation: editor.vista
+                                transform: Scale { origin.x: marco.width / 2; xScale: Vista.escala(editor.vista) }
+                                clip: true
+                                Image {
+                                    source: tiraEntera.source
+                                    asynchronous: true
+                                    cache: true
+                                    width: tiraEntera.sourceSize.width * foto.escala
+                                    height: tiraEntera.sourceSize.height * foto.escala
+                                    x: -(foto.n % fotos.t.columnas) * fotos.fotoAncho * foto.escala
+                                    y: -Math.floor(foto.n / fotos.t.columnas) * fotos.fotoAlto * foto.escala
+                                }
                             }
                         }
                     }
@@ -724,13 +767,35 @@ Item {
                 width: tema.fuente * 6
                 height: parent.height
             }
+            BotonIcono {
+                visible: editor.esVideo
+                enabled: !editor.cortando
+                icono: "girarIzq"
+                pista: qsTr("girar a la izquierda (Mayús+R)")
+                onPulsado: editor.girar(-1)
+            }
+            BotonIcono {
+                visible: editor.esVideo
+                enabled: !editor.cortando
+                icono: "girarDer"
+                pista: qsTr("girar a la derecha (R)")
+                onPulsado: editor.girar(1)
+            }
+            BotonIcono {
+                visible: editor.esVideo
+                enabled: !editor.cortando
+                icono: "voltear"
+                activo: Vista.enEspejo(editor.vista)
+                pista: qsTr("voltear en horizontal (Mayús+H)")
+                onPulsado: editor.voltear()
+            }
             Boton {
                 visible: editor.esVideo
                 icono: "fotograma"
                 texto: qsTr("guardar fotograma")
                 pista: qsTr("el fotograma del cabezal, como imagen aparte en tu biblioteca (S)")
                 onPulsado: ventana.sacarFotograma(editor.idElemento, editor.original,
-                                                  editor.idElemento, editor.cabezal)
+                                                  editor.idElemento, editor.cabezal, editor.vista)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -749,9 +814,10 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: editor.esVideo || editor.error.length > 0 || editor.cortando
-                text: editor.cortando ? (editor.exacto ? qsTr("recodificando…") : qsTr("cortando…"))
+                text: editor.cortando ? (editor.recodifica ? qsTr("recodificando…") : qsTr("cortando…"))
                       : editor.error.length > 0 ? editor.error
                       : editor.exacto ? qsTr("corte justo: se recodifica, tarda un poco más")
+                      : editor.recodifica ? qsTr("sale como lo ves: se recodifica, tarda un poco más")
                       : qsTr("corte instantáneo, sin recodificar")
                 color: editor.error.length > 0 && !editor.cortando ? tema.seleccion : tema.textoTenue
                 font.pixelSize: tema.fuente * 0.9

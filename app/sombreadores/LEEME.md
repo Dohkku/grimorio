@@ -30,6 +30,8 @@ qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o color.frag.qsb color.frag
   `qsb` also works if told to write the 6.4 format: `qsb --qsbversion 64 …`.
 - `escaner.frag`: the light that goes over an image while the program looks at
   it. Used by `Escaner.qml`.
+- `gris.frag`: an image in grayscale, by its luminance. Used by
+  `PiezaLienzo.qml`.
 - `deshacer.frag`: an image's background falling apart. Used by the viewer.
 - `desvanecer.frag`: fades a scrolling sheet at the top and bottom where there
   is more, instead of cutting it at the edge. Used by the settings.

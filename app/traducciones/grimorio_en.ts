@@ -1346,6 +1346,22 @@
         <source>entra en la pila del original, que no se toca (Intro)</source>
         <translation>goes into the original&apos;s stack, which is not touched (Enter)</translation>
     </message>
+    <message>
+        <source>girar a la izquierda (Mayús+R)</source>
+        <translation>rotate left (Shift+R)</translation>
+    </message>
+    <message>
+        <source>girar a la derecha (R)</source>
+        <translation>rotate right (R)</translation>
+    </message>
+    <message>
+        <source>voltear en horizontal (Mayús+H)</source>
+        <translation>flip horizontally (Shift+H)</translation>
+    </message>
+    <message>
+        <source>sale como lo ves: se recodifica, tarda un poco más</source>
+        <translation>comes out as you see it: it is re-encoded, takes a little longer</translation>
+    </message>
 </context>
 <context>
     <name>ElegirCarpeta</name>
@@ -3776,6 +3792,10 @@ preparing a copy to watch it (only the first time)…</translation>
         <source>pantalla completa (F o doble clic)</source>
         <translation>full screen (F or double click)</translation>
     </message>
+    <message>
+        <source>voltear en horizontal (Mayús+H)</source>
+        <translation>flip horizontally (Shift+H)</translation>
+    </message>
 </context>
 <context>
     <name>Tutorial</name>
@@ -4282,6 +4302,14 @@ preparing a copy to watch it (only the first time)…</translation>
         <source>editor</source>
         <translation>editor</translation>
     </message>
+    <message>
+        <source>voltear en horizontal</source>
+        <translation>flip horizontally</translation>
+    </message>
+    <message>
+        <source>voltear</source>
+        <translation>flip</translation>
+    </message>
 </context>
 <context>
     <name>Vigilancia</name>
@@ -4572,6 +4600,26 @@ sudo apt install qml6-module-qtmultimedia</translation>
         <source>Mayús+R</source>
         <translation>Shift+R</translation>
     </message>
+    <message>
+        <source>otra vez, el anterior</source>
+        <translation>again for the previous one</translation>
+    </message>
+    <message>
+        <source>otra vez, el siguiente</source>
+        <translation>again for the next one</translation>
+    </message>
+    <message>
+        <source>voltear</source>
+        <translation>flip</translation>
+    </message>
+    <message>
+        <source>Mayús+H</source>
+        <translation>Shift+H</translation>
+    </message>
+    <message>
+        <source>esta versión ya salió así del editor: para girarla, edítala desde el original</source>
+        <translation>this version already came out of the editor like this: to rotate it, edit it from the original</translation>
+    </message>
 </context>
 <context>
     <name>VisorImagen</name>
@@ -4594,6 +4642,10 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>girar a la derecha (R)</source>
         <translation>rotate right (R)</translation>
+    </message>
+    <message>
+        <source>voltear en horizontal (Mayús+H)</source>
+        <translation>flip horizontally (Shift+H)</translation>
     </message>
 </context>
 <context>
@@ -4685,6 +4737,62 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>al 100 %</source>
         <translation>to 100 %</translation>
+    </message>
+    <message>
+        <source>ordenar en mosaico</source>
+        <translation>arrange as a mosaic</translation>
+    </message>
+    <message>
+        <source>juntar sin cambiar tamaños</source>
+        <translation>pack without resizing</translation>
+    </message>
+    <message>
+        <source>Mayús+O</source>
+        <translation>Shift+O</translation>
+    </message>
+    <message>
+        <source>igualar la altura</source>
+        <translation>match heights</translation>
+    </message>
+    <message>
+        <source>en gris</source>
+        <translation>grayscale</translation>
+    </message>
+    <message>
+        <source>en espejo</source>
+        <translation>mirrored</translation>
+    </message>
+    <message>
+        <source>ver en color</source>
+        <translation>see in color</translation>
+    </message>
+    <message>
+        <source>ver todo en gris</source>
+        <translation>see everything in grayscale</translation>
+    </message>
+    <message>
+        <source>ordenar</source>
+        <translation>arrange</translation>
+    </message>
+    <message>
+        <source>en mosaico, sin huecos (O)</source>
+        <translation>as a mosaic, no gaps (O)</translation>
+    </message>
+    <message>
+        <source>flotar</source>
+        <translation>float</translation>
+    </message>
+    <message>
+        <source>el lienzo en una ventana siempre encima de las demás</source>
+        <translation>the canvas in a window always on top of the others</translation>
+    </message>
+    <message>
+        <source>poner los vídeos en marcha (P)</source>
+        <translation>play the videos (P)</translation>
+    </message>
+    <message>
+        <source>parar los vídeos (P)</source>
+        <translation>pause the videos (P)</translation>
     </message>
 </context>
 <context>
@@ -4802,6 +4910,20 @@ sudo apt install qml6-module-qtmultimedia</translation>
     <message>
         <source>analizando el sonido…</source>
         <translation>analyzing the sound…</translation>
+    </message>
+</context>
+<context>
+    <name>FlotanteLienzo</name>
+    <message>
+        <source>este lienzo está vacío</source>
+        <translation>this canvas is empty</translation>
+    </message>
+</context>
+<context>
+    <name>PiezaLienzo</name>
+    <message>
+        <source>en la papelera</source>
+        <translation>in the trash</translation>
     </message>
 </context>
 </TS>

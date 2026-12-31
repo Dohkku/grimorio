@@ -1380,7 +1380,7 @@ where
                 item.pages,
                 item.adult as i32,
                 item.pila,
-                item.rotation,
+                item.vista(),
             ],
             |r| r.get(0),
         )?;
@@ -1540,7 +1540,7 @@ fn hit_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<QueryHit> {
             _ => None,
         },
         adulto: r.get::<_, i64>(17)? != 0,
-        giro: crate::item::giro_normal(r.get::<_, i64>(18)? as i32),
+        giro: crate::item::vista_normal(r.get::<_, i64>(18)?),
         // Lo rellena `search` aparte, de una vez para toda la vista.
         versiones: 0,
     })

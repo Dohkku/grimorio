@@ -235,6 +235,9 @@ pub struct VersionJson {
     pub principal: bool,
     /// Es lo que quedó al quitarle el fondo a otra.
     pub sin_fondo: bool,
+    /// Salió del editor con su giro ya hecho: se mira tal cual, no como la
+    /// principal.
+    pub derecha: bool,
     /// Con qué se hizo, si la hizo Grimorio: «jpg · 1600 px · 82 %».
     pub receta: Option<String>,
 }
@@ -248,6 +251,9 @@ pub struct PiezaJson {
     pub proporcion: f64,
     pub giro: u16,
     pub previa: String,
+    /// "video" o "gif" si se mueve; si no, vacío. Y su archivo, para moverlo.
+    pub movil: &'static str,
+    pub original: String,
     pub adulto: bool,
     pub duracion: u64,
     pub lienzo: bool,
@@ -415,7 +421,7 @@ pub fn item(aviso: &Aviso, cmd: u64, it: &grimorio_core::Item) {
             nota: it.note.as_deref(),
             carpetas: &it.folders,
             adulto: it.adult,
-            giro: it.rotation,
+            giro: it.vista(),
         },
     );
 }
@@ -443,6 +449,7 @@ fn versiones(lib: &Library, it: &grimorio_core::Item) -> Vec<VersionJson> {
         .map(|v| VersionJson {
             ruta: lib.original_path(&v).to_string_lossy().into_owned(),
             principal: v.id == principal,
+            derecha: v.receta.as_ref().is_some_and(|r| r.vista.is_some()),
             sin_fondo: v.receta.as_ref().is_some_and(|r| r.recorte.is_some()),
             receta: v.receta.as_ref().map(|r| {
                 if r.recorte.is_some() {
@@ -495,7 +502,13 @@ fn elementos(lib: &Library, ids: &[String]) -> Vec<PiezaJson> {
         .filter(|i| !i.trashed)
         .map(|i| PiezaJson {
             proporcion: grimorio_core::lienzo::proporcion(&i),
-            giro: i.rotation,
+            giro: i.vista(),
+            movil: match (i.kind, i.ext.as_str()) {
+                (grimorio_core::Familia::Video, _) => "video",
+                (grimorio_core::Familia::Imagen, "gif") => "gif",
+                _ => "",
+            },
+            original: lib.original_path(&i).to_string_lossy().into_owned(),
             previa: Some(lib.preview_path(&i.id))
                 .filter(|p| p.is_file())
                 .map(|p| p.to_string_lossy().into_owned())

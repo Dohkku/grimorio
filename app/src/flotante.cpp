@@ -11,6 +11,7 @@
 #include "visor3d.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageReader>
@@ -28,6 +29,8 @@
 #include <QQuickWindow>
 #include <QTextStream>
 #include <QTimer>
+
+#include <memory>
 
 namespace {
 
@@ -72,7 +75,16 @@ void Flotantes::abrirVarios(const QVariantList &datos)
         lista << o;
     }
     if (lista.isEmpty()) return;
-    const QJsonObject o { { QStringLiteral("raiz"), m_raiz }, { QStringLiteral("datos"), lista } };
+    lanzar({ { QStringLiteral("raiz"), m_raiz }, { QStringLiteral("datos"), lista } });
+}
+
+void Flotantes::abrirLienzo(const QString &id, const QString &nombre)
+{
+    lanzar({ { QStringLiteral("raiz"), m_raiz }, { QStringLiteral("lienzo"), id }, { QStringLiteral("nombre"), nombre } });
+}
+
+void Flotantes::lanzar(const QJsonObject &o)
+{
     QProcess p;
     p.setProgram(QCoreApplication::applicationFilePath());
     p.setArguments({ QStringLiteral("--flotar"),
@@ -90,6 +102,73 @@ void Flotantes::abrirVarios(const QVariantList &datos)
 bool esFlotante(const QStringList &argv)
 {
     return argv.size() >= 2 && argv.at(1) == QLatin1String("--flotar");
+}
+
+/// La carpeta de un elemento (`shard_dir` en grimorio-core).
+static QString carpetaDe(const QString &raiz, const QString &id)
+{
+    return QDir(raiz).filePath(QStringLiteral("items/%1/%2/%3").arg(id.left(2), id.mid(2, 2), id));
+}
+
+static QJsonObject leerJson(const QString &ruta)
+{
+    QFile f(ruta);
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+MesaFlotante::MesaFlotante(const QString &raiz, const QString &id, QObject *padre)
+    : QObject(padre), m_raiz(raiz), m_ruta(carpetaDe(raiz, id) + QStringLiteral("/original.lienzo"))
+{
+    // La carpeta y no el archivo: se guarda escribiendo otro y poniéndolo en su
+    // sitio, y de un archivo cambiado así no se vuelve a saber.
+    m_vigia.addPath(QFileInfo(m_ruta).path());
+    m_calma.setSingleShot(true);
+    m_calma.setInterval(60);
+    connect(&m_vigia, &QFileSystemWatcher::directoryChanged, &m_calma, qOverload<>(&QTimer::start));
+    connect(&m_calma, &QTimer::timeout, this, &MesaFlotante::leer);
+    leer();
+}
+
+void MesaFlotante::leer()
+{
+    const QJsonObject doc = leerJson(m_ruta);
+    // A medio guardar, o tirado: se queda lo último que se vio.
+    if (!doc.contains(QStringLiteral("piezas"))) return;
+    QVariantList l;
+    const QJsonArray piezas = doc.value(QStringLiteral("piezas")).toArray();
+    for (const QJsonValue &v : piezas) {
+        QVariantMap p = v.toObject().toVariantMap();
+        const QString id = p.value(QStringLiteral("id")).toString();
+        if (!id.isEmpty()) {
+            const QJsonObject it = leerJson(carpetaDe(m_raiz, id) + QStringLiteral("/item.json"));
+            if (it.isEmpty() || it.value(QStringLiteral("trashed")).toBool()) continue;
+            const int giro = it.value(QStringLiteral("rotation")).toInt();
+            const double w = it.value(QStringLiteral("width")).toDouble(), h = it.value(QStringLiteral("height")).toDouble();
+            // Como `proporcion` en lienzo.rs.
+            double prop = w > 0 && h > 0 ? h / w : 0.75;
+            if (w > 0 && h > 0 && giro % 180 == 90) prop = 1 / prop;
+            const QString previa = QDir(m_raiz).filePath(QStringLiteral("thumbs/preview/%1/%2.jpg").arg(id.left(2), id));
+            p[QStringLiteral("proporcion")] = prop;
+            // Como `Item::vista` en el núcleo.
+            p[QStringLiteral("giro")] = giro + (it.value(QStringLiteral("mirror")).toBool() ? 3600 : 0);
+            // Y como `original_en`: si se dejó donde estaba, allí.
+            const QString ext = it.value(QStringLiteral("ext")).toString(), clase = it.value(QStringLiteral("kind")).toString();
+            const QJsonObject origen = it.value(QStringLiteral("origin")).toObject();
+            const QString fuera = origen.value(QStringLiteral("mode")).toString() == QLatin1String("ref")
+                                      ? origen.value(QStringLiteral("path")).toString() : QString();
+            p[QStringLiteral("movil")] = clase == QLatin1String("video") ? clase
+                                         : clase == QLatin1String("imagen") && ext == QLatin1String("gif") ? ext : QString();
+            p[QStringLiteral("original")] = QUrl::fromLocalFile(
+                fuera.isEmpty() ? carpetaDe(m_raiz, id) + QStringLiteral("/original.") + ext : fuera);
+            p[QStringLiteral("adulto")] = it.value(QStringLiteral("adult")).toBool();
+            p[QStringLiteral("nombre")] = it.value(QStringLiteral("name")).toString();
+            p[QStringLiteral("previa")] = QFileInfo::exists(previa) ? QUrl::fromLocalFile(previa) : QUrl();
+        }
+        l << p;
+    }
+    if (l == m_piezas) return;
+    m_piezas = l;
+    emit cambio();
 }
 
 namespace {
@@ -142,7 +221,8 @@ int correrFlotante(QGuiApplication &app)
     QVariantList datos;
     for (const QVariant &v : o.value(QStringLiteral("datos")).toArray().toVariantList())
         if (QUrl(v.toMap().value(QStringLiteral("url")).toString()).isLocalFile()) datos << v;
-    if (datos.isEmpty()) {
+    const QString lienzo = o.value(QStringLiteral("lienzo")).toString();
+    if (datos.isEmpty() && lienzo.isEmpty()) {
         QTextStream(stderr) << "error: --flotar lo usa Grimorio por dentro\n";
         return 2;
     }
@@ -176,7 +256,22 @@ int correrFlotante(QGuiApplication &app)
     ctx->setContextProperty(QStringLiteral("salidaSonido"), &salidaSonido);
     ctx->setContextProperty(QStringLiteral("ventana"),
                             QVariantMap { { QStringLiteral("pistas"), QVariant::fromValue(&sinPistas) } });
+    // El reproductor mira aquí las marcas del elemento: sin biblioteca, ninguna.
+    ctx->setContextProperty(QStringLiteral("nucleo"), QVariantMap { { QStringLiteral("ficha"), QVariantMap() } });
     ctx->setContextProperty(QStringLiteral("versionQt"), QString::fromLatin1(qVersion()));
+
+    if (!lienzo.isEmpty()) {
+        MesaFlotante mesa(raiz, lienzo);
+        ctx->setContextProperty(QStringLiteral("mesa"), &mesa);
+        ctx->setContextProperty(QStringLiteral("nombreLienzo"), o.value(QStringLiteral("nombre")).toString());
+        QQmlComponent tablero(&motor, QUrl(QStringLiteral("qrc:/qml/FlotanteLienzo.qml")));
+        const std::unique_ptr<QObject> w(tablero.create());
+        if (!w) {
+            QTextStream(stderr) << tablero.errorString();
+            return 1;
+        }
+        return app.exec();
+    }
 
     // Cada ventana con su `dato`, de una en una: leer diez fotos grandes de
     // seguido dejaría la pantalla vacía hasta la última.

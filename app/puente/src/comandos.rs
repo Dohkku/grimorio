@@ -170,6 +170,9 @@ pub enum Comando {
         /// O el fotograma que se sacó de un vídeo, en qué milisegundo.
         #[serde(default)]
         fotograma: Option<u64>,
+        /// El giro y el espejo que el archivo ya lleva hechos.
+        #[serde(default)]
+        vista: Option<u16>,
         /// Como elemento aparte y no en la pila: «guardar como vídeo nuevo».
         #[serde(default)]
         suelto: bool,
@@ -247,6 +250,11 @@ pub enum Comando {
         ids: Vec<String>,
         #[serde(default)]
         grados: i32,
+    },
+    /// Le da la vuelta en horizontal a cómo se mira cada uno: el que ya estaba en
+    /// espejo deja de estarlo.
+    Voltear {
+        ids: Vec<String>,
     },
     /// Las marcas de un vídeo o un sonido, todas: las de antes se cambian por
     /// estas.
@@ -1117,6 +1125,7 @@ pub fn ejecutar(
                 it.source = alli.source.clone().or(it.source.take());
                 it.adult = alli.adult;
                 it.rotation = alli.rotation;
+                it.mirror = alli.mirror;
                 it.marks = alli.marks.clone();
                 lib.save_item(&it)?;
                 puestos += 1;
@@ -1453,6 +1462,7 @@ pub fn ejecutar(
             recorte,
             tramo,
             fotograma,
+            vista: hecha,
             suelto,
         } => {
             let formato = std::path::Path::new(ruta)
@@ -1467,6 +1477,7 @@ pub fn ejecutar(
                 recorte: recorte.clone(),
                 tramo: *tramo,
                 fotograma: *fotograma,
+                vista: *hecha,
             };
             let archivo = std::path::Path::new(ruta);
             if *suelto {
@@ -1530,6 +1541,26 @@ pub fn ejecutar(
                 (true, false) => "girada".to_string(),
                 (false, true) => format!("{tocados} rotated"),
                 (false, false) => format!("{tocados} giradas"),
+            };
+            eventos::hecho(aviso, id_cmd, msg);
+        }
+
+        Comando::Voltear { ids } => {
+            let (tocados, _) = en_lote(
+                lib,
+                ids,
+                id_cmd,
+                aviso,
+                vista,
+                t("voltear", "flip"),
+                Toca::giro(),
+                |it| Parche::espejo(!it.mirror),
+            )?;
+            let msg = match (tocados == 1, idioma::ingles()) {
+                (true, true) => "flipped".to_string(),
+                (true, false) => "volteada".to_string(),
+                (false, true) => format!("{tocados} flipped"),
+                (false, false) => format!("{tocados} volteadas"),
             };
             eventos::hecho(aviso, id_cmd, msg);
         }
@@ -2128,7 +2159,7 @@ impl Toca {
             t.nombre |= p.nombre.is_some();
             t.nota |= p.nota.is_some();
             t.adulto |= p.adulto.is_some();
-            t.giro |= p.giro.is_some();
+            t.giro |= p.giro.is_some() || p.espejo.is_some();
             t.pila |= p.pila.is_some();
             t.orden |= p.orden.is_some();
         }

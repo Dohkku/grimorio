@@ -53,7 +53,8 @@ English · [Español](README.es.md)
   rename (also in batch, with a pattern), `Ctrl+Z` to undo anything.
 - **A reference always in sight.** `Ctrl+T` floats an image, a video, a PDF or a
   3D model in a small window above the others, to draw or model next to it.
-- **Canvases.** Lay out images from your library on an endless table, with notes.
+- **Canvases.** Lay out images and videos from your library on an endless table, with
+  notes. Arrange them with one key and float the canvas on top of other windows.
   A canvas points to your items instead of copying them, and it lives in the
   library like one more file.
 - **Add-ons, only the ones you want.** Find images similar to one you pick,

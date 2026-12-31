@@ -1,6 +1,7 @@
 // Una celda de la malla. Su posición y su contenido vienen del mismo modelo,
 // así que nunca se pinta en un sitio con los datos de otro.
 import QtQuick
+import "vista.js" as Vista
 import "textos.js" as Textos
 
 Item {
@@ -143,6 +144,7 @@ Item {
                 width: deLado ? parent.height : parent.width
                 height: deLado ? parent.width : parent.height
                 rotation: celda.giro
+                transform: Scale { origin.x: miniatura.width / 2; xScale: Vista.escala(celda.giro) }
                 // Por id y no por índice: el caché de Qt tiene por clave la URL, y
                 // con la posición dentro, filtrar hacía que una celda sirviera la
                 // miniatura de la que ocupaba ese sitio en la vista anterior.
@@ -206,6 +208,7 @@ Item {
                         width: miniatura.paintedWidth
                         height: miniatura.paintedHeight
                         rotation: miniatura.rotation
+                        transform: Scale { origin.x: miniatura.paintedWidth / 2; xScale: Vista.escala(celda.giro) }
                         fuente: miniatura
                         enMarcha: miniatura.status === Image.Ready
                     }

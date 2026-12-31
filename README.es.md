@@ -53,8 +53,8 @@
 - **Una referencia siempre a la vista.** `Ctrl+T` deja una imagen, un vídeo, un
   PDF o un modelo 3D flotando en una ventana pequeña por encima de las demás,
   para dibujar o modelar al lado.
-- **Lienzos.** Coloca imágenes de tu biblioteca en una mesa sin bordes, con
-  notas. Un lienzo apunta a tus elementos sin copiarlos y vive en la biblioteca
+- **Lienzos.** Coloca imágenes y vídeos de tu biblioteca en una mesa sin bordes,
+  con notas. Se ordena con una tecla y flota encima de otras ventanas. Un lienzo apunta a tus elementos sin copiarlos y vive en la biblioteca
   como un archivo más.
 - **Complementos, solo los que quieras.** Encontrar las parecidas a una, buscar
   en museos, Wikimedia Commons, Poly Haven o Freesound y guardar con autor y

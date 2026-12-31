@@ -6,9 +6,13 @@
 // así que la flotante se lanza por XWayland, y eso se elige por proceso. En
 // X11 y en Windows no hace falta y sale igual.
 #pragma once
+#include <QFileSystemWatcher>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
+#include <QVariantList>
 #include <QVariantMap>
 
 class QGuiApplication;
@@ -26,11 +30,37 @@ public:
     /// milisegundo por el que se iba viendo.
     Q_INVOKABLE void abrir(const QVariantMap &dato);
 
+    /// Un lienzo entero, siempre encima. Lo lee del disco y sigue sus cambios:
+    /// lo que se mueva en la mesa de Grimorio se mueve aquí.
+    Q_INVOKABLE void abrirLienzo(const QString &id, const QString &nombre);
+
 signals:
     void aviso(const QString &mensaje, bool error);
 
 private:
+    void lanzar(const QJsonObject &o);
     QString m_raiz;
+};
+
+/// Las piezas de un `.lienzo`, con lo que hace falta para pintarlas, sin abrir
+/// la biblioteca: la tiene abierta Grimorio, y esto solo mira.
+class MesaFlotante : public QObject {
+    Q_OBJECT
+    /// `[{id | texto, x, y, w, gris, espejo, previa, nombre, giro, adulto, proporcion}]`
+    Q_PROPERTY(QVariantList piezas READ piezas NOTIFY cambio)
+public:
+    MesaFlotante(const QString &raiz, const QString &id, QObject *padre = nullptr);
+    QVariantList piezas() const { return m_piezas; }
+
+signals:
+    void cambio();
+
+private:
+    void leer();
+    QString m_raiz, m_ruta;
+    QVariantList m_piezas;
+    QFileSystemWatcher m_vigia;
+    QTimer m_calma;
 };
 
 /// Las pistas de la ventana grande, donde no las hay: los mandos del

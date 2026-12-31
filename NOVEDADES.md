@@ -8,6 +8,28 @@ una versión nueva después de actualizar (y en Ajustes → acerca de →
 GitHub, y la web lo enseña en su página de novedades. Cada versión es un
 apartado `## X.Y.Z`; lo que va debajo, en Markdown sencillo.
 
+## 1.0.4
+
+- **Los lienzos se ordenan solos.** «Ordenar» (o la O) coloca las piezas en un mosaico
+  sin huecos. Mayús+O las junta sin cambiarles el tamaño. Doble clic en una para verla
+  de cerca.
+- **Los vídeos y los GIF se mueven dentro del lienzo**, sin sonido y en bucle. La P los
+  para. Se mueven hasta cuatro vídeos a la vez; pincha otro para darle el turno.
+- **Un lienzo entero flotando.** Se queda encima de tus otras ventanas mientras trabajas
+  y sigue los cambios que hagas en Grimorio.
+- **En gris y en espejo en el lienzo,** con G y H. El original no cambia.
+- **Voltear imágenes y vídeos en horizontal** con Mayús+H o desde el menú. Como al
+  girar, Grimorio lo recuerda, se deshace y el archivo no se toca.
+- **El editor gira y voltea vídeos.** Lo que ves es lo que sale: recórtalo, gíralo, y el
+  archivo nuevo sale así para cualquier otro programa.
+- **Las flechas siguen al vídeo de al lado.** ← y → se mueven por el vídeo como antes, y
+  en cada extremo otra pulsación pasa al anterior o al siguiente. RePág y AvPág pasan
+  siempre.
+- **Arreglos.** La pieza elegida de un lienzo ya no se ve negra al acercarse mucho.
+- Si usas la misma biblioteca en varios ordenadores, actualízalos todos: las versiones
+  anteriores enseñan sin voltear lo volteado, y al guardar pierden el volteo, el gris y
+  el espejo.
+
 ## 1.0.3
 
 - **Dos etiquetas enseñan lo que lleve cualquiera de las dos.** Antes solo salía lo que

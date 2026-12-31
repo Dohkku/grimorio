@@ -57,6 +57,7 @@ var trazos = {
     // Una foto y hacia dónde se tumba. Con la flecha sola se confundía con
     // deshacer y rehacer.
     "girarDer":    "M3.5 10 H13.5 V20.5 H3.5 Z M8.5 4.5 H14.5 A4.5 4.5 0 0 1 19 9 V14 M16 11 L19 14 L22 11",
+    "voltear":     "M12 3.5 V20.5 M9 6.5 V17.5 H3 Z M15 6.5 V17.5 H21 Z",
     "girarIzq":    "M10.5 10 H20.5 V20.5 H10.5 Z M15.5 4.5 H9.5 A4.5 4.5 0 0 0 5 9 V14 M2 11 L5 14 L8 11",
     "repetidos":   "M8.5 8.5 H20 V20 H8.5 Z M4 15.5 V4 H15.5",
     "cerrar":      "M6 6 L18 18 M18 6 L6 18",

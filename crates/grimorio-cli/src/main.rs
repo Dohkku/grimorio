@@ -677,6 +677,7 @@ fn run(cli: &Cli) -> Result<(), Box<dyn std::error::Error>> {
                 recorte: None,
                 tramo: None,
                 fotograma: None,
+                vista: None,
             };
             let nuevo = lib.crear_version(&id, &receta)?;
             let original = lib.load_item(&id)?;

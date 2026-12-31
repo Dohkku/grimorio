@@ -616,27 +616,30 @@ quint64 Nucleo::anadirVersion(const QString &id, const QString &ruta, const QStr
 }
 
 void Nucleo::anadirTramo(const QString &id, const QString &ruta, double desdeMs, double hastaMs,
-                         bool exacto, bool suelto)
+                         bool exacto, bool suelto, int vista)
 {
     if (id.isEmpty() || ruta.isEmpty()) return;
     mandar({ { QStringLiteral("cmd"), QStringLiteral("anadir_version") },
              { QStringLiteral("id"), id },
              { QStringLiteral("ruta"), ruta },
              { QStringLiteral("suelto"), suelto },
+             { QStringLiteral("vista"), vista },
              { QStringLiteral("tramo"),
                QJsonObject { { QStringLiteral("desde_ms"), qint64(desdeMs) },
                              { QStringLiteral("hasta_ms"), qint64(hastaMs) },
                              { QStringLiteral("exacto"), exacto } } } });
 }
 
-void Nucleo::anadirFotograma(const QString &id, const QString &ruta, double ms)
+void Nucleo::anadirFotograma(const QString &id, const QString &ruta, double ms, int vista)
 {
     if (id.isEmpty() || ruta.isEmpty()) return;
-    mandar({ { QStringLiteral("cmd"), QStringLiteral("anadir_version") },
+    QJsonObject o { { QStringLiteral("cmd"), QStringLiteral("anadir_version") },
              { QStringLiteral("id"), id },
              { QStringLiteral("ruta"), ruta },
              { QStringLiteral("suelto"), true },
-             { QStringLiteral("fotograma"), qint64(ms) } });
+             { QStringLiteral("fotograma"), qint64(ms) } };
+    if (vista >= 0) o.insert(QStringLiteral("vista"), vista);
+    mandar(o);
 }
 
 void Nucleo::apilarGrupos(const QVariantList &grupos)
@@ -677,6 +680,13 @@ void Nucleo::girar(const QStringList &ids, int grados)
     mandar({ { QStringLiteral("cmd"), QStringLiteral("girar") },
              { QStringLiteral("ids"), deLista(ids) },
              { QStringLiteral("grados"), grados } });
+}
+
+void Nucleo::voltear(const QStringList &ids)
+{
+    if (ids.isEmpty()) return;
+    mandar({ { QStringLiteral("cmd"), QStringLiteral("voltear") },
+             { QStringLiteral("ids"), deLista(ids) } });
 }
 
 void Nucleo::ponerMarcas(const QString &id, const QVariantList &marcas)

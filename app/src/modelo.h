@@ -161,7 +161,8 @@ public slots:
     QColor dominanteDe(int i) const;
     bool tieneMiniaturaDe(int i) const;
     Q_INVOKABLE bool adultoDe(int i) const;
-    /// Con qué giro se mira, en grados: 0, 90, 180 o 270.
+    /// Con qué giro se mira, en grados: 0, 90, 180 o 270; más 3600 si va en
+    /// espejo (vista.js).
     Q_INVOKABLE int giroDe(int i) const;
     /// Cuántas versiones tiene debajo; 0 si no es una pila.
     Q_INVOKABLE int versionesDe(int i) const;

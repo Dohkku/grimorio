@@ -234,7 +234,7 @@ pub struct QueryHit {
     /// celda al pintarse: preguntarlo elemento a elemento sería una consulta
     /// por celda y por fotograma.
     pub adulto: bool,
-    /// El giro con el que se mira, en grados (ver `Item::rotation`). Viaja en
+    /// El giro con el que se mira, y si va en espejo (ver `Item::vista`). Viaja en
     /// la vista por lo mismo que la marca de +18: lo mira cada celda.
     #[serde(default)]
     pub giro: u16,

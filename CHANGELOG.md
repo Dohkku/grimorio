@@ -7,6 +7,26 @@ Grimorio ships it inside and shows it when you open a new version after
 updating (and in Settings → about → «what's new»). Each version is a
 `## X.Y.Z` section; what goes under it is plain Markdown.
 
+## 1.0.4
+
+- **Canvases arrange themselves.** «Arrange» (or O) turns the pieces into a mosaic with
+  no gaps. Shift+O packs them without resizing. Double-click one to see it up close.
+- **Videos and GIFs play inside a canvas**, muted and in a loop. P pauses them. Up to
+  four videos play at once; click another one to give it a turn.
+- **Float a whole canvas.** It stays on top of your other windows while you work, and
+  follows the changes you make in Grimorio.
+- **Grayscale and mirror on a canvas,** with G and H. The original doesn't change.
+- **Flip images and videos horizontally** with Shift+H or from the menu. Like rotating,
+  Grimorio remembers it, you can undo it and the file is not touched.
+- **The editor rotates and flips videos.** What you see is what you get: trim it, rotate
+  it, and the new file comes out that way for any other program.
+- **Arrow keys go on to the next video.** ← and → still move through the video, and at
+  either end one more press goes to the previous or next one. Page Up and Page Down
+  always do.
+- **Fixes.** The selected piece of a canvas no longer turns black when you zoom in a lot.
+- If you use the same library on several computers, update them all: older versions show
+  flipped items unflipped, and lose the flip, grayscale and mirror when they save.
+
 ## 1.0.3
 
 - **Two tags show items with either one.** Before, only items with both came up, and

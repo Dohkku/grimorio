@@ -192,6 +192,8 @@ public:
     /// Pone el giro de la vista de `ids` a `grados` (0, 90, 180 o 270). Solo
     /// cómo se mira: el archivo no se toca. Se deshace como lo demás.
     Q_INVOKABLE void girar(const QStringList &ids, int grados);
+    /// Voltea en horizontal cómo se mira cada uno de `ids`.
+    Q_INVOKABLE void voltear(const QStringList &ids);
     /// Las marcas de un vídeo o un sonido, todas: `[{ms, name}]`.
     Q_INVOKABLE void ponerMarcas(const QString &id, const QVariantList &marcas);
     Q_INVOKABLE void vaciarPapelera();
@@ -229,11 +231,13 @@ public:
     Q_INVOKABLE void pedirEtiquetasDe(const QStringList &ids);
     /// Mete un tramo ya cortado (derivado `tramo`) como versión de `id`, o
     /// con `suelto` como un elemento aparte, en las carpetas del original.
+    /// `vista`, el giro y el espejo que el archivo ya lleva (vista.js).
     Q_INVOKABLE void anadirTramo(const QString &id, const QString &ruta, double desdeMs,
-                                 double hastaMs, bool exacto, bool suelto = false);
+                                 double hastaMs, bool exacto, bool suelto, int vista);
     /// Mete un fotograma sacado de un vídeo (derivado `fotograma`) como una
-    /// imagen aparte, en las carpetas y con las etiquetas de `id`.
-    Q_INVOKABLE void anadirFotograma(const QString &id, const QString &ruta, double ms);
+    /// imagen aparte, en las carpetas y con las etiquetas de `id`. Sin `vista`
+    /// (-1), se mira con el giro de `id`.
+    Q_INVOKABLE void anadirFotograma(const QString &id, const QString &ruta, double ms, int vista = -1);
     /// Una ruta del disco como URL. Hecho a mano en QML se rompe con un «#»
     /// en el nombre o con la letra de unidad de Windows.
     Q_INVOKABLE QUrl urlDeRuta(const QString &ruta) const { return QUrl::fromLocalFile(ruta); }

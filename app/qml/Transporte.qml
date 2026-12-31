@@ -8,6 +8,7 @@
 // Todo con rectángulos, texto y `MouseArea`, sin `Controls`: el estilo sale
 // entero del tema, como en el resto de la aplicación.
 import QtQuick
+import "vista.js" as Vista
 import "textos.js" as Textos
 
 Rectangle {
@@ -737,6 +738,13 @@ Rectangle {
                 icono: "girarDer"
                 pista: qsTr("girar a la derecha (R)")
                 onPulsado: transporte.rep.girar(1)
+            }
+            BotonIcono {
+                visible: transporte.esVideo
+                icono: "voltear"
+                activo: transporte.hayRep && Vista.enEspejo(transporte.rep.giro)
+                pista: qsTr("voltear en horizontal (Mayús+H)")
+                onPulsado: transporte.rep.pedirVoltear()
             }
             Boton {
                 icono: "pantalla"

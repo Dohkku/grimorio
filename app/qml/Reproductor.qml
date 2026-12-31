@@ -6,6 +6,7 @@
 // fotos. Aquí lo peor que puede pasar es que un `Loader` se quede en `Error` y
 // el visor siga enseñando el fotograma de portada, que es lo que hacía antes.
 import QtQuick
+import "vista.js" as Vista
 import QtMultimedia
 import "textos.js" as Textos
 
@@ -103,10 +104,11 @@ Item {
     /// Girar es pedirlo: quien enseña el reproductor lo guarda en el
     /// elemento, y el giro nuevo vuelve por `giro`.
     signal pedirGiro(int grados)
+    signal pedirVoltear()
 
     /// Un cuarto de vuelta: 1 a la derecha, -1 a la izquierda.
     function girar(sentido) {
-        pedirGiro((giro + 90 * sentido + 360) % 360)
+        pedirGiro(Vista.girada(giro, sentido))
     }
 
     // Las cuentas del zoom van en las medidas del marco que gira (`marcoVideo`):
@@ -415,6 +417,8 @@ Item {
     // seguidas— solo paga el último.
     onFuenteChanged: {
         quitarZoom()
+        // Lo que se llevaba saltado era del otro.
+        cuentaSalto.stop()
         hayFotograma = false
         rescate.intentos = 0
         quitarTramo()
@@ -845,6 +849,7 @@ Item {
             width: reproductor.girado ? parent.height : parent.width
             height: reproductor.girado ? parent.width : parent.height
             rotation: reproductor.giro
+            transform: Scale { origin.x: marcoVideo.width / 2; xScale: Vista.escala(reproductor.giro) }
 
             VideoOutput {
                 id: salidaVideo

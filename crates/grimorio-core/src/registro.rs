@@ -41,6 +41,9 @@ pub struct Parche {
     /// El giro de la vista, en grados (ver `Item::rotation`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giro: Option<u16>,
+    /// Si se mira en espejo (ver `Item::mirror`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub espejo: Option<bool>,
     /// Las marcas de un vídeo, todas (ver `Item::marks`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marcas: Option<Vec<crate::item::Marca>>,
@@ -103,6 +106,12 @@ impl Parche {
             ..Default::default()
         }
     }
+    pub fn espejo(si: bool) -> Self {
+        Parche {
+            espejo: Some(si),
+            ..Default::default()
+        }
+    }
     pub fn marcas(v: Vec<crate::item::Marca>) -> Self {
         Parche {
             marcas: Some(v),
@@ -141,6 +150,7 @@ impl Parche {
             papelera: molde.papelera.map(|_| item.trashed),
             adulto: molde.adulto.map(|_| item.adult),
             giro: molde.giro.map(|_| item.rotation),
+            espejo: molde.espejo.map(|_| item.mirror),
             marcas: molde.marcas.as_ref().map(|_| item.marks.clone()),
             orden: molde.orden.as_ref().map(|_| item.orden.clone()),
             pila: molde
@@ -220,6 +230,12 @@ impl Parche {
             if item.rotation != v {
                 atras.giro = Some(item.rotation);
                 item.rotation = v;
+            }
+        }
+        if let Some(v) = self.espejo {
+            if item.mirror != v {
+                atras.espejo = Some(item.mirror);
+                item.mirror = v;
             }
         }
         if let Some(v) = &self.marcas {
@@ -432,6 +448,20 @@ mod tests {
         assert!(!json.contains("rotation"));
         Parche::giro(180).aplicar(&mut it);
         assert!(serde_json::to_string(&it).unwrap().contains("\"rotation\":180"));
+    }
+
+    #[test]
+    fn el_espejo_va_con_el_giro_y_se_deshace() {
+        let mut it = item();
+        Parche::giro(90).aplicar(&mut it);
+        let atras = Parche::espejo(true).aplicar(&mut it);
+        assert_eq!((it.rotation, it.vista()), (90, 3690));
+        assert_eq!(crate::item::vista_normal(it.vista() as i64), 3690);
+        assert_eq!(it.vista() % 360, 90, "quien solo mire el giro no se entera");
+        assert!(Parche::espejo(true).aplicar(&mut it).vacio());
+        atras.aplicar(&mut it);
+        assert_eq!(it.vista(), 90);
+        assert!(!serde_json::to_string(&it).unwrap().contains("mirror"));
     }
 
     fn item() -> Item {
